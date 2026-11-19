@@ -1,0 +1,282 @@
+{
+  "guildId": "1525671166595825714",
+  "logChannelId": "",
+  "alertRoleId": "",
+  "timezone": "UTC",
+  "guilds": {},
+  "honeypot": {
+    "enabled": false,
+    "channelId": "",
+    "action": "ban",
+    "timeoutDays": 7,
+    "purgeHours": 24
+  },
+  "helpForum": {
+    "enabled": true,
+    "channelId": "1569052827920109639",
+    "solvedTagId": "",
+    "solvedTagName": "solved",
+    "questionTagId": "",
+    "questionTagName": "question",
+    "requireQuestionTag": false,
+    "autoReply": true,
+    "replyWithAi": true,
+    "autoTag": true,
+    "channelIds": [
+      "1569052827920109639",
+      "1569463496884621442",
+      "1570770853057003530"
+    ],
+    "triageChannelId": "",
+    "triageChannels": {
+      "1570770853057003530": "1570771157345636432",
+      "1569052827920109639": "1570771157345636432"
+    },
+    "answerQuestions": true,
+    "triagePingSeverity": "critical",
+    "triagePingRoleId": "",
+    "followUpReanalyzeSeconds": 120,
+    "triageRoutes": {
+      "1570770853057003530": {
+        "feature_request": "1570820160590446672",
+        "feedback": "1570820160590446672"
+      }
+    }
+  },
+  "support": {
+    "email": "support@perchai.app",
+    "escalationUserId": "1525670633592193110",
+    "escalationRoleId": "",
+    "pingOnForumBugs": true
+  },
+  "automod": {
+    "enabled": true,
+    "dryRun": false,
+    "antiSpam": {
+      "enabled": true,
+      "maxMessages": 6,
+      "windowSeconds": 8,
+      "action": "timeout",
+      "timeoutMinutes": 10
+    },
+    "massMention": {
+      "enabled": true,
+      "maxMentions": 6,
+      "action": "delete"
+    },
+    "inviteLinks": {
+      "enabled": true,
+      "action": "delete",
+      "allowStaff": true
+    },
+    "badWords": {
+      "enabled": true,
+      "action": "delete",
+      "words": [
+        "nigger",
+        "nigga",
+        "faggot",
+        "retard",
+        "kys",
+        "tranny",
+        "chink",
+        "spic",
+        "kike"
+      ]
+    },
+    "phishingScam": {
+      "enabled": true,
+      "action": "timeout",
+      "timeoutMinutes": 60,
+      "blockedDomains": []
+    },
+    "capsSpam": {
+      "enabled": true,
+      "thresholdPercent": 85,
+      "minChars": 30,
+      "action": "delete"
+    },
+    "repeatSpam": {
+      "enabled": true,
+      "maxRepeats": 20,
+      "action": "delete"
+    },
+    "autoEscalation": {
+      "enabled": true,
+      "windowHours": 72,
+      "ladderMinutes": [
+        0,
+        10,
+        60,
+        360,
+        1440,
+        10080
+      ],
+      "noiseLimit": 3,
+      "noiseWindowMinutes": 10,
+      "noiseTimeoutMinutes": 5
+    },
+    "exemptRoleIds": [],
+    "exemptPermissions": [
+      "Administrator",
+      "ManageGuild",
+      "ModerateMembers"
+    ],
+    "logChannelId": "1569461312465936465"
+  },
+  "presence": {
+    "status": "online",
+    "activityType": "Watching",
+    "activityText": "perchai.app/docs · @mention me"
+  },
+  "ai": {
+    "enabled": true,
+    "provider": "vertex",
+    "fastModel": "gemini-4-hydrogen",
+    "deepModel": "gemini-4-carbon",
+    "fallbackModels": [
+      "gemini-4-argon",
+      "gemini-3.5-flash"
+    ],
+    "triageModel": "",
+    "imageModel": "gemini-3.1-flash-image",
+    "temperature": 0.4,
+    "maxOutputTokens": 6144,
+    "timeoutMs": 45000,
+    "maxToolTurns": 4,
+    "historyMessages": 10,
+    "imageGeneration": true,
+    "imageDailyLimitPerUser": 3,
+    "systemPromptExtra": ""
+  },
+  "retention": {
+    "messagesDays": 90,
+    "telemetryDays": 30,
+    "generatedImagesHours": 48
+  },
+  "docsSync": {
+    "enabled": true,
+    "intervalHours": 6
+  },
+  "roles": {
+    "panels": {},
+    "definitions": {
+      "windows": {
+        "key": "windows",
+        "label": "Windows",
+        "emoji": "🪟",
+        "roleId": ""
+      },
+      "macos": {
+        "key": "macos",
+        "label": "macOS",
+        "emoji": "🍎",
+        "roleId": ""
+      },
+      "linux": {
+        "key": "linux",
+        "label": "Linux",
+        "emoji": "🐧",
+        "roleId": ""
+      },
+      "cli": {
+        "key": "cli",
+        "label": "CLI",
+        "emoji": "⌨️",
+        "roleId": ""
+      },
+      "mobile": {
+        "key": "mobile",
+        "label": "Mobile",
+        "emoji": "📱",
+        "roleId": ""
+      }
+    }
+  },
+  "triggers": {
+    "enabled": true,
+    "rules": [
+      {
+        "id": "git-attribution",
+        "enabled": true,
+        "label": "Git commit attribution",
+        "keywords": [
+          "commit attribution",
+          "co-authored-by",
+          "made-with: perch",
+          "git attribution",
+          "remove attribution"
+        ],
+        "title": "Disable Perch git commit attribution",
+        "body": "Desktop / Web: Settings → General → turn off **Git commit attribution**.\n\nCLI on macOS / Linux:\n```bash\nexport PERCH_GIT_ATTRIBUTION=off\n```\nCLI on Windows:\n```bat\nsetx PERCH_GIT_ATTRIBUTION off\n```\nRestart the terminal afterwards so the variable is picked up."
+      },
+      {
+        "id": "promo-models",
+        "enabled": true,
+        "label": "Promo models",
+        "keywords": [
+          "promo",
+          "promo model",
+          "which model",
+          "cheapest model"
+        ],
+        "title": "Always pick a (Promo) model",
+        "body": "Models marked **(Promo)** in the picker are billed at a discounted rate. When you just need a fast answer, pick the model whose name ends in `(Promo)` — same model, lower PT burn."
+      },
+      {
+        "id": "pt-limits",
+        "enabled": true,
+        "label": "PT / plan limits",
+        "keywords": [
+          "pt limit",
+          "out of pt",
+          "quota",
+          "rate limit",
+          "usage limit",
+          "how much pt"
+        ],
+        "title": "Where to check PT usage",
+        "body": "Open **Settings → Usage** for live PT consumption and the reset window. 1 PT = $0.001 of metered model usage. Pro and Ultra have two lanes (Roost + manual pins) with separate limits."
+      },
+      {
+        "id": "api-access",
+        "enabled": true,
+        "label": "Public API",
+        "keywords": [
+          "api key",
+          "public api",
+          "rest api",
+          "openai compatible endpoint",
+          "api endpoint"
+        ],
+        "title": "Perch has no public external API",
+        "body": "Perch does not expose a public REST or OpenAI-compatible endpoint for third-party clients. The OpenAI-compatible support runs the other way: on **BYOK** you point Perch at *your* key or a local endpoint. Programmatic access is through the CLI (`perchai-cli`)."
+      },
+      {
+        "id": "install-cli",
+        "enabled": true,
+        "label": "CLI install",
+        "keywords": [
+          "install cli",
+          "npm install -g perchai-cli",
+          "perch login",
+          "command not found perch"
+        ],
+        "title": "Install and sign in to the Perch CLI",
+        "body": "```bash\nnpm install -g perchai-cli\nperch login\nperch\n```\nRequires Node.js 18+. If `perch` is not found after install, check that your npm global bin directory is on `PATH`."
+      }
+    ]
+  },
+  "dashboard": {
+    "title": "Perch AI — Control Panel",
+    "accent": "#2f5e43"
+  },
+  "welcome": {
+    "enabled": true,
+    "channelId": "1569432570477805668",
+    "message": "Welcome to **{server}**, {user}! 👋\nRead <#1569433601764761791>, check <#1569067482931527690> for quick answers, and open a post in <#1569052827920109639> if you get stuck. Come say hi in <#1525671166595825717>!\n-# Got a Perch question? Mention {bot} anytime.",
+    "replyToJoinMessage": true,
+    "maxPerMinute": 5,
+    "deleteIfLeftWithinMinutes": 10
+  }
+}

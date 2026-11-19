@@ -1,0 +1,14 @@
+node_modules
+.env
+.env.*
+!.env.example
+data/perch.db*
+data/generated
+data/backups
+*.tar.gz
+.git
+.claude
+data/media
+data/phishing_domains.txt
+# Rendered tutorial videos
+output/

@@ -1,0 +1,19 @@
+# SearXNG for PerchBot's web_search tool: private (no published port), JSON answers for the bot.
+use_default_settings: true
+general:
+  instance_name: "PerchBot search"
+server:
+  # The real secret comes from SEARXNG_SECRET in the environment.
+  secret_key: "overridden-by-env"
+  limiter: false
+  image_proxy: false
+  public_instance: false
+search:
+  safe_search: 1
+  autocomplete: ""
+  formats:
+    - html
+    - json
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0

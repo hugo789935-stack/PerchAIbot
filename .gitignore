@@ -1,0 +1,35 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+!repro/github/bot-public.pem
+
+# Dependencies
+node_modules/
+
+# Runtime data (database, generated media, caches, backups)
+data/perch.db
+data/perch.db-*
+data/*.db
+data/*.db-*
+data/generated/
+data/backups/
+data/logs.json
+data/scrape-cache.json
+data/media/
+data/phishing_domains.txt
+
+# Build/update bundles
+*.tar.gz
+
+# OS / editor
+.DS_Store
+*.log
+
+# Local tooling
+.claude/
+# Rendered tutorial videos
+output/
+.modal-venv/

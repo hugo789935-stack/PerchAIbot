@@ -1,0 +1,47 @@
+{
+  "_comment": "Recent @PerchTerminal posts on X, mirrored for the bot (X has no public API without login). Add new posts here or from the dashboard; they are upserted into the announcements table at startup. Older launches are synced automatically from perchai.app/announcements.",
+  "posts": [
+    {
+      "id": "x-2026-11-13-pass-capacity",
+      "date": "2026-11-13T08:00:00Z",
+      "title": "15 more Unlimited DeepSeek passes, max per account",
+      "content": "Perch added 15 more passes to the Unlimited DeepSeek plan as capacity grows. To give everyone a chance, passes are now limited per account to 2 monthly or 8 weekly passes max. perchai.app/pricing",
+      "url": "https://x.com/PerchTerminal"
+    },
+    {
+      "id": "x-2026-11-12-gemini-4-hydrogen",
+      "date": "2026-11-12T19:00:00Z",
+      "title": "Gemini 4 Hydrogen is on Perch AI Pro",
+      "content": "Gemini 4 Hydrogen, released by Google on November 12, 2026, sits at the top of the Pro model list (with Gemini 4 Carbon and Argon right below). Built for rapid coding, multimodal synthesis and everyday workflows; Google says it finishes tasks 2.5x faster than 3.8 Flash and surpasses Argon on the Artificial Analysis Intelligence Index. 1M context, always thinks (effort low/medium/high), $1.50 / $7.50 per 1M tokens. Pro: $75 of hand-picked model usage for $10 a month.",
+      "url": "https://x.com/PerchTerminal"
+    },
+    {
+      "id": "x-2026-11-11-unlimited-deepseek-stats",
+      "date": "2026-11-11T18:00:00Z",
+      "title": "Unlimited DeepSeek: official speed numbers",
+      "content": "Last 24 hours on DeepSeek V4.1 Flash 1017 (Unlimited): 192 tok/s median per user, 348 tok/s at the 90th percentile, 1.1 s to first token. No 5-hour or weekly limits, 1M context, any plan.",
+      "url": "https://x.com/PerchTerminal/status/2120576132839821565"
+    },
+    {
+      "id": "x-2026-11-11-unlimited-deepseek-pass",
+      "date": "2026-11-11T06:31:00Z",
+      "title": "Unlimited DeepSeek V4.1 Flash 1017 pass",
+      "content": "The Unlimited weekend, every day. No more 429s. The Unlimited DeepSeek V4.1 Flash 1017 pass works on any Perch plan: no 5-hour or weekly limits, never blocked. $29.99 a week or $99.99 a month (one-time payment). First 25 seats, more as capacity is added. On Starter it also turns on cloud agents, Routines, Remote Control and CLI agents while it runs. Desktop, Web and CLI (/model deepseek-v4.1-flash-promo).",
+      "url": "https://x.com/PerchTerminal/status/2120388997616677095"
+    },
+    {
+      "id": "x-2026-11-10-gemini-4-carbon",
+      "date": "2026-11-10T19:11:00Z",
+      "title": "Gemini 4 Carbon on Perch AI with 7.5x usage on day 0",
+      "content": "Gemini 4 Carbon, Google's strongest model, is widely available on Perch AI plans with 7.5x usage on day 0. #1 on CursorBench 4.0 and 92% on Google's agentic honesty test (Argon scored 70%). Pick it in Web and Desktop, or /model gemini-4-carbon in the CLI.",
+      "url": "https://x.com/PerchTerminal/status/2120217802313281836"
+    },
+    {
+      "id": "x-2026-11-07-deepseek-promo-extended",
+      "date": "2026-11-07T15:00:00Z",
+      "title": "Unlimited DeepSeek promo extended through the weekend",
+      "content": "The Unlimited DeepSeek promo was extended to the end of the weekend and limits for free users were doubled. Billions of DeepSeek tokens served at 456 tok/s p90.",
+      "url": "https://x.com/PerchTerminal"
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "version": "2026-11-13",
+  "_comment": "Competitor profiles used by the compare_plans tool. Only entries with metadata.verified=true have pricing checked against the vendor's own docs (data/competitors/*.md). For the rest, the bot must NOT quote prices and should link to the vendor's pricing page. Bump `version` after editing so the DB re-seeds.",
+  "tools": [
+    {
+      "id": "commandcode",
+      "name": "Command Code",
+      "category": "Coding agent (CLI, desktop app, IDE extensions)",
+      "pricing_model": "Monthly subscriptions with per-model credit allowances, plus BYOK",
+      "plans": [
+        { "name": "Go", "price": "$1/mo + processing fee", "limits": "$10 in credits (~9K requests on cheap open models), per-model allowances" },
+        { "name": "GOAT", "price": "$10/mo", "limits": "Larger credit pool with rolling 5-hour and weekly caps" },
+        { "name": "Pro", "price": "$20/mo", "limits": "Larger credit pool with rolling caps" },
+        { "name": "Max 10x / Max 20x", "price": "$100/mo / $200/mo", "limits": "Highest credit pools" }
+      ],
+      "key_features": ["taste-1 model that learns your coding style", "Plan mode, permissions, hooks, MCP, skills", "Background tasks and git worktrees", "Desktop app and VS Code/Cursor extensions", "BYOK providers"],
+      "strengths": "Very cheap entry plan, strong focus on open-weight models, taste learning, token-efficient tools.",
+      "limitations": "Coding only. Frontier models draw down credit pools quickly. No citation verification, Writing Studio, financial forensics or verified deliverables.",
+      "comparison_vs_perch": "Command Code is a coding agent priced around open-model credits. Perch AI covers coding plus legal, finance and research with cited, verified output; Pro ($10/mo Early Access) includes Gemini 4 Hydrogen/Carbon/Argon, Claude Opus 5.5 and GPT-6.1 with a separate fair-use Roost lane, Flock multi-agent runs and CLI agents (Claude Code, Codex) in their own copy of your repo.",
+      "metadata": { "website": "https://commandcode.ai", "pricing_docs": "https://commandcode.ai/pricing", "docs": "https://commandcode.ai/docs", "verified": true, "checked": "2026-11-11" }
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "category": "Open-source terminal coding agent (TUI, desktop, web)",
+      "pricing_model": "Free open-source CLI with BYOK; optional OpenCode Go subscriptions",
+      "plans": [
+        { "name": "OpenCode CLI", "price": "Free (open source)", "limits": "Bring your own provider keys" },
+        { "name": "Go", "price": "$10/mo", "limits": "Lower-cost access to curated open coding models" },
+        { "name": "Go Plus", "price": "$40/mo", "limits": "Higher usage limits" },
+        { "name": "Go Teams", "price": "$20/member/mo", "limits": "Per-member limits" }
+      ],
+      "key_features": ["Terminal-first TUI", "Desktop app and web UI", "Switch between many providers", "LSP integration", "Plugins and skills"],
+      "strengths": "Open source, no lock-in, huge provider choice, free if you already pay for API keys.",
+      "limitations": "Coding only; you bring and pay for models yourself (Go covers open models). No citation verification, verified deliverables, financial suites or built-in verifier agents.",
+      "comparison_vs_perch": "OpenCode is a great free coding CLI if you bring your own keys. Perch AI includes the frontier models in the plan (Pro $10/mo Early Access, up to $150 of usage a month), works across Web, Desktop and CLI with one memory, and adds verified citations, Flock and deliverables for non-coding work. Perch also supports BYOK on every plan.",
+      "metadata": { "website": "https://opencode.ai", "pricing_docs": "https://opencode.ai/docs/console/go", "docs": "https://opencode.ai/docs/", "verified": true, "checked": "2026-11-11" }
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "category": "AI code editor (VS Code fork)",
+      "pricing_model": "Freemium subscriptions",
+      "plans": [],
+      "key_features": ["Tab completion and inline edits", "Agent mode inside the editor", "Codebase indexing", "Multiple model providers"],
+      "strengths": "Best-in-class in-editor experience for developers who live in an IDE.",
+      "limitations": "Editor-centric and coding only; no citation verification or legal/finance workflows.",
+      "comparison_vs_perch": "Cursor is an editor. Perch AI is a verifiable coworker across Web, Desktop and CLI that also handles research, legal and finance work with cited sources, and runs CLI agents and Flock multi-agent jobs.",
+      "metadata": { "website": "https://cursor.com", "pricing_docs": "https://cursor.com/pricing", "verified": false }
+    },
+    {
+      "id": "claudecode",
+      "name": "Claude Code",
+      "category": "Anthropic's terminal coding agent",
+      "pricing_model": "Included with Claude subscriptions or billed via the Anthropic API",
+      "plans": [],
+      "key_features": ["Agentic coding in the terminal and IDEs", "Claude models"],
+      "strengths": "Excellent coding agent backed by Anthropic's models.",
+      "limitations": "Anthropic models only.",
+      "comparison_vs_perch": "Not either/or: Perch Desktop runs Claude Code (and Codex) as CLI agents on your own plan, each in its own copy of your repo, so several can work in parallel and you merge when done (Pro and Ultra).",
+      "metadata": { "website": "https://www.anthropic.com/claude-code", "pricing_docs": "https://www.anthropic.com/pricing", "verified": false }
+    },
+    {
+      "id": "copilot",
+      "name": "GitHub Copilot",
+      "category": "AI coding assistant for IDEs and GitHub",
+      "pricing_model": "Per-user subscriptions",
+      "plans": [],
+      "key_features": ["Inline completions", "Chat and agent mode in IDEs", "GitHub pull request integration"],
+      "strengths": "Deep GitHub integration and broad IDE support.",
+      "limitations": "Focused on code inside GitHub/IDEs; no verified citations or non-code deliverables.",
+      "comparison_vs_perch": "Copilot assists inside your editor. Perch AI does whole tasks end to end, with sources attached, across code, research, legal and finance.",
+      "metadata": { "website": "https://github.com/features/copilot", "pricing_docs": "https://github.com/features/copilot/plans", "verified": false }
+    },
+    {
+      "id": "windsurf",
+      "name": "Windsurf",
+      "category": "Agentic IDE",
+      "pricing_model": "Freemium subscriptions",
+      "plans": [],
+      "key_features": ["Agentic coding flows in the editor", "Workspace indexing"],
+      "strengths": "Smooth agentic editing experience.",
+      "limitations": "Coding only, editor-centric.",
+      "comparison_vs_perch": "Windsurf is an agentic IDE. Perch AI is a multi-surface verifiable coworker for code and professional work, with cited outputs and multi-agent verification.",
+      "metadata": { "website": "https://windsurf.com", "pricing_docs": "https://windsurf.com/pricing", "verified": false }
+    },
+    {
+      "id": "devin",
+      "name": "Devin",
+      "category": "Autonomous cloud software engineer",
+      "pricing_model": "Usage-based (compute units) subscriptions",
+      "plans": [],
+      "key_features": ["Cloud VM with shell, editor and browser", "Ticket-to-PR automation"],
+      "strengths": "Long autonomous engineering tasks in the cloud.",
+      "limitations": "Coding only; cloud-only workspace.",
+      "comparison_vs_perch": "Perch AI also runs cloud agents (beta for Pro) that work on your GitHub repos and push a branch, plus Remote Control on your own machine, at a fraction of the price, and covers research, legal and finance work.",
+      "metadata": { "website": "https://devin.ai", "pricing_docs": "https://devin.ai/pricing", "verified": false }
+    },
+    {
+      "id": "cline",
+      "name": "Cline",
+      "category": "Open-source coding agent for VS Code",
+      "pricing_model": "Free extension, you pay your model provider (BYOK)",
+      "plans": [],
+      "key_features": ["Autonomous edits and terminal commands with approvals", "MCP support"],
+      "strengths": "Open source and flexible inside VS Code.",
+      "limitations": "You pay per token to your provider; coding only.",
+      "comparison_vs_perch": "Cline needs your own API keys. Perch AI includes frontier models in a flat plan and also supports BYOK, with citations, Flock and deliverables.",
+      "metadata": { "website": "https://cline.bot", "verified": false }
+    },
+    {
+      "id": "roocode",
+      "name": "Roo Code",
+      "category": "Open-source multi-mode coding agent for VS Code",
+      "pricing_model": "Free extension, BYOK",
+      "plans": [],
+      "key_features": ["Custom modes (Architect, Code, Ask...)", "MCP support"],
+      "strengths": "Customizable personas and modes.",
+      "limitations": "BYOK costs; coding only.",
+      "comparison_vs_perch": "Roo Code is an editor extension. Perch AI is a full workspace across Web, Desktop and CLI with included models and verified output.",
+      "metadata": { "website": "https://roocode.com", "verified": false }
+    },
+    {
+      "id": "aider",
+      "name": "Aider",
+      "category": "Open-source terminal pair programmer",
+      "pricing_model": "Free CLI, BYOK",
+      "plans": [],
+      "key_features": ["Automatic git commits", "Repo map", "Multi-file edits"],
+      "strengths": "Simple, effective git-native pair programming.",
+      "limitations": "BYOK costs; single agent; coding only.",
+      "comparison_vs_perch": "Aider is a focused git pair programmer. Perch AI adds included models, multi-agent Flock with verifiers, CLI agents in their own repo copies, and cited work beyond code.",
+      "metadata": { "website": "https://aider.chat", "verified": false }
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "category": "OpenAI's assistant",
+      "pricing_model": "Free and paid subscriptions",
+      "plans": [],
+      "key_features": ["OpenAI models", "Chat, search, voice, file analysis"],
+      "strengths": "Huge ecosystem and polished consumer app.",
+      "limitations": "OpenAI models only; answers are not tied claim-by-claim to your sources.",
+      "comparison_vs_perch": "Perch Pro includes OpenAI's GPT-6.1 Sol and Terra alongside Gemini 4, Claude Opus 5.5 and more in one workspace, with every claim tied to its source and real deliverables (XLSX, PPTX, DOCX, cited PDFs).",
+      "metadata": { "website": "https://chatgpt.com", "pricing_docs": "https://chatgpt.com/pricing", "verified": false }
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "category": "Anthropic's assistant",
+      "pricing_model": "Free and paid subscriptions",
+      "plans": [],
+      "key_features": ["Claude models", "Projects", "Artifacts"],
+      "strengths": "Strong writing and coding models.",
+      "limitations": "Anthropic models only.",
+      "comparison_vs_perch": "Perch Pro includes Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5 next to Gemini 4 and GPT-6.1; Ultra adds Claude Fable 5.2. Perch adds citation verification, Flock and verified deliverables.",
+      "metadata": { "website": "https://claude.ai", "pricing_docs": "https://claude.com/pricing", "verified": false }
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini app",
+      "category": "Google's assistant",
+      "pricing_model": "Free and Google AI subscriptions",
+      "plans": [],
+      "key_features": ["Gemini models", "Google Workspace integration"],
+      "strengths": "Native Google ecosystem integration.",
+      "limitations": "Google models only.",
+      "comparison_vs_perch": "Perch Pro gives you Gemini 4 Hydrogen, Carbon and Argon (and Carbon launched with 7.5x usage on day 0) plus Claude, GPT and open models in one place, with citations and multi-agent verification.",
+      "metadata": { "website": "https://gemini.google.com", "pricing_docs": "https://one.google.com/about/ai-premium", "verified": false }
+    },
+    {
+      "id": "supergrok",
+      "name": "Grok / SuperGrok",
+      "category": "xAI's assistant",
+      "pricing_model": "X Premium tiers and SuperGrok subscription",
+      "plans": [],
+      "key_features": ["Grok models", "Real-time X data"],
+      "strengths": "Real-time awareness through X.",
+      "limitations": "xAI models only.",
+      "comparison_vs_perch": "Perch Pro includes Grok 4.7 and 4.6 alongside Gemini 4, Claude and GPT, in one verifiable workspace.",
+      "metadata": { "website": "https://grok.com", "verified": false }
+    },
+    {
+      "id": "opendesign",
+      "name": "OpenDesign",
+      "category": "AI design-to-code tool",
+      "pricing_model": "Unverified",
+      "plans": [],
+      "key_features": ["Design canvas", "UI component generation"],
+      "strengths": "Frontend and UI prototyping.",
+      "limitations": "Design/frontend focus.",
+      "comparison_vs_perch": "Different focus: OpenDesign is for UI design; Perch AI is a verifiable coworker for code and professional work. They can complement each other.",
+      "metadata": { "verified": false }
+    }
+  ]
+}

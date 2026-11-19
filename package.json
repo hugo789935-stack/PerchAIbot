@@ -1,0 +1,24 @@
+{
+  "name": "perch-discord-bot",
+  "version": "2.0.0",
+  "description": "PerchBot: the Perch AI community assistant for Discord (Vertex AI Gemini 4) and its management dashboard",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node tests/tools.js",
+    "sync-docs": "node scripts/sync_docs.js",
+    "dashboard": "DISCORD_TOKEN= node src/index.js"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "cheerio": "^1.0.0",
+    "cookie-parser": "^1.4.7",
+    "discord.js": "^14.18.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

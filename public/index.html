@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PerchBot Control Center</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#100d0b">
+  <link rel="icon" type="image/png" href="/assets/logo.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Login Overlay Modal -->
+  <div id="login-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="login-brand">
+        <img src="/assets/logo.png" alt="Perch Bird Logo" class="login-logo">
+        <span class="wordmark wordmark-lg">Perch<span class="wordmark-sep">|</span><span class="wordmark-ai">AI</span></span>
+      </div>
+      <h2>Staff Authentication</h2>
+      <p class="modal-subtitle">Enter your master password to access the Discord Control Center.</p>
+      <form id="login-form">
+        <div class="input-group">
+          <label for="password-input">Master Password</label>
+          <input type="password" id="password-input" placeholder="••••••••••••" required autofocus autocomplete="current-password">
+        </div>
+        <label class="toggle-row login-show"><input type="checkbox" id="password-show"> Show password</label>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        <div id="login-error" class="error-text"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Application Layout -->
+  <div id="app" class="app-container hidden">
+    <header class="mobile-topbar">
+      <img src="/assets/logo.png" alt="" class="brand-icon">
+      <span class="mobile-title">PerchBot</span>
+      <button id="mobile-nav-toggle" class="btn btn-secondary btn-sm" aria-label="Open menu" aria-expanded="false">Menu</button>
+    </header>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-container">
+        <img src="/assets/logo.png" alt="Perch Logo" class="brand-icon">
+        <span class="wordmark">Perch<span class="wordmark-sep">|</span><span class="wordmark-ai">AI</span></span>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="overview">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-tab="ai">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+          <span>AI &amp; Knowledge</span>
+        </button>
+        <button class="nav-item" data-tab="moderation">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>AutoMod Defenses</span>
+        </button>
+        <button class="nav-item" data-tab="triggers">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>Custom Triggers</span>
+        </button>
+        <button class="nav-item" data-tab="send-message">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+          <span>Embed & Messages</span>
+        </button>
+        <button class="nav-item" data-tab="roles">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Platform Auto-Roles</span>
+        </button>
+        <button class="nav-item" data-tab="forum">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Help Forum & Tags</span>
+        </button>
+        <button class="nav-item" data-tab="configuration">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Presence & Config</span>
+        </button>
+        <button class="nav-item" data-tab="archive">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+          <span>Message Archive</span>
+        </button>
+        <button class="nav-item" data-tab="diagnostics">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Diagnostics & Logs</span>
+        </button>
+        <button class="nav-item" data-tab="api">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+          <span>API access</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="bot-status-pill">
+          <span class="status-dot" id="header-status-dot"></span>
+          <span id="header-bot-tag">PerchBot</span>
+        </div>
+        <div class="sync-status-pill" id="global-sync-pill" title="Automatic real-time data sync active">
+          <span class="sync-dot"></span>
+          <span id="sync-status-text">Live Sync</span>
+        </div>
+        <button id="logout-btn" class="btn-logout" title="Sign Out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+      <!-- 1. OVERVIEW TAB -->
+      <section id="tab-overview" class="tab-pane active">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Discord Server & Bot Overview</h1>
+            <p class="subtitle">Live status of Discord Gateway, AutoMod protection suite, and Perch AI server sync.</p>
+          </div>
+          <div class="pane-header-actions">
+            <button id="ov-refresh-btn" class="btn btn-secondary btn-sm">Refresh Telemetry</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Discord Gateway</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="ov-bot-status">Connecting...</span>
+              <span class="status-indicator" id="ov-status-dot"></span>
+            </div>
+            <span class="metric-sub" id="ov-bot-ping">-1 ms websocket latency</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Server Community</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="ov-members-count">0</span>
+            </div>
+            <span class="metric-sub" id="ov-guilds-count">0 servers connected</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Bot Presence</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="ov-presence-status">Online</span>
+            </div>
+            <span class="metric-sub" id="ov-presence-activity">Watching perchai.app/docs</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">AutoMod Incidents</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="ov-automod-count">0</span>
+            </div>
+            <span class="metric-sub" id="ov-automod-sub">0 total strikes logged</span>
+          </div>
+        </div>
+
+        <!-- What the bot does on its own: AI chain, Perch status, help desk, radar, news and events -->
+        <div class="pulse-grid mt-4" id="pulse">
+          <div class="card pulse-card">
+            <div class="pulse-head"><h3>AI chain</h3><span class="pulse-hint" id="pulse-ai-hint">who answers, in order</span></div>
+            <ol class="chain" id="pulse-ai"><li class="pulse-empty">Loading…</li></ol>
+          </div>
+          <div class="card pulse-card">
+            <div class="pulse-head"><h3>Perch status</h3><span class="pulse-hint">checked every 5 min</span></div>
+            <ul class="status-list" id="pulse-status"><li class="pulse-empty">Loading…</li></ul>
+          </div>
+          <div class="card pulse-card">
+            <div class="pulse-head"><h3>Bot health</h3><span class="pulse-hint">self-check every 30 min</span></div>
+            <ul class="status-list" id="pulse-self"><li class="pulse-empty">Loading…</li></ul>
+          </div>
+          <div class="card pulse-card pulse-wide">
+            <div class="pulse-head"><h3>Needs attention</h3><span class="pulse-hint">open, no staff answer for 2+ days</span></div>
+            <ul class="status-list" id="pulse-attention"><li class="pulse-empty">Loading…</li></ul>
+          </div>
+          <div class="card pulse-card pulse-wide">
+            <div class="pulse-head"><h3>Help desk</h3><span class="pulse-hint" id="pulse-desk-hint"></span></div>
+            <div class="desk-stats" id="pulse-desk-stats"></div>
+            <ul class="ticket-list" id="pulse-desk"><li class="pulse-empty">Loading…</li></ul>
+          </div>
+          <div class="card pulse-card">
+            <div class="pulse-head"><h3>Release radar</h3><span class="pulse-hint" id="pulse-radar-hint"></span></div>
+            <ul class="check-list" id="pulse-radar"><li class="pulse-empty">Loading…</li></ul>
+          </div>
+          <div class="card pulse-card">
+            <div class="pulse-head"><h3>Learned &amp; upcoming</h3><button id="pulse-x-sync" class="btn btn-secondary btn-sm">Sync X now</button></div>
+            <ul class="news-list" id="pulse-news"><li class="pulse-empty">Loading…</li></ul>
+            <div id="pulse-events"></div>
+            <div id="pulse-x-status" class="status-msg mt-2"></div>
+          </div>
+        </div>
+
+        <div class="two-column-layout mt-4">
+          <div class="card">
+            <h3>Quick Presence & Status Switcher</h3>
+            <p class="small-desc">Update PerchBot's appearance in Discord live without restarting.</p>
+            <div class="input-row mb-3">
+              <div class="input-group flex-1">
+                <label>Status</label>
+                <select id="quick-presence-status">
+                  <option value="online">Online (Green)</option>
+                  <option value="idle">Idle (Amber)</option>
+                  <option value="dnd">Do Not Disturb (Red)</option>
+                </select>
+              </div>
+              <div class="input-group flex-1">
+                <label>Activity Type</label>
+                <select id="quick-presence-type">
+                  <option value="Watching">Watching</option>
+                  <option value="Playing">Playing</option>
+                  <option value="Listening">Listening</option>
+                  <option value="Competing">Competing</option>
+                </select>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Activity Text</label>
+              <input type="text" id="quick-presence-text" value="perchai.app/docs | Ask me anything">
+            </div>
+            <button id="quick-presence-btn" class="btn btn-primary btn-block">Apply Presence Live to Discord</button>
+            <div id="quick-presence-feedback" class="status-msg"></div>
+          </div>
+
+          <div class="card">
+            <h3>Server Controls & Maintenance</h3>
+            <p class="small-desc">Direct Discord server actions and automated synchronization.</p>
+            <div class="btn-grid-actions">
+              <button id="btn-sync-chats" class="btn btn-secondary">Re-index Channel History</button>
+              <button id="btn-poll-announcements" class="btn btn-secondary">Refresh Official Docs</button>
+              <button id="btn-clear-strikes" class="btn btn-secondary">Pardon User Strikes</button>
+              <button id="btn-test-bot-ping" class="btn btn-secondary">Verify Discord Connection</button>
+            </div>
+            <div id="quick-action-feedback" class="status-msg mt-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI & KNOWLEDGE TAB -->
+      <section id="tab-ai" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>AI &amp; Knowledge</h1>
+            <p class="subtitle">How PerchBot answers: model health, the official docs it cites, and every recent answer.</p>
+          </div>
+          <div class="pane-header-actions">
+            <button id="ai-refresh-btn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">AI model</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="ai-conn">—</span><span class="status-indicator" id="ai-conn-dot"></span></div>
+            <span class="metric-sub" id="ai-conn-sub">Checking…</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Answers · 7 days</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="ai-answers">0</span></div>
+            <span class="metric-sub" id="ai-answers-sub">avg latency —</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Success rate</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="ai-success">—</span></div>
+            <span class="metric-sub" id="ai-success-sub">fallbacks and errors</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Official docs indexed</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="ai-docs">0</span></div>
+            <span class="metric-sub" id="ai-docs-sub">last sync —</span>
+          </div>
+        </div>
+
+        <div class="two-column-layout mt-4">
+          <div class="card">
+            <h3>Ask PerchBot</h3>
+            <p class="small-desc">Test exactly what members get in Discord (same model, docs and tools).</p>
+            <textarea id="ai-prompt" class="textarea" rows="3" maxlength="4000" placeholder="e.g. ¿Cuánto cuesta Pro y qué incluye?"></textarea>
+            <div class="input-row mt-2">
+              <button id="ai-ask-btn" class="btn btn-primary">Ask</button>
+              <span id="ai-ask-status" class="status-msg inline"></span>
+            </div>
+            <div id="ai-answer-meta" class="chip-row mt-3"></div>
+            <div id="ai-answer" class="discord-answer mt-2 hidden"></div>
+            <div id="ai-answer-images" class="answer-images"></div>
+          </div>
+
+          <div class="card">
+            <h3>Knowledge base</h3>
+            <p class="small-desc">Synced automatically every few hours from <a href="https://www.perchai.app/llms-full.txt" target="_blank" rel="noopener">perchai.app/llms-full.txt</a> and the announcements page.</p>
+            <div class="input-row">
+              <input type="text" id="kb-search-input" class="flex-1" placeholder="Search the docs the bot uses…">
+              <button id="kb-search-btn" class="btn btn-secondary">Search</button>
+            </div>
+            <div id="kb-results" class="kb-results mt-2"></div>
+            <div class="btn-grid-actions mt-3">
+              <button id="kb-sync-btn" class="btn btn-secondary">Sync docs now</button>
+              <a href="/api/backup/export" class="btn btn-secondary" download>Export facts &amp; config</a>
+            </div>
+            <div id="kb-status" class="status-msg mt-2"></div>
+          </div>
+        </div>
+
+        <div class="two-column-layout mt-4">
+          <div class="card">
+            <h3>What members ask</h3>
+            <div id="ai-intents" class="bar-list"></div>
+            <h4 class="section-title">Tools used</h4>
+            <div id="ai-tools" class="bar-list"></div>
+          </div>
+          <div class="card">
+            <h3>@PerchTerminal posts</h3>
+            <p class="small-desc">PerchBot reads @PerchTerminal on X by itself every 2 hours, and time-bound news (a free weekend, a livestream) becomes a Discord event. Paste a post here only if it hasn't picked it up yet.</p>
+            <div class="input-group"><label>Title</label><input type="text" id="xp-title" maxlength="200" placeholder="Gemini 4 Hydrogen is on Perch AI Pro"></div>
+            <div class="input-group"><label>Post text</label><textarea id="xp-content" class="textarea" rows="4" maxlength="3000"></textarea></div>
+            <div class="input-group"><label>Link (optional)</label><input type="url" id="xp-url" placeholder="https://x.com/PerchTerminal/status/…"></div>
+            <button id="xp-add-btn" class="btn btn-primary btn-block">Save post</button>
+            <div id="xp-status" class="status-msg mt-2"></div>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <h3>Joining in without slash commands</h3>
+          <p class="small-desc">Members talk to PerchBot by @mentioning it, replying to it or starting a message with "perchbot". It can also answer questions nobody answered, react to messages and post the official videos on its own.</p>
+          <div class="input-row">
+            <div class="input-group checkbox-group"><input type="checkbox" id="aa-enabled" checked><label for="aa-enabled"><strong>Auto-assist on</strong></label></div>
+            <div class="input-group checkbox-group"><input type="checkbox" id="aa-name" checked><label for="aa-name">"perchbot, …" works like a mention</label></div>
+            <div class="input-group checkbox-group"><input type="checkbox" id="aa-unanswered" checked><label for="aa-unanswered">Answer Perch AI questions nobody answered</label></div>
+          </div>
+          <div class="input-row">
+            <div class="input-group"><label>Wait before answering (seconds)</label><input type="number" id="aa-delay" value="45" min="10" max="900"></div>
+            <div class="input-group"><label>Max unprompted answers / hour</label><input type="number" id="aa-max" value="20" min="1" max="200"></div>
+            <div class="input-group flex-1"><label>Only in these channel IDs (blank = channels named general, help, support, questions…)</label><input type="text" id="aa-channels" placeholder="123…, 456…"></div>
+          </div>
+          <div class="input-row">
+            <div class="input-group checkbox-group"><input type="checkbox" id="aa-react-welcome" checked><label for="aa-react-welcome">👋 on a newcomer's first hello</label></div>
+            <div class="input-group checkbox-group"><input type="checkbox" id="aa-react-thanks" checked><label for="aa-react-thanks">💚 when someone thanks it</label></div>
+            <div class="input-group checkbox-group"><input type="checkbox" id="aa-react-solved" checked><label for="aa-react-solved">✅ + mark solved when a forum author says it's fixed</label></div>
+            <div class="input-group checkbox-group"><input type="checkbox" id="aa-media" checked><label for="aa-media">Post the official video / plan card with answers about that feature</label></div>
+          </div>
+          <div class="input-row mt-2">
+            <button id="aa-save-btn" class="btn btn-primary">Save</button>
+            <span id="aa-status" class="status-msg inline"></span>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <h3>Recent answers</h3>
+          <div class="table-container mt-2">
+            <table class="data-table">
+              <thead><tr><th>When</th><th>Question</th><th>Intent</th><th>Model</th><th>Status</th><th>Time</th></tr></thead>
+              <tbody id="ai-recent-body"><tr><td colspan="6" class="text-center empty-state">No answers yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. AUTOMOD DEFENSE CENTER TAB -->
+      <section id="tab-moderation" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>AutoMod Defense Center</h1>
+            <p class="subtitle">Complete protection suite replacing Carl-Bot & Dyno: Anti-Spam sliding window, Anti-Phishing, Caps Lock, Repeat flood, Trap honeypot, and strike auto-escalation.</p>
+          </div>
+          <div class="pane-header-actions">
+            <button id="mod-save-btn" class="btn btn-primary">Save Moderation Rules</button>
+          </div>
+        </div>
+
+        <div class="grid-layout-3col">
+          <!-- 1. Attack & Flood Defenses -->
+          <div class="card">
+            <h3>1. Flood & Spam Defenses</h3>
+            <div class="input-group checkbox-group mb-2">
+              <input type="checkbox" id="mod-automod-enabled" checked>
+              <label for="mod-automod-enabled"><strong>AutoMod Master Switch</strong></label>
+            </div>
+            <div class="input-group checkbox-group mb-3">
+              <input type="checkbox" id="mod-dryrun">
+              <label for="mod-dryrun">Dry-Run Mode (Audit without executing punishments)</label>
+            </div>
+
+            <hr class="divider">
+
+            <div class="rule-block">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-antispam-enabled" checked>
+                <label for="mod-antispam-enabled"><strong>Anti-Spam (Sliding Window)</strong></label>
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label>Max Messages</label>
+                  <input type="number" id="mod-antispam-max" value="6" min="2" max="25">
+                </div>
+                <div class="input-group">
+                  <label>Window (Seconds)</label>
+                  <input type="number" id="mod-antispam-window" value="8" min="2" max="60">
+                </div>
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label>Action</label>
+                  <select id="mod-antispam-action">
+                    <option value="timeout">Timeout</option>
+                    <option value="delete">Delete Only</option>
+                    <option value="warn">Warn User</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label>Timeout (Mins)</label>
+                  <input type="number" id="mod-antispam-timeout" value="10" min="1" max="1440">
+                </div>
+              </div>
+            </div>
+
+            <div class="rule-block mt-3">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-caps-enabled" checked>
+                <label for="mod-caps-enabled"><strong>Caps Lock / Shouting Filter</strong></label>
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label>Min Length</label>
+                  <input type="number" id="mod-caps-min" value="30" min="30" max="200">
+                </div>
+                <div class="input-group">
+                  <label>Threshold (%)</label>
+                  <input type="number" id="mod-caps-percent" value="85" min="50" max="100">
+                </div>
+              </div>
+            </div>
+
+            <div class="rule-block mt-3">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-repeat-enabled" checked>
+                <label for="mod-repeat-enabled"><strong>Character Flooding / Repeat Spam</strong></label>
+              </div>
+              <div class="input-group">
+                <label>Max Consecutive Identical Characters</label>
+                <input type="number" id="mod-repeat-max" value="20" min="12" max="60">
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Security, Links & Phishing -->
+          <div class="card">
+            <h3>2. Scams, Phishing & Links</h3>
+            
+            <div class="rule-block">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-phishing-enabled" checked>
+                <label for="mod-phishing-enabled"><strong>Anti-Phishing & Fake Nitro Scams</strong></label>
+              </div>
+              <p class="small-desc">Scans for fake Discord nitro, Steam giftcards, and crypto drops. Plus custom blacklisted domains below:</p>
+              <div class="input-group">
+                <label>Custom Blacklisted Domains (comma or newline separated)</label>
+                <textarea id="mod-phishing-domains" rows="3" placeholder="evil-nitro.xyz&#10;steam-trade-gift.top&#10;discord-airdrop.buzz"></textarea>
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label>Action</label>
+                  <select id="mod-phishing-action">
+                    <option value="timeout">Timeout</option>
+                    <option value="ban">Instant Ban</option>
+                    <option value="delete">Delete Only</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label>Timeout (Mins)</label>
+                  <input type="number" id="mod-phishing-timeout" value="60" min="1" max="10080">
+                </div>
+              </div>
+            </div>
+
+            <div class="rule-block mt-3">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-invites-enabled" checked>
+                <label for="mod-invites-enabled"><strong>Block Unauthorized Discord Invites</strong></label>
+              </div>
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-invites-staff" checked>
+                <label for="mod-invites-staff">Exempt Staff & Admins from invite filter</label>
+              </div>
+            </div>
+
+            <div class="rule-block mt-3">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-massmention-enabled" checked>
+                <label for="mod-massmention-enabled"><strong>Mass Mention Blocker</strong></label>
+              </div>
+              <div class="input-group">
+                <label>Max Mentions Allowed in Single Message</label>
+                <input type="number" id="mod-massmention-max" value="6" min="2" max="20">
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Honeypot, Bad Words & Escalation -->
+          <div class="card">
+            <h3>3. Honeypot, Words & Strikes</h3>
+
+            <div class="rule-block">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-honeypot-enabled">
+                <label for="mod-honeypot-enabled"><strong>Honeypot Trap Channel</strong></label>
+              </div>
+              <div class="input-group">
+                <label>Target Trap Channel</label>
+                <select id="mod-honeypot-channel">
+                  <option value="">Select a channel...</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>Action on Honeypot Trigger</label>
+                <select id="mod-honeypot-action">
+                  <option value="ban">Instant Ban + Global Channel Message Purge</option>
+                  <option value="timeout">Timeout 7 Days + Global Channel Message Purge</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="rule-block mt-3">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-escalation-enabled" checked>
+                <label for="mod-escalation-enabled"><strong>Auto-mute on a strike ladder</strong></label>
+              </div>
+              <p class="small-desc">Every medium+ violation is a strike and opens a numbered case. Strike N mutes for the Nth value (0 = warning only). The member gets a DM with the reason and a review button.</p>
+              <div class="input-group">
+                <label>Mute per strike (minutes)</label>
+                <input type="text" id="mod-escalation-ladder" value="0, 10, 60, 360, 1440, 10080" placeholder="0, 10, 60, 360, 1440, 10080">
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label>Strikes count for (hours)</label>
+                  <input type="number" id="mod-escalation-window" value="72" min="1" max="720">
+                </div>
+                <div class="input-group">
+                  <label>Caps/emoji noise before a strike</label>
+                  <input type="number" id="mod-escalation-noise" value="3" min="2" max="20">
+                </div>
+              </div>
+            </div>
+
+            <div class="rule-block mt-3">
+              <label><strong>Slurs &amp; banned words</strong></label>
+              <p class="small-desc">Comma or newline separated. Also catches leetspeak, spacing and repeats (n1gg3r, n.i.g.g.e.r) without matching inside other words.</p>
+              <textarea id="mod-badwords" rows="3" placeholder="Enter prohibited words..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-layout-3col mt-4">
+          <!-- 4. Porn / NSFW & files -->
+          <div class="card">
+            <h3>4. Porn, NSFW & Files</h3>
+            <div class="rule-block">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-nsfw-enabled" checked>
+                <label for="mod-nsfw-enabled"><strong>Block porn links, "leaks"/nudes spam and sexual spam</strong></label>
+              </div>
+              <p class="small-desc">70+ adult sites and .xxx/.porn/.sex domains. NSFW-marked channels are skipped.</p>
+              <div class="input-group">
+                <label>AI image screening (porn, gore, scam screenshots)</label>
+                <select id="mod-nsfw-scan">
+                  <option value="new">New or role-less members only</option>
+                  <option value="all">Everyone (more API usage)</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-nsfw-text">
+                <label for="mod-nsfw-text">Also delete sexual words without a link</label>
+              </div>
+            </div>
+            <div class="rule-block mt-3">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-files-enabled" checked>
+                <label for="mod-files-enabled"><strong>Block dangerous files</strong></label>
+              </div>
+              <p class="small-desc">.exe, .scr, .bat, .msi, .jar, .apk, .ps1… and disguised ones like invoice.pdf.exe.</p>
+            </div>
+          </div>
+
+          <!-- 5. Raids -->
+          <div class="card">
+            <h3>5. Raid Protection</h3>
+            <div class="rule-block">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-raid-enabled" checked>
+                <label for="mod-raid-enabled"><strong>Detect join floods & copy-paste waves</strong></label>
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label>Joins to trigger</label>
+                  <input type="number" id="mod-raid-joins" value="10" min="3" max="100">
+                </div>
+                <div class="input-group">
+                  <label>Within (seconds)</label>
+                  <input type="number" id="mod-raid-window" value="30" min="5" max="600">
+                </div>
+              </div>
+              <div class="input-row">
+                <div class="input-group">
+                  <label>During a raid, new accounts are</label>
+                  <select id="mod-raid-action">
+                    <option value="timeout">Timed out</option>
+                    <option value="kick">Kicked</option>
+                    <option value="ban">Banned</option>
+                    <option value="none">Only logged</option>
+                  </select>
+                </div>
+                <div class="input-group">
+                  <label>"New" = younger than (days)</label>
+                  <input type="number" id="mod-raid-newdays" value="7" min="0" max="365">
+                </div>
+              </div>
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-raid-verification">
+                <label for="mod-raid-verification">Raise verification level to High while a raid lasts</label>
+              </div>
+              <div class="input-group">
+                <label>Always kick accounts younger than (days, 0 = off)</label>
+                <input type="number" id="mod-raid-minage" value="0" min="0" max="90">
+              </div>
+            </div>
+            <div class="rule-block mt-3">
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-crosschannel-enabled" checked>
+                <label for="mod-crosschannel-enabled"><strong>Hacked-account spam</strong> (same message in 3+ channels)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Alerts -->
+          <div class="card">
+            <h3>6. Alerts & Log</h3>
+            <div class="rule-block">
+              <div class="input-group">
+                <label>Mod-log channel ID</label>
+                <input type="text" id="mod-log-channel" placeholder="Channel ID for incident cards">
+              </div>
+              <div class="input-group">
+                <label>Ping this role for incidents (ID, optional)</label>
+                <input type="text" id="mod-alert-role" placeholder="Role ID">
+              </div>
+              <div class="input-group">
+                <label>Ping from severity</label>
+                <select id="mod-alert-severity">
+                  <option value="critical">Critical only</option>
+                  <option value="high">High and critical</option>
+                </select>
+              </div>
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-notify-user" checked>
+                <label for="mod-notify-user">DM members why: mute length, the rule, their message, strikes and a review button</label>
+              </div>
+              <div class="input-group checkbox-group">
+                <input type="checkbox" id="mod-phishing-feed" checked>
+                <label for="mod-phishing-feed">Use public phishing-domain lists (~50k domains, refreshed every 6 h)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-layout-3col mt-4">
+          <!-- 7. People & keys -->
+          <div class="card">
+            <h3>7. Threats, Hate & Leaked Keys</h3>
+            <div class="rule-block">
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-threats-enabled" checked><label for="mod-threats-enabled"><strong>Threats</strong> and "kill yourself" bait (mute 60 min)</label></div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-hate-enabled" checked><label for="mod-hate-enabled"><strong>Hate slogans</strong> and calls for violence (mute 60 min)</label></div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-doxxing-enabled" checked><label for="mod-doxxing-enabled"><strong>Doxxing</strong>: someone's IP, phone or address (mute 60 min)</label></div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-secret-enabled" checked><label for="mod-secret-enabled"><strong>Leaked API keys &amp; tokens</strong>: removed for everyone, owner gets a "revoke it" DM, no strike</label></div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-names-enabled" checked><label for="mod-names-enabled"><strong>Nickname checks</strong>: reset staff-like or offensive nicknames</label></div>
+            </div>
+          </div>
+          <!-- 8. Floods -->
+          <div class="card">
+            <h3>8. Link, Ping &amp; File Floods</h3>
+            <div class="rule-block">
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-linkspam-enabled" checked><label for="mod-linkspam-enabled"><strong>Link spam</strong></label></div>
+              <div class="input-row">
+                <div class="input-group"><label>Max links / message</label><input type="number" id="mod-linkspam-max" value="5" min="2" max="30"></div>
+                <div class="input-group"><label>New members</label><input type="number" id="mod-linkspam-new" value="3" min="1" max="30"></div>
+              </div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-mentionflood-enabled" checked><label for="mod-mentionflood-enabled"><strong>Ping floods</strong> (10+ mentions in a minute)</label></div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-fileflood-enabled" checked><label for="mod-fileflood-enabled"><strong>File / image floods</strong> (8+ in 30 s)</label></div>
+            </div>
+          </div>
+          <!-- 9. Noise -->
+          <div class="card">
+            <h3>9. Noise</h3>
+            <div class="rule-block">
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-emojispam-enabled" checked><label for="mod-emojispam-enabled"><strong>Emoji spam</strong></label></div>
+              <div class="input-group"><label>Max emojis / message</label><input type="number" id="mod-emojispam-max" value="20" min="5" max="100"></div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-newline-enabled" checked><label for="mod-newline-enabled"><strong>Empty-line walls</strong> (10+ empty lines in a row; code blocks are fine)</label></div>
+              <div class="input-group"><label>Skip members who joined this many days ago or more (0 = check everyone)</label><input type="number" id="mod-noise-trust" value="14" min="0" max="365"></div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="mod-noise-forums"><label for="mod-noise-forums"><strong>Also check forum posts</strong> (off: people paste logs and terminal output there)</label></div>
+              <p class="small-desc">Noise rules (emoji, empty lines, caps, repeated characters, zalgo) ignore code blocks, inline code, links and mentions. Noise is only deleted, and long messages are sent back to the member in their DM; it becomes a strike (and a short mute) when someone keeps doing it.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Sentence Tester -->
+        <div class="card mt-4">
+          <h3>Live AutoMod Rule Evaluation Tester</h3>
+          <p class="small-desc">Test any sentence against all active AutoMod filters before deploying changes.</p>
+          <div class="input-row">
+            <input type="text" id="mod-test-text" class="flex-1" placeholder="e.g. free nitro at dlscord.com/gift or [discord.com](https://evil.ru)">
+            <button id="mod-test-btn" class="btn btn-secondary">Evaluate Sentence</button>
+          </div>
+          <div class="input-group checkbox-group mt-2">
+            <input type="checkbox" id="mod-test-new">
+            <label for="mod-test-new">As a brand-new account</label>
+          </div>
+          <div id="mod-test-result" class="test-result-box mt-3"></div>
+        </div>
+
+        <!-- Live AutoMod Violation Feed -->
+        <div class="card mt-4">
+          <div class="pane-header-actions" style="float: right; margin-top: -8px;">
+            <button id="mod-refresh-logs-btn" class="btn btn-secondary btn-sm">Refresh Violation Log</button>
+          </div>
+          <h3>Live AutoMod Violation Feed & Staff Actions</h3>
+          <p class="small-desc">Audit trail of all AutoMod incidents logged in SQLite database with instant pardon capability.</p>
+          <div class="table-container mt-2">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>User ID / Tag</th>
+                  <th>Rule Triggered</th>
+                  <th>Action Taken</th>
+                  <th>Reason / Details</th>
+                  <th>Message Snippet</th>
+                  <th>Timestamp</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="mod-logs-body">
+                <tr><td colspan="7" class="text-center empty-state">Loading violations...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CUSTOM TRIGGERS & AUTO-RESPONDERS TAB -->
+      <section id="tab-triggers" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Custom Triggers & Auto-Responders</h1>
+            <p class="subtitle">Create custom bot responses in Discord for commands, keywords, and FAQs. Supports both clean plain-text and rich Discord embeds.</p>
+          </div>
+        </div>
+
+        <div class="two-column-layout">
+          <!-- Form: Create / Edit Trigger -->
+          <div class="card">
+            <h3 id="trigger-form-title">Create New Custom Trigger</h3>
+            <p class="small-desc">Configure a keyword or phrase that PerchBot will automatically respond to in Discord.</p>
+            
+            <form id="trigger-form">
+              <input type="hidden" id="trig-id">
+              
+              <div class="input-row">
+                <div class="input-group flex-1">
+                  <label>Trigger Keyword / Phrase</label>
+                  <input type="text" id="trig-keyword" placeholder="e.g. !docs, attribution, fable, daemon-fix" required>
+                </div>
+                <div class="input-group flex-1">
+                  <label>Match Type</label>
+                  <select id="trig-match-type">
+                    <option value="contains">Contains (Anywhere in message)</option>
+                    <option value="exact">Exact Match (Message equals this)</option>
+                    <option value="regex">Regular Expression</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="input-group">
+                <label>Response Format</label>
+                <div class="radio-row">
+                  <label><input type="radio" name="trig-format" value="text" checked> Plain Text Message</label>
+                  <label><input type="radio" name="trig-format" value="embed"> Rich Discord Embed</label>
+                </div>
+              </div>
+
+              <!-- Plain Text Section -->
+              <div id="trig-text-section" class="input-group">
+                <label>Reply Content (Markdown Supported)</label>
+                <textarea id="trig-reply-text" rows="4" placeholder="e.g. Check our official documentation at https://perchai.app/docs or ask any technical question!"></textarea>
+              </div>
+
+              <!-- Embed Section -->
+              <div id="trig-embed-section" class="embed-builder-box hidden">
+                <div class="input-group">
+                  <label>Embed Title</label>
+                  <input type="text" id="trig-embed-title" placeholder="e.g. 🦜 Perch AI Quick Guide">
+                </div>
+                <div class="input-group">
+                  <label>Embed Description</label>
+                  <textarea id="trig-embed-desc" rows="4" placeholder="Detailed explanation, links, or release notes..."></textarea>
+                </div>
+                <div class="input-row">
+                  <div class="input-group">
+                    <label>Accent Color</label>
+                    <input type="color" id="trig-embed-color" value="#22C55E">
+                  </div>
+                  <div class="input-group">
+                    <label>Footer Text</label>
+                    <input type="text" id="trig-embed-footer" value="Perch AI • Official Bot Trigger">
+                  </div>
+                </div>
+                <div class="input-group">
+                  <label>Image URL (Optional)</label>
+                  <input type="url" id="trig-embed-image" placeholder="https://perchai.app/assets/... or image URL">
+                </div>
+              </div>
+
+              <div class="btn-group mt-3">
+                <button type="submit" class="btn btn-primary" id="trig-submit-btn">Save Custom Trigger</button>
+                <button type="button" class="btn btn-secondary" id="trig-cancel-btn">Reset Form</button>
+              </div>
+              <div id="trig-feedback" class="status-msg"></div>
+            </form>
+          </div>
+
+          <!-- Active Triggers Table -->
+          <div class="card">
+            <h3>Active Triggers & Rules</h3>
+            <p class="small-desc">Bot evaluates these in real-time on every incoming Discord message.</p>
+
+            <div class="table-container mt-2">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Trigger</th>
+                    <th>Match</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="triggers-table-body">
+                  <tr><td colspan="5" class="text-center empty-state">Loading custom triggers...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. EMBED & BROADCASTER TAB -->
+      <section id="tab-send-message" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Embed & Announcement Broadcaster</h1>
+            <p class="subtitle">Draft and broadcast rich Discord embeds, patch notes, and announcements with WYSIWYG live card preview.</p>
+          </div>
+        </div>
+
+        <div class="two-column-layout">
+          <div class="card">
+            <h3>Announcement</h3>
+            <p class="small-desc">Plain text like the rest of the bot (no embed): a title, your message, an optional poll, who to ping, and now or later. Staff can do the same in Discord with <code>/announce new</code>.</p>
+            <div class="input-group"><label>Channel</label><select id="ann-channel"><option value="">Select Discord Channel...</option></select></div>
+            <div class="input-group"><label>Title</label><input type="text" id="ann-title" maxlength="200" placeholder="Unlimited DeepSeek this weekend"></div>
+            <div class="input-group"><label>Message</label><textarea id="ann-body" rows="5" maxlength="3500" placeholder="What is new, who it is for, and any link."></textarea></div>
+            <div class="input-row">
+              <div class="input-group"><label>Ping</label><select id="ann-ping"><option value="none">Nobody</option><option value="here">@here</option><option value="everyone">@everyone</option><option value="role">A role</option></select></div>
+              <div class="input-group flex-1"><label>Role ID (for "A role")</label><input type="text" id="ann-role" placeholder="123456789012345678"></div>
+            </div>
+            <h4 class="section-title">Poll (optional)</h4>
+            <div class="input-group"><label>Question</label><input type="text" id="ann-q" maxlength="300" placeholder="Which model should be unlimited this weekend?"></div>
+            <div class="input-group"><label>Options, one per line (2–10)</label><textarea id="ann-opts" rows="4" placeholder="DeepSeek V4.1 Flash&#10;Qwen 3.8 Flash Next"></textarea></div>
+            <div class="input-row">
+              <div class="input-group"><label>Hours open</label><input type="number" id="ann-hours" value="24" min="1" max="768"></div>
+              <div class="input-group checkbox-group"><input type="checkbox" id="ann-multi"><label for="ann-multi">Allow several answers</label></div>
+            </div>
+            <div class="input-group"><label>Schedule (leave empty to post now)</label><input type="datetime-local" id="ann-at"></div>
+            <div class="input-row mt-2">
+              <button id="ann-preview-btn" class="btn btn-secondary">Preview</button>
+              <button id="ann-post-btn" class="btn btn-primary">Post</button>
+              <span id="ann-status" class="status-msg inline"></span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Preview</h3>
+            <pre id="ann-preview" class="discord-answer" style="white-space:pre-wrap;min-height:120px">Fill in the form and press Preview.</pre>
+            <h4 class="section-title">Scheduled</h4>
+            <div id="ann-scheduled" class="small-desc">Nothing scheduled.</div>
+          </div>
+        </div>
+
+        <div class="two-column-layout mt-4">
+          <!-- Editor Form -->
+          <div class="card">
+            <h3>Compose Broadcast</h3>
+            
+            <div class="input-group">
+              <label>Target Channel</label>
+              <select id="sm-channel-select">
+                <option value="">Select Discord Channel...</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label>Plain Message Body (Optional)</label>
+              <textarea id="sm-content" rows="2" placeholder="Text appearing outside or above the embed..."></textarea>
+            </div>
+
+            <h4 class="section-title">Rich Embed Designer</h4>
+            
+            <div class="input-group">
+              <label>Embed Title</label>
+              <input type="text" id="sm-title" placeholder="e.g. 🦜 Perch AI Official Assistant Online">
+            </div>
+            <div class="input-group">
+              <label>Embed Description (Markdown Supported)</label>
+              <textarea id="sm-description" rows="5" placeholder="Detailed update, release highlights, or instructions..."></textarea>
+            </div>
+            <div class="input-row">
+              <div class="input-group">
+                <label>Accent Hex Color</label>
+                <input type="color" id="sm-color" value="#2E7D47">
+              </div>
+              <div class="input-group">
+                <label>Footer Text</label>
+                <input type="text" id="sm-footer" value="Perch AI • Verified Official Assistant">
+              </div>
+            </div>
+            <div class="input-group">
+              <label>Embed Image URL (Optional)</label>
+              <input type="url" id="sm-image" placeholder="https://perchai.app/... or Twitter image URL">
+            </div>
+
+            <div class="btn-group mt-3">
+              <button id="sm-send-btn" class="btn btn-primary btn-block">Publish to Discord</button>
+              <button id="sm-template-welcome-btn" class="btn btn-secondary">Fill Welcome Preset</button>
+              <button id="sm-template-release-btn" class="btn btn-secondary">Fill Release Preset</button>
+            </div>
+            <div id="sm-status" class="status-msg"></div>
+          </div>
+
+          <!-- Live Discord Preview -->
+          <div class="card preview-card">
+            <h3>Live Discord WYSIWYG Preview</h3>
+            <div class="discord-chat-preview">
+              <div class="discord-message">
+                <img src="/assets/logo.png" class="discord-avatar" alt="PerchBot">
+                <div class="discord-content">
+                  <div class="discord-header">
+                    <span class="discord-author">PerchBot</span>
+                    <span class="discord-bot-badge">APP</span>
+                    <span class="discord-time">Today at 12:00 PM</span>
+                  </div>
+                  <div id="prev-content" class="discord-body-text"></div>
+                  <div id="prev-embed" class="discord-embed">
+                    <div id="prev-embed-bar" class="discord-embed-bar"></div>
+                    <div class="discord-embed-inner">
+                      <div id="prev-title" class="discord-embed-title">🦜 Perch AI Assistant Online</div>
+                      <div id="prev-desc" class="discord-embed-description">Ask any question about Perch AI, Roost, Flock, or PT quotas directly in this server.</div>
+                      <div id="prev-footer" class="discord-embed-footer">Perch AI • Verified Official Assistant</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. PLATFORM ROLES TAB -->
+      <section id="tab-roles" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Platform Auto-Roles</h1>
+            <p class="subtitle">Assign roles for Windows, macOS, Linux, CLI, and Mobile via interactive Discord buttons.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="action-bar-inner">
+            <div>
+              <h3>Platform Role Matrix</h3>
+              <p class="small-desc">When a user clicks a button in Discord, the bot automatically grants or revokes their platform role.</p>
+            </div>
+            <div class="deploy-controls">
+              <select id="roles-channel-select">
+                <option value="">Select target channel...</option>
+              </select>
+              <button id="roles-deploy-btn" class="btn btn-primary">Deploy Panel to Discord</button>
+            </div>
+          </div>
+
+          <table class="data-table mt-3">
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Emoji</th>
+                <th>Role in Discord</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="roles-table-body">
+              <tr>
+                <td><strong>Windows</strong></td>
+                <td>🪟</td>
+                <td><code>Windows</code></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+              <tr>
+                <td><strong>macOS</strong></td>
+                <td>🍎</td>
+                <td><code>macOS</code></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+              <tr>
+                <td><strong>Linux</strong></td>
+                <td>🐧</td>
+                <td><code>Linux</code></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+              <tr>
+                <td><strong>CLI</strong></td>
+                <td>⌨️</td>
+                <td><code>CLI</code></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+              <tr>
+                <td><strong>Mobile</strong></td>
+                <td>📱</td>
+                <td><code>Mobile</code></td>
+                <td><span class="badge badge-success">Active</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div id="roles-status" class="status-msg mt-3"></div>
+        </div>
+      </section>
+
+      <!-- 6. HELP FORUM & AUTO-SUPPORT TAB -->
+      <section id="tab-forum" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Help Forum & Support Hub</h1>
+            <p class="subtitle">Live Discord forum post manager, tag auto-categorization, AI grounding, and automated resolution workflow.</p>
+          </div>
+          <div class="pane-header-actions">
+            <button id="forum-refresh-threads-btn" class="btn btn-secondary btn-sm">Refresh Forum Feed</button>
+            <button id="forum-save-btn" class="btn btn-primary">Save Forum Settings</button>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Active Forum Threads</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="forum-stat-total">0</span></div>
+            <span class="metric-sub" id="forum-stat-channel">#help-forum</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Solved Discussions</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="forum-stat-solved">0</span></div>
+            <span class="metric-sub">Resolved with Solved tag</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Pending Assistance</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="forum-stat-pending">0</span></div>
+            <span class="metric-sub">Unsolved open questions</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Auto-Tagging Engine</span>
+            <div class="metric-value-wrap"><span class="metric-val">7 Rules</span></div>
+            <span class="metric-sub">macOS, Windows, CLI, Billing, Bug, etc.</span>
+          </div>
+        </div>
+
+        <div class="two-column-layout mt-4">
+          <!-- Automation & Tag Mapping -->
+          <div class="card">
+            <h3>Forum Automation & Tag Mapping</h3>
+            <p class="small-desc">Configure channel routing, tag detection, and automated AI assistance.</p>
+
+            <div class="input-group">
+              <label>Target Help Forum Channel</label>
+              <select id="forum-channel-select">
+                <option value="">Select Forum Channel...</option>
+              </select>
+            </div>
+
+            <div class="input-row">
+              <div class="input-group flex-1">
+                <label>Staff channel: bugs &amp; other reports</label>
+                <select id="forum-triage-channel">
+                  <option value="">Answer in the thread only</option>
+                </select>
+              </div>
+              <div class="input-group flex-1">
+                <label>Staff channel: suggestions &amp; feedback</label>
+                <select id="forum-ideas-channel">
+                  <option value="">Same as bugs</option>
+                </select>
+              </div>
+            </div>
+            <p class="small-desc">Each report is posted as one card with its own thread. These apply to the forum selected above.</p>
+
+            <div class="input-row">
+              <div class="input-group flex-1">
+                <label>Question Tag Mapping</label>
+                <select id="forum-tag-question-select">
+                  <option value="question">question</option>
+                </select>
+              </div>
+              <div class="input-group flex-1">
+                <label>Solved Tag Mapping</label>
+                <select id="forum-tag-solved-select">
+                  <option value="solved">solved</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="input-group">
+              <label>Available Forum Tags in Discord</label>
+              <div id="forum-tags-pill-list" class="tag-pill-container mt-1">
+                <span class="badge badge-secondary">Loading forum tags...</span>
+              </div>
+            </div>
+
+            <h4 class="section-title">Automated AI & Lifecycle Rules</h4>
+            <div class="input-group checkbox-group mb-2">
+              <input type="checkbox" id="forum-auto-tagging" checked>
+              <label for="forum-auto-tagging"><strong>Auto-Categorize Posts</strong> (Apply macOS, Windows, CLI, Billing tags by keyword)</label>
+            </div>
+            <div class="input-group checkbox-group mb-2">
+              <input type="checkbox" id="forum-auto-reply" checked>
+              <label for="forum-auto-reply"><strong>Enable Forum Auto-Reply</strong> (PerchBot analyzes initial question post)</label>
+            </div>
+            <div class="input-group checkbox-group mb-2">
+              <input type="checkbox" id="forum-require-tag">
+              <label for="forum-require-tag">Require 'Question' tag before bot replies</label>
+            </div>
+            <div class="input-group checkbox-group mb-2">
+              <input type="checkbox" id="forum-reply-ai" checked>
+              <label for="forum-reply-ai">Generate grounded answers with Gemini AI</label>
+            </div>
+            <div class="input-group checkbox-group mb-3">
+              <input type="checkbox" id="forum-auto-solved" checked>
+              <label for="forum-auto-solved">Auto-apply 'Solved' tag when user expresses gratitude ('thanks', 'fixed', 'it worked')</label>
+            </div>
+
+            <hr class="divider">
+
+            <h4 class="section-title">Inactivity Auto-Archive</h4>
+            <div class="input-row">
+              <div class="input-group flex-1">
+                <label>Inactivity Days Threshold</label>
+                <input type="number" id="forum-reap-days" value="3" min="1" max="30">
+              </div>
+              <div class="input-group flex-1" style="display:flex; align-items:flex-end;">
+                <button id="forum-reap-btn" class="btn btn-secondary btn-block">Archive Inactive Threads</button>
+              </div>
+            </div>
+            <div id="forum-status" class="status-msg mt-2"></div>
+          </div>
+
+          <!-- Forum Threads Explorer -->
+          <div class="card">
+            <div class="action-bar-inner">
+              <h3>Live Forum Threads Explorer</h3>
+              <div class="filter-pills">
+                <button class="filter-pill active" data-forum-filter="all">All</button>
+                <button class="filter-pill" data-forum-filter="open">Pending</button>
+                <button class="filter-pill" data-forum-filter="solved">Solved</button>
+              </div>
+            </div>
+            <p class="small-desc">Real-time status of discussions in your Discord forum channel.</p>
+
+            <div class="table-container mt-2">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Thread Post</th>
+                    <th>Tags</th>
+                    <th>Status</th>
+                    <th>Msgs</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="forum-threads-body">
+                  <tr><td colspan="5" class="text-center empty-state">Loading active forum threads...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Inline Staff Reply Modal/Box -->
+            <div id="forum-reply-box" class="embed-builder-box mt-3 hidden">
+              <h4 id="forum-reply-target-title">Send Official Staff Reply</h4>
+              <input type="hidden" id="forum-reply-target-id">
+              <div class="input-group">
+                <textarea id="forum-reply-content" rows="3" placeholder="Write official staff solution or clarification to post into this Discord thread..."></textarea>
+              </div>
+              <div class="btn-group">
+                <button id="forum-send-reply-btn" class="btn btn-primary btn-sm">Dispatch Reply to Thread</button>
+                <button id="forum-cancel-reply-btn" class="btn btn-secondary btn-sm">Cancel</button>
+              </div>
+              <div id="forum-reply-feedback" class="status-msg mt-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. BOT PRESENCE & CONFIGURATION TAB -->
+      <section id="tab-configuration" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Bot Presence & Server Configuration</h1>
+            <p class="subtitle">Live bot presence manager and server routing IDs.</p>
+          </div>
+          <div class="pane-header-actions" style="display: flex; gap: 8px;">
+            <a href="/api/backup/export" class="btn btn-secondary" download>Export Backup JSON</a>
+            <a href="/api/backup/db" class="btn btn-secondary" download>Download DB</a>
+            <button id="cfg-save-btn" class="btn btn-primary">Save Configuration</button>
+          </div>
+        </div>
+
+        <div class="two-column-layout">
+          <!-- Presence Manager -->
+          <div class="card">
+            <h3>Live Bot Presence & Activity</h3>
+            <p class="small-desc">Configure the bot's status and activity shown in the Discord member list.</p>
+
+            <div class="input-group">
+              <label>Online Status</label>
+              <select id="cfg-presence-status">
+                <option value="online">Online (Green dot)</option>
+                <option value="idle">Idle (Amber moon)</option>
+                <option value="dnd">Do Not Disturb (Red circle)</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label>Activity Type</label>
+              <select id="cfg-presence-type">
+                <option value="Watching">Watching</option>
+                <option value="Playing">Playing</option>
+                <option value="Listening">Listening</option>
+                <option value="Competing">Competing</option>
+              </select>
+            </div>
+
+            <div class="input-group">
+              <label>Activity Text</label>
+              <input type="text" id="cfg-presence-text" value="perchai.app/docs | Ask me anything">
+            </div>
+
+            <button id="cfg-presence-apply-btn" class="btn btn-secondary btn-block">Apply Presence Live to Discord</button>
+          </div>
+
+          <!-- Channel & Gateway IDs -->
+          <div class="card">
+            <h3>Discord Server Routing IDs</h3>
+            
+            <div class="input-group">
+              <label>Server Guild ID</label>
+              <input type="text" id="cfg-guild-id" placeholder="Discord server ID">
+            </div>
+            <div class="input-group">
+              <label>Audit Log Channel ID</label>
+              <input type="text" id="cfg-log-channel" placeholder="Channel ID for mod logs and alerts">
+            </div>
+            <div class="input-group">
+              <label>Alert Role ID</label>
+              <input type="text" id="cfg-alert-role" placeholder="Role pinged on critical events">
+            </div>
+
+            <h4 class="section-title">Staff AutoMod Exemptions</h4>
+            <div class="input-group">
+              <label>Exempt Permissions</label>
+              <input type="text" id="cfg-exempt-perms" value="Administrator, ManageGuild, ModerateMembers">
+            </div>
+            <div id="cfg-status" class="status-msg"></div>
+          </div>
+        </div>
+
+        <div class="two-column-layout mt-4">
+          <div class="card">
+            <h3>AI answers</h3>
+            <p class="small-desc">Gemini on Google Cloud first while its credits last, then the free models (OpenRouter, NVIDIA), Baseten and the Gemma model on Modal. Keys live only in <code>.env</code>.</p>
+            <div class="input-row">
+              <div class="input-group flex-1"><label>Fast model (default)</label><input type="text" id="cfg-ai-fast" placeholder="gemini-4-hydrogen"></div>
+              <div class="input-group flex-1"><label>Deep model (hard questions)</label><input type="text" id="cfg-ai-deep" placeholder="gemini-4-carbon"></div>
+            </div>
+            <div class="input-row">
+              <div class="input-group flex-1"><label>Image model</label><input type="text" id="cfg-ai-image" placeholder="gemini-3.1-flash-image"></div>
+              <div class="input-group flex-1"><label>Temperature</label><input type="number" id="cfg-ai-temp" min="0" max="1.5" step="0.1"></div>
+            </div>
+            <label class="toggle-row"><input type="checkbox" id="cfg-ai-enabled"> AI answers enabled</label>
+            <label class="toggle-row"><input type="checkbox" id="cfg-ai-images"> Allow image generation on request</label>
+            <div class="input-group mt-2"><label>Extra instructions for the bot</label><textarea id="cfg-ai-extra" class="textarea" rows="3" maxlength="2000" placeholder="e.g. Mention the November DeepSeek bonus when relevant."></textarea></div>
+          </div>
+          <div class="card">
+            <h3>Support &amp; escalation</h3>
+            <p class="small-desc">When someone reports a bug in a help-forum post, PerchBot notifies the team once per post.</p>
+            <label class="toggle-row"><input type="checkbox" id="cfg-sup-ping"> Notify the team about bug reports in the help forum</label>
+            <div class="input-group"><label>User to notify (ID)</label><input type="text" id="cfg-sup-user" placeholder="1525670633592193110"></div>
+            <div class="input-group"><label>Role to notify (ID, optional)</label><input type="text" id="cfg-sup-role" placeholder="Staff role ID"></div>
+            <div class="input-group"><label>Support email</label><input type="email" id="cfg-sup-email" placeholder="support@perchai.app"></div>
+            <div class="input-group"><label>Keep archived messages for (days)</label><input type="number" id="cfg-ret-days" min="1" max="3650"></div>
+          </div>
+        </div>
+
+        <div class="two-column-layout mt-4">
+          <div class="card">
+            <h3>Welcome message</h3>
+            <p class="small-desc">A short welcome when someone joins. It replies under Discord's own join line, shows the new member's name without pinging them, and is skipped during raids and for flagged names. Saved with <strong>Save Configuration</strong>.</p>
+            <label class="toggle-row"><input type="checkbox" id="cfg-wel-enabled"> Welcome new members</label>
+            <div class="input-group"><label>Welcome channel ID</label><input type="text" id="cfg-wel-channel" placeholder="Empty = the server's system channel"></div>
+            <div class="input-group"><label>Message</label><textarea id="cfg-wel-message" class="textarea" rows="4" maxlength="1800" placeholder="Welcome to **{server}**, {user}! 👋"></textarea></div>
+            <p class="small-desc">Placeholders: <code>{user}</code> mention (no ping) · <code>{name}</code> · <code>{server}</code> · <code>{count}</code> members · <code>{bot}</code> PerchBot. Link channels with <code>&lt;#channel-id&gt;</code>.</p>
+            <button id="cfg-wel-test-btn" class="btn btn-secondary btn-block">Send a test to the mod log</button>
+            <div id="cfg-wel-status" class="status-msg"></div>
+          </div>
+          <div class="card">
+            <h3>Dashboard password</h3>
+            <p class="small-desc" id="pw-source">Change the password staff use to sign in here. Other signed-in browsers are signed out; this one stays signed in.</p>
+            <div class="input-group"><label for="pw-current">Current password</label><input type="password" id="pw-current" autocomplete="current-password"></div>
+            <div class="input-group"><label for="pw-new">New password</label><input type="password" id="pw-new" autocomplete="new-password" minlength="10" placeholder="At least 10 characters"></div>
+            <div class="input-group"><label for="pw-confirm">Type the new password again</label><input type="password" id="pw-confirm" autocomplete="new-password"></div>
+            <label class="toggle-row"><input type="checkbox" id="pw-show"> Show passwords</label>
+            <button id="pw-save-btn" class="btn btn-primary btn-block">Change password</button>
+            <div id="pw-status" class="status-msg"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. ARCHIVE & FTS5 TAB -->
+      <section id="tab-archive" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Discord Message Archive & Search</h1>
+            <p class="subtitle">Search indexed Discord messages and conversations with SQLite FTS5.</p>
+          </div>
+          <div class="pane-header-actions">
+            <button id="arch-refresh-btn" class="btn btn-secondary btn-sm">Refresh Stats</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="input-row">
+            <input type="text" id="arch-search-input" class="flex-1" placeholder="Search archived messages with FTS5...">
+            <button id="arch-search-btn" class="btn btn-primary">Search Archive</button>
+          </div>
+
+          <div class="table-container mt-3">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Author</th>
+                  <th>Channel</th>
+                  <th>Message Snippet</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="arch-table-body">
+                <tr><td colspan="4" class="text-center empty-state">Enter a search keyword to search archived messages.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. DIAGNOSTICS & LOGS TAB -->
+      <section id="tab-diagnostics" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Diagnostics & Live Logs</h1>
+            <p class="subtitle">Server telemetry, memory footprint, and live real-time process logs.</p>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Uptime</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="diag-uptime">—</span></div>
+            <span class="metric-sub" id="diag-memory">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Discord</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="diag-discord">—</span></div>
+            <span class="metric-sub" id="diag-discord-sub">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Vertex AI</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="diag-ai">—</span></div>
+            <span class="metric-sub" id="diag-ai-sub">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Database</span>
+            <div class="metric-value-wrap"><span class="metric-val" id="diag-db">—</span></div>
+            <span class="metric-sub" id="diag-db-sub">—</span>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <h3>Environment</h3>
+          <div id="diag-env" class="chip-row mt-2"></div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="action-bar-inner">
+            <h3>Live logs</h3>
+            <div class="input-row">
+              <select id="diag-log-level" class="select-sm">
+                <option value="">All levels</option>
+                <option value="warn">Warnings</option>
+                <option value="error">Errors</option>
+              </select>
+              <button id="diag-clear-logs" class="btn btn-secondary btn-sm">Clear view</button>
+            </div>
+          </div>
+          <pre id="diag-log-terminal" class="code-editor log-terminal mt-2"></pre>
+        </div>
+      </section>
+
+      <section id="tab-api" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>API access</h1>
+            <p class="subtitle">Let the Perch team's tools (Claude, scripts) read every report with the bot's full analysis. Read-only; emails and keys stay hidden.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>New access key</h3>
+          <p class="subtitle">Give each person or tool its own key, so you can revoke one without touching the others. The key is shown once.</p>
+          <form id="api-key-form" class="api-key-form">
+            <input type="text" id="api-key-name" maxlength="60" placeholder="Who it's for, e.g. Perch team Claude" required>
+            <button type="submit" class="btn btn-primary">Create key</button>
+          </form>
+          <div id="api-key-new" class="api-key-new" hidden>
+            <p><strong>Copy it now:</strong> it won't be shown again.</p>
+            <pre id="api-key-token"></pre>
+            <p class="subtitle">Connect Claude Code (MCP):</p>
+            <pre id="api-key-claude"></pre>
+            <p class="subtitle">Or plain HTTP:</p>
+            <pre id="api-key-curl"></pre>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Keys</h3>
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th></th></tr></thead>
+            <tbody id="api-keys-body"><tr><td colspan="5">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>What it gives</h3>
+          <ul class="api-list">
+            <li><code>GET /api/v1/reports</code> list and search (status, category, area, severity, q, since, reproduced)</li>
+            <li><code>GET /api/v1/reports/{id}?format=md</code> one report in full: post, analysis, sandbox reproduction, duplicates, thread</li>
+            <li><code>GET /api/v1/reports/{id}/images</code> the member's screenshots and the sandbox's screenshots and videos (<code>/images/{n}</code> gives the file)</li>
+            <li><code>GET /api/v1/known-issues</code> · <code>/api/v1/digest?days=7</code> · <code>/api/v1/releases/{version}</code> · <code>/api/v1/status</code></li>
+            <li><code>POST /mcp</code> the same as MCP tools for Claude</li>
+            <li><a id="api-llms-link" href="/api/v1/llms.txt" target="_blank" rel="noopener">/api/v1/llms.txt</a>: a guide written for AI agents</li>
+          </ul>
+          <p class="subtitle" id="api-base-note"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

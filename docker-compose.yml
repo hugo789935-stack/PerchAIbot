@@ -1,0 +1,93 @@
+services:
+  perchbot:
+    build: .
+    container_name: perchbot
+    restart: unless-stopped
+    # Logs rotate at 20 MB, 5 files kept (100 MB at most), so they can never fill the disk.
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    # A tiny init as PID 1 reaps finished child processes (otherwise they stay as zombies).
+    init: true
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - DASHBOARD_PORT=3000
+      - DASHBOARD_HOST=0.0.0.0
+      # Server time for /announce times like "18:30" (the team schedules in Spain time).
+      - TZ=Europe/Madrid
+    # Dashboard only on localhost; put a reverse proxy with HTTPS in front to expose it.
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./data:/app/data
+      # Job files for the repro sandbox below (empty and unused where the sandbox doesn't run).
+      - ./repro-jobs:/app/repro-jobs
+    depends_on:
+      - searxng
+
+  # Web search for the AI (tools: web_search): a private SearXNG, reachable only by the bot on the
+  # compose network (no published port), no API key, no cost. The bot finds it at http://searxng:8080
+  # (SEARXNG_URL in .env).
+  searxng:
+    image: searxng/searxng:latest
+    container_name: perch-search
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      - SEARXNG_BASE_URL=http://searxng:8080/
+      - SEARXNG_SECRET=${SEARXNG_SECRET:-change-me}
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    mem_limit: 768m
+    cpus: 1
+
+  # Bug-repro sandbox, only with `docker compose --profile repro`: the real Perch CLI, Perch Terminal
+  # (Linux build) and the website, run from empty folders. No .env, no ./data, its own network (the
+  # host firewall keeps it off private ranges and the metadata service), and it talks to the bot only
+  # through job files in ./repro-jobs.
+  repro:
+    profiles: ["repro"]
+    build: ./repro
+    container_name: perch-repro
+    restart: unless-stopped
+    logging: *logs
+    # Electron and Chromium leave orphaned children behind; an init as PID 1 reaps them, or they would
+    # pile up as zombies until pids_limit stops every job.
+    init: true
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Up to 4 jobs at once (REPRO_PARALLEL), the rest wait in line. Measured: 6 mixed jobs (3 Perch
+    # Terminal, 2 web, 1 TUI) took 29 s, peaked at 2.5 GB and maxed the 3 CPUs, which are the limit.
+    pids_limit: 2048
+    mem_limit: 5g
+    cpus: 3
+    shm_size: 1g
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    environment:
+      - TZ=UTC
+      - REPRO_PARALLEL=4
+    volumes:
+      - ./repro-jobs:/jobs
+      - repro-cache:/cache
+    networks:
+      - repro
+
+networks:
+  repro:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.250.0/24
+
+volumes:
+  repro-cache:

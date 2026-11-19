@@ -1,0 +1,660 @@
+{
+  "_comment": "Single source of truth for PerchBot. Verified against https://www.perchai.app/llms-full.txt, /pricing, /faq, /press and @PerchTerminal on X. Edit here (or from the dashboard) and every tool, /faq and the AI prompt pick it up.",
+  "verifiedAt": "2026-11-19",
+  "product": {
+    "name": "Perch AI",
+    "tagline": "A team of agents that finishes the work.",
+    "oneLiner": "Perch AI is an agentic coding tool: Perch Code is a multi-agent harness that works on your codebase from the terminal (Perch CLI), the Perch Terminal desktop app, the web and cloud agents.",
+    "short": "Perch Code gives agents a real shell, search (bash, grep, glob), file editing, git and GitHub, background jobs and a sealed sandbox (network off, every run recorded), with plan mode and four ways to run agents: workers, Flock, delegates that wait for your approval, and background shells. Roost routes each task across open-weight models; on Pro you can pin Gemini, Claude or GPT yourself, and have one model check another. Three memory systems (PERCH.md project files, durable memory, learning from corrections). The same agent can also do the docs, research and analysis around the code, with sources cited.",
+    "principle": "Reversible steps just run; irreversible or outward-facing ones (committing, pushing, opening a pull request) wait for your permission.",
+    "surfaces": [
+      {
+        "name": "Perch AI Web",
+        "where": "chat.perchai.app",
+        "notes": "Browser chat at chat.perchai.app: start tasks, upload files, web search, cited answers, and start cloud agents (Pro)."
+      },
+      {
+        "name": "Perch Terminal Desktop",
+        "where": "perchai.app/desktop",
+        "notes": "macOS (Apple silicon and Intel), Windows, Linux x64 (beta). Local folders, editor with diffs, real terminal, sandbox, agent browser; on Pro, Claude Code and Codex run inside it (CLI agents)."
+      },
+      {
+        "name": "Perch CLI",
+        "where": "npm install -g perchai-cli",
+        "notes": "Requires Node.js 22 or newer (the perchai-cli package declares node >=22; some pages still say 18+). Run `perch` in any project folder and sign in with /login (or `perch login`)."
+      },
+      {
+        "name": "Phone",
+        "where": "chat.perchai.app (Add to Home Screen)",
+        "notes": "No App Store / Google Play app. With Pro (beta): cloud agents, remote control and notifications."
+      }
+    ],
+    "oneAccount": "All surfaces share one account, one memory and one usage allowance.",
+    "about": "Perch is a small team building an AI agent you can hand real work to (web, desktop, terminal, cloud and phone). Alongside it Perch runs research: it serves open models on its own GPUs (B300, MI355X, H200) with real agent work, measures what holds up and publishes the results at perchai.app/research. Timeline: Nov 6 to 8, 2026, the first free unlimited weekend on Perch's own GPUs; Nov 9, the first serving study; Nov 11, the Unlimited pass. Its four rules: agents should finish the job; learn by running the models; real traffic is the benchmark; your work stays on your machine (Desktop and the CLI work on your own folders, and Perch can use a model on your own computer). GPU clouds and chip makers who want joint studies on real agent traffic: perchai.app/access. More: perchai.app/about"
+  },
+  "pt": {
+    "definition": "One Perch Token (PT) = $0.001 of metered hosted-model usage (1,000 PT = $1).",
+    "byok": "Bring your own key works on every plan, including Starter. Usage paid to your provider does not consume Perch allowances. A cloud key works on Web, Desktop and CLI. Local models (Ollama or LM Studio on your own machine) work on Desktop and the CLI on every plan and are not metered (since Nov 15, 2026)."
+  },
+  "plans": {
+    "starter": {
+      "name": "Starter",
+      "price": "Free ($0), no card needed",
+      "included": "20,000 PT a month ($20 of included hosted usage)",
+      "limits": "Refreshes every month; every Starter model counts toward it. Bring your own key to go beyond it.",
+      "models": [
+        "Ernie 5.5 Flash (Early Access Preview)",
+        "DeepSeek V4.1 Flash 1017 (/model deepseek-flash-starter)",
+        "GLM 5.3 Flash (/model glm-5.3-flash-starter)",
+        "Hy4 Flash"
+      ],
+      "roostTiers": [
+        "Standard",
+        "Standard 1M"
+      ],
+      "features": [
+        "Web, Desktop and CLI",
+        "Financial suites (Starter models and limits)",
+        "Writing Studio and citation checks",
+        "Images and scans on every model",
+        "Voice dictation (beta)",
+        "Bring your own key"
+      ],
+      "data": "Starter Data Program is on by default (deidentified derived data for AI training/evaluation) and can be turned off any time in Settings → Privacy.",
+      "url": "https://www.perchai.app/docs/plans/starter",
+      "notIncluded": "Flock, effort control, cloud agents, Routines, Remote Control, phone notifications, CLI agents, image generation and the Chats tool are Pro and Ultra (Starter gets them while an Unlimited pass runs). The pricing page lists Flock under Starter, but the Starter and Flock docs say Pro and Ultra only."
+    },
+    "pro": {
+      "name": "Pro",
+      "price": "$10/month during Early Access (list price $20/month). Early Access subscribers keep $10 on renewal.",
+      "included": "Up to $150 of usage a month, up to $75 of it on models you pick by hand",
+      "limits": "Two separate lanes. Roost: fair use, which the Perch CLI's own defaults put at $5 (5,000 PT) every 5 hours and $20 (20,000 PT) per rolling 7 days; the docs only say fair use; no fixed monthly cap. Manual model selection: 15,000 PT every 5 hours, 37,500 PT per rolling 7 days, 75,000 PT per billing period. Hitting one lane never pauses the other.",
+      "models": [
+        "Gemini 4 Hydrogen",
+        "Gemini 4 Carbon",
+        "Gemini 4 Argon",
+        "Claude Opus 5.5",
+        "GPT-6.2 Sol",
+        "GPT-6.1 Sol",
+        "GPT-6.1 Terra",
+        "Kimi K3.1 Pro",
+        "DeepSeek V4.1 Flash (1017)",
+        "GPT-6 Luna",
+        "Claude Sonnet 5.5",
+        "Claude Haiku 5.5",
+        "Kimi K3",
+        "Grok 4.7",
+        "Grok 4.6",
+        "GLM 5.3",
+        "GLM 5.3 Flash",
+        "DeepSeek V4.1 Flash",
+        "Qwen 3.8 Flash",
+        "Qwen 3.8 Max",
+        "Qwen 3.8 27B",
+        "MiniMax M3",
+        "Nemotron Ultra",
+        "Nemotron 3.5 Lightning",
+        "DeepSeek V4 Pro 0813",
+        "DeepSeek V4 Flash 0731",
+        "Qwen 3.7 Plus",
+        "Inkling",
+        "Beam 1.0",
+        "Kimi K2.7 Code",
+        "GLM 5.2",
+        "GPT-6 Sol",
+        "GPT-5.6 Sol",
+        "GPT-5.6 Terra",
+        "GPT-5.6 Luna"
+      ],
+      "roostTiers": [
+        "Standard",
+        "Standard 1M",
+        "Pro",
+        "Pro 1M"
+      ],
+      "features": [
+        "Up to 1M context through the Standard 1M and Pro 1M tiers (Desktop and CLI)",
+        "Flock and financial suites at full power",
+        "CLI agents (Claude Code, Codex) in their own copy of your repo",
+        "Cloud agents, Routines and Remote Control (beta)",
+        "Phone notifications (beta)",
+        "Work stays out of training and data licensing",
+        "Effort control",
+        "Image generation (Desktop and CLI)",
+        "The Chats tool (Desktop and CLI)"
+      ],
+      "url": "https://www.perchai.app/docs/plans/pro",
+      "modelsNote": "Official Pro picker order (docs/concepts/models), with GPT-6.2 Sol right after Claude Opus 5.5 since Nov 17, 2026. Everything except the Ultra-only Claude Fable 5.2, GPT-6.2 Astra and GPT-6 Astra. Promos (e.g. Crouton Alpha) come and go."
+    },
+    "ultra": {
+      "name": "Ultra",
+      "price": "$30/month, billed monthly",
+      "included": "Up to $450 of usage a month, up to $225 of it on models you pick by hand (3x Pro)",
+      "limits": "No 5-hour limit on either lane. Roost: one rolling 7-day fair-use limit with 3x Pro's weekly room (about 60,000 PT), no fixed cap. Manual model selection: 112,500 PT per rolling 7 days and 225,000 PT per billing period. Heads-up notices at 50% and 80% of each weekly limit.",
+      "models": [
+        "Every Pro model",
+        "Claude Fable 5.2 (Ultra only, 1M context, 128K output)",
+        "GPT-6.2 Astra (Ultra only, 1.05M context, 128K output)",
+        "Claude Fable 5.1 (1M context, 128K output)",
+        "GPT-6 Astra (Ultra only, 1.05M context, 128K output)"
+      ],
+      "features": [
+        "Everything in Pro",
+        "No 5-hour limit",
+        "Ultra-only models are pinned only (Roost never picks them)",
+        "Claude Fable 5.2's host keeps prompts and replies up to 30 days and may review them for safety"
+      ],
+      "switching": "Pro → Ultra: prorated difference charged now, billing date stays. Ultra → Pro: Settings → Billing → Switch to Pro at renewal.",
+      "url": "https://www.perchai.app/docs/plans/ultra"
+    },
+    "enterprise": {
+      "name": "Enterprise",
+      "price": "Custom",
+      "included": "Seat-based rollout with admin controls, shared workspaces and integration support",
+      "url": "https://www.perchai.app/access"
+    }
+  },
+  "unlimitedDeepseekPass": {
+    "name": "Unlimited DeepSeek pass",
+    "price": "$29.99 for 7 days or $99.99 for 30 days. One-time payment, not a subscription. Buying again adds time.",
+    "unlocks": "The card DeepSeek V4.1 Flash 1017 (Unlimited) in the model picker: no 5-hour or weekly limits, 1M context, works on top of Starter, Pro and Ultra. Approved pass holders can also use DeepSeek V4.1 Flash Unfiltered (apply at https://chat.perchai.app/?unfiltered=apply).",
+    "limits": "Per minute: 10M tokens (cache included) and 60 requests. Going over never blocks you: requests keep running at lower priority until the minute resets. Nothing fails.",
+    "onStarter": "On Starter the pass also turns on Pro's features while it runs: Flock, effort control, cloud agents, Routines, Remote Control, CLI agents in Desktop, phone notifications, image generation and the Chats tool. Models and limits outside the Unlimited card stay Starter's. Starter work stays out of the Starter Data Program while the pass runs.",
+    "unfiltered": "DeepSeek V4.1 Flash Unfiltered (since Nov 17, 2026): the same model with most refusals removed, at nearly the same speed. Only on the Unlimited passes, for approved accounts. Apply at https://chat.perchai.app/?unfiltered=apply: a person reads every application and pass holders are reviewed first. Approval is within 24 hours, faster if you include social handles; approved accounts get an email from Perch (the first batch of decisions went out Nov 18, 2026). The rules word for word, and what is still screened: https://perchai.app/docs/plans/unfiltered",
+    "where": "Perch Desktop, Perch AI Web and the CLI (update the CLI, then /model deepseek-v4.1-flash-promo). No direct API access.",
+    "payment": "Card, Alipay, WeChat Pay or stablecoin.",
+    "seats": "Sold in limited batches (first batch 25 seats; 15 more added Nov 13, 2026). Max per account: 2 monthly or 8 weekly passes.",
+    "performance": "Last 24h stats posted Nov 11, 2026: 192 tok/s median per user, 348 tok/s p90, 1.1 s to first token.",
+    "url": "https://www.perchai.app/docs/plans/unlimited-deepseek",
+    "buy": "https://chat.perchai.app/?pass=unlimited"
+  },
+  "currentPromotions": [
+    {
+      "text": "Free DeepSeek Weekend, chosen by the community poll: DeepSeek V4.1 Flash is free on Pro and Ultra from Saturday, November 14 until Sunday, November 15, 2026 at 11:59 PM ET, and none of it counts toward the plan's limits. Starter limits are doubled for the weekend. On Nov 15 it was extended to everyone, Starter included, as unlimited DeepSeek V4.1 Flash until midnight ET, with priority speeds for paid users. Pro runs up to 3 requests at once. When it gets busy, requests are served in this order: Unlimited pass, Ultra, Pro, Starter; speeds are expected to stay above about 100 tok/s. Fair use applies: using an adapter, a proxy or reselling is abuse and gets accounts banned. Announced on Nov 14, 2026: https://x.com/PerchTerminal/status/2121490377454825979 · Discord event: https://discord.com/events/1525671166595825714/1571099943911948378",
+      "until": "2026-11-16T04:59:00Z"
+    },
+    {
+      "text": "Qwen 3.8 Max was announced as free on Starter until November 20, 2026 at noon ET (/model qwen-3.8-max); the updated free lineup announced Nov 17, 2026 (Ernie 5.5 Flash, DeepSeek V4.1 Flash 1017, GLM 5.3 Flash, Hy4 Flash) no longer lists it. It stays on Pro and Ultra.",
+      "until": "2026-11-20T17:00:00Z"
+    },
+    {
+      "text": "2x DeepSeek on Pro and Ultra through December 2026: on top of the plan, Pro gets an extra $75 a month (75,000 PT) and Ultra an extra $225 a month (225,000 PT), used only when you pick DeepSeek V4.1 Flash (1017) yourself. That is the same amount each plan already includes for models you pick by hand, so DeepSeek V4.1 Flash can now use up to $150 a month on Pro and up to $450 on Ultra. The bonus is spent first whenever you pick DeepSeek V4.1 Flash: in Perch AI Web (chat.perchai.app), the Perch desktop app, or the CLI with /model deepseek-v4.1-flash-1017. When it runs out, DeepSeek V4.1 Flash uses the plan's normal allowance, as before. November's bonus went up on Nov 19, 2026, from $50 to $75 on Pro and from $150 to $225 on Ultra; if you already used part of it, the extra was added to what you had left ($25 more on Pro, $75 more on Ultra). A fresh bonus of the same size starts at 12:00 AM ET on December 1 and runs through December 31. It shows as its own Bonus bar in Settings, with what is left and when it ends. Announced Nov 19, 2026: https://x.com/PerchTerminal/status/2123282882747867450",
+      "until": "2027-01-01T04:59:00Z"
+    },
+    "Crouton Alpha (stealth model) free on every plan for a limited time (/model crouton-alpha). Its maker may keep prompts; avoid for sensitive work.",
+    "Gemini 4 Carbon launched with 7.5x usage on day 0 (Nov 10, 2026).",
+    "GPT-6.2 Sol (Pro and Ultra) and GPT-6.2 Astra (Ultra only) went live on Perch AI on Nov 17, 2026, within 15 minutes of OpenAI's launch, with 7.5x usage on both."
+  ],
+  "models": {
+    "note": "Rates are what providers charge Perch, metered with no markup, per 1M tokens (input / output / cached input). Lineup evolves; the model picker is the source of truth.",
+    "catalog": [
+      {
+        "name": "Gemini 4 Hydrogen",
+        "maker": "Google",
+        "plans": "Pro, Ultra",
+        "context": "1M (shared in/out)",
+        "rates": "$1.50 / $7.50 / $0.075",
+        "notes": "Released Nov 12, 2026. Top of the Pro list. Built for rapid coding, multimodal synthesis and everyday work; 2.5x faster than 3.8 Flash. Always thinks (effort low/medium/high). Pin it yourself."
+      },
+      {
+        "name": "Gemini 4 Carbon",
+        "maker": "Google",
+        "plans": "Pro, Ultra",
+        "context": "1M (shared in/out)",
+        "rates": "$4.00 / $20.00 / $0.20",
+        "notes": "Released Nov 10, 2026. Google's strongest Gemini 4 model for the hardest, long-horizon problems. #1 on CursorBench 4.0. /model gemini-4-carbon"
+      },
+      {
+        "name": "Gemini 4 Argon",
+        "maker": "Google",
+        "plans": "Pro, Ultra",
+        "context": "1M (shared in/out)",
+        "rates": "$4.00 / $20.00 / $0.20",
+        "notes": "Released Oct 13, 2026. Long real-world work in coding, finance and legal; #1 on the Vals Index. /model gemini-4-argon"
+      },
+      {
+        "name": "Gemini 4 Neon",
+        "maker": "Google",
+        "plans": "Not stated: \"available immediately on your current Plan\" (announcement, Nov 18, 2026)",
+        "context": "",
+        "rates": "",
+        "notes": "Google's latest frontier model, live on Perch AI since Nov 18, 2026 (@PerchTerminal on X). The announcement gives no plan list, rates, context or /model command; the model picker shows it."
+      },
+      {
+        "name": "Claude Opus 5.5",
+        "maker": "Anthropic",
+        "plans": "Pro, Ultra",
+        "context": "",
+        "rates": "$4.00 / $20.00 / $0.20",
+        "notes": "/model claude-opus-5.5"
+      },
+      {
+        "name": "Claude Sonnet 5.5",
+        "maker": "Anthropic",
+        "plans": "Pro, Ultra",
+        "context": "",
+        "rates": "$2.00 / $10.00 / $0.20",
+        "notes": "Coding, writing and project work."
+      },
+      {
+        "name": "Claude Haiku 5.5",
+        "maker": "Anthropic",
+        "plans": "Pro, Ultra",
+        "context": "",
+        "rates": "$0.10 / $0.50 / $0.01 (≤100K input)",
+        "notes": "Quick tasks and fast iteration."
+      },
+      {
+        "name": "GPT-6.2 Sol",
+        "maker": "OpenAI",
+        "plans": "Pro, Ultra",
+        "context": "1.05M, 128K output",
+        "rates": "$2.00 / $10.00 / $0.10",
+        "notes": "Released Nov 17, 2026, on Perch from day one. OpenAI's model for everyday work: on Cognition's FrontierCode 2.0 it comes within 0.5 points of GPT-6.2 Astra at about a fifth of the cost, and it scores 5.3 points higher than GPT-6.1 Sol on GDPval v2, at GPT-6.1 Sol's prices. Reads images. Effort low, medium, high, xhigh, max. Right after Claude Opus 5.5 in the Pro list, ahead of GPT-6.1 Sol. Pinned use draws from the manual allowance. /model gpt-6.2-sol (update the CLI first)"
+      },
+      {
+        "name": "GPT-6.1 Sol",
+        "maker": "OpenAI",
+        "plans": "Pro, Ultra",
+        "context": "",
+        "rates": "$2.00 / $10.00 / $0.10",
+        "notes": "/model gpt-6.1-sol. Still available after GPT-6.2 Sol."
+      },
+      {
+        "name": "GPT-6.1 Terra",
+        "maker": "OpenAI",
+        "plans": "Pro, Ultra",
+        "context": "1.05M",
+        "rates": "$1.00 / $5.00 / $0.05",
+        "notes": "Released Oct 26, 2026. Fast, efficient; 50.3% Terminal-Bench 4.0 at max effort. /model gpt-6.1-terra"
+      },
+      {
+        "name": "Kimi K3.1 Pro",
+        "maker": "Moonshot AI",
+        "plans": "Pro, Ultra",
+        "context": "1M",
+        "rates": "$2.00 / $10.00 / $0.20",
+        "notes": "/model kimi-3.1-pro"
+      },
+      {
+        "name": "DeepSeek V4.1 Flash (1017)",
+        "maker": "DeepSeek",
+        "plans": "Starter, Pro, Ultra (unlimited with the pass on any plan)",
+        "context": "1M (shared in/out)",
+        "rates": "$0.30 / $1.20 / $0.006",
+        "notes": "/model deepseek-v4.1-flash-1017 (on Starter: /model deepseek-flash-starter). In the free lineup announced Nov 17, 2026."
+      },
+      {
+        "name": "DeepSeek V4.1 Flash Unfiltered",
+        "maker": "DeepSeek",
+        "plans": "Unlimited pass only, once your application is accepted",
+        "context": "",
+        "rates": "",
+        "notes": "Since Nov 17, 2026. The same model with most refusals removed, at nearly the same speed. Apply at https://chat.perchai.app/?unfiltered=apply (approval within 24 hours). Rules: https://perchai.app/docs/plans/unfiltered"
+      },
+      {
+        "name": "Claude Fable 5.2",
+        "maker": "Anthropic",
+        "plans": "Ultra only",
+        "context": "1M, 128K output",
+        "rates": "$8.00 / $40.00 / $0.20",
+        "notes": "Released Nov 9, 2026. 69.9% FrontierSWE v2, up to 30% faster and 20% cheaper than Fable 5.1. Pinned only."
+      },
+      {
+        "name": "GPT-6.2 Astra",
+        "maker": "OpenAI",
+        "plans": "Ultra only",
+        "context": "1.05M, 128K output",
+        "rates": "$8.00 / $40.00 / $0.40",
+        "notes": "Released Nov 17, 2026, on Perch from day one. OpenAI's new frontier model for the hardest projects. In OpenAI's testing it ranks first on Artificial Analysis's AA-3D at 1,318 Elo (Claude Fable 5.2: 1,271) and scores 6.2 points higher than GPT-6 Astra on GDPval v2 while writing 22% fewer output tokens; 20% cheaper than GPT-6 Astra. Reads images. Effort low, medium, high, xhigh, max. Takes GPT-6 Astra's place beside Claude Fable 5.2 on Ultra. Pinned only (Roost never picks it). /model gpt-6.2-astra (update the CLI first)"
+      },
+      {
+        "name": "Claude Fable 5.1",
+        "maker": "Anthropic",
+        "plans": "Ultra",
+        "context": "1M, 128K output",
+        "rates": "$10.00 / $50.00 / $0.25",
+        "notes": "Still available after Fable 5.2."
+      },
+      {
+        "name": "GPT-6 Astra",
+        "maker": "OpenAI",
+        "plans": "Ultra only",
+        "context": "1.05M, 128K output",
+        "rates": "$10.00 / $50.00 / $1.00",
+        "notes": "Pinned only. Still available after GPT-6.2 Astra."
+      },
+      {
+        "name": "Laguna S 2.1",
+        "maker": "",
+        "plans": "Starter, Pro, Ultra (not in the free lineup announced Nov 17, 2026; check the model picker)",
+        "context": "",
+        "rates": "",
+        "notes": "/model laguna-s"
+      },
+      {
+        "name": "Ernie 5.5 Flash",
+        "maker": "",
+        "plans": "Starter",
+        "context": "",
+        "rates": "",
+        "notes": "Early Access Preview. In the free lineup announced Nov 17, 2026."
+      },
+      {
+        "name": "GLM 5.3 Flash",
+        "maker": "Zhipu",
+        "plans": "Starter, Pro, Ultra",
+        "context": "",
+        "rates": "$0.15 / $0.50 / $0.05",
+        "notes": "/model glm-5.3-flash-starter"
+      },
+      {
+        "name": "Hy4 Flash",
+        "maker": "",
+        "plans": "Starter",
+        "context": "",
+        "rates": "",
+        "notes": "In the free lineup announced Nov 17, 2026."
+      },
+      {
+        "name": "Qwen 3.8 Max",
+        "maker": "Alibaba",
+        "plans": "Pro, Ultra (Starter until Nov 20, 2026)",
+        "context": "262K",
+        "rates": "$2.00 / $6.00 / $0.25",
+        "notes": "/model qwen-3.8-max"
+      }
+    ]
+  },
+  "roost": "Roost is Perch's routing engine: it matches each task to a capable open-weight model (DeepSeek, Kimi, GLM, Qwen, MiniMax and others), races providers so a slow one never blocks you, keeps one model on a task from start to finish, and lets text-only models work with images. Closed frontier models (Gemini 4, Claude, GPT) are not routed by Roost: on Pro and Ultra you pin them by hand with /model. Tiers: Standard and Standard 1M (Starter and up), Pro and Pro 1M (Pro and Ultra); the 1M tiers give 1M context on Desktop and CLI. Ultra-only models are never picked by Roost.",
+  "features": {
+    "perchCode": "Perch Code (Desktop and CLI, every plan): real bash/grep/glob, file editing validated against the approved workspace roots, background jobs, a sealed sandbox (network off, macOS seatbelt, every execution recorded), plan mode with mutating tools blocked, a visible todo list, and real questions when the decision is yours.",
+    "agentModes": "Four ways to run agents: workers (spawned inside a turn), Flock (plans a team, runs it in parallel, synthesizes one answer), delegate (detached; proposes file changes and waits for approval before writing), background shell (OS-level job you poll).",
+    "gitGithub": "Git and GitHub: reads status, diffs and history; reviews commits and pull requests and traces regressions; reads failing CI checks, reproduces and fixes them; committing, pushing and opening PRs sit behind an explicit permission gate.",
+    "flock": "Perch's deepest multi-agent mode (experimental): plans a custom team of workers for a hard task, runs them in phases, and has checker workers verify the result before you see it.",
+    "citations": "Grounded answers cite their source; you can check any draft claim by claim against your own material. Unsupported lines are flagged or removed.",
+    "writingStudio": "Drafts memos, briefs and research with a checked citation on every claim.",
+    "deliverables": "Builds real files: XLSX with live formulas and tie-out checks, PPTX decks, DOCX memos and redlines, page-cited PDFs and diagrams.",
+    "financialForensics": "AP audit, three-way match, duplicate detection, GL reconciliation and statement audit, computed deterministically.",
+    "cliAgents": "Run Claude Code and Codex inside Perch Desktop on your own plans; each works in its own copy of your repo and you merge when done. Pro and Ultra.",
+    "cloudAgents": "Run a task in a private cloud workspace that keeps going after you close the tab; start from web, phone or Slack, point it at a GitHub repo and review the branch it pushes. Beta for Pro.",
+    "remoteControl": "Send messages from the web or your phone and have them run on your own computer. Nothing moves to the cloud. Beta for Pro.",
+    "routines": "Save a task once and Perch runs it in the cloud on a schedule or when your code calls it. Beta for Pro.",
+    "agentBrowser": "A real browser inside Desktop that Perch drives using the sessions you are already signed into (Gmail, Docs, Calendar, Slack, Notion...). Every action leaves a receipt.",
+    "memory": "Three layers: project files you own, durable account memory (hybrid search) and learning from your corrections.",
+    "personas": "Quill (warmer, more literate) and Saffron (direct, dry, leads with the finding): same tools, different voice.",
+    "dictation": "Voice dictation in 63 languages on Web and Desktop (beta); does not use Perch allowances.",
+    "vision": "Every model can work with images and scans, even text-only ones: Perch reads the image for them, and that step does not use your allowance.",
+    "localModels": "Local models (every plan, Desktop and CLI, since Nov 15, 2026): run the agent on a model on your own machine through Ollama or LM Studio; it is not metered. Open Settings → Models: Perch lists what Ollama and LM Studio have on this computer. Click Use: Perch runs a real test first (loads the model, sends a real prompt, checks it can call tools). Then pick it in the model picker and give it a job. In the terminal: perch byolm use.",
+    "deepResearch": "/deepresearch (or /research) on Desktop and CLI: plans sub-questions, searches your files and the web in rounds, returns a cited report with a claim ledger.",
+    "steerQueue": "While Perch works: Enter adds your message to the running task, Tab queues it next, Esc stops.",
+    "mcp": "Connects to external data via the Model Context Protocol; ships with legal research and browser automation servers, and you can add your own."
+  },
+  "permissionModes": {
+    "summary": "Desktop and CLI run a full agent harness (shell, search, file editing, background jobs, a sealed sandbox, plan mode) with risk-tiered permissions. Use /permission in the CLI to switch modes.",
+    "url": "https://www.perchai.app/docs/concepts/harness"
+  },
+  "troubleshooting": {
+    "general": "Most issues come from permissions, missing files, browser sign-in state, or a source that is not actually in the folder.",
+    "cliInstall": "npm install -g perchai-cli (Node 22 or newer), then perch login. Update with the same install command.",
+    "usage": "Check usage in Settings → Usage, or /usage in the CLI.",
+    "billing": "Cancel or switch plans in Settings → Billing. Perch never charges automatic overages.",
+    "url": "https://www.perchai.app/docs/using-perch/troubleshooting",
+    "planNotApplied": "Paid for Pro or Ultra but the account still shows Starter, or bought the Unlimited pass and the DeepSeek V4.1 Flash 1017 (Unlimited) card doesn't show up after signing out and in (the pass itself doesn't change the plan name): email support@perchai.app with the account email and receipt, or DM the founder in Discord. Staff check it and can apply it by hand.",
+    "desktopSignIn": "Perch Desktop sign-in stuck (a command prompt flashes and closes, no browser opens): sign-in is healthy for everyone else, so send your account email and plan to support@perchai.app so staff can check the sign-in logs for your account.",
+    "directApiWarning": "\"Needs attention: Your plan includes Perch-hosted models for use in Perch AI Web, Desktop, and CLI only. Direct API access is not included\" on every message in Perch Terminal Desktop or the CLI: Perch's automated checks flagged the account's requests as not coming from an official Perch app. Restarting, signing out and in, or switching models doesn't clear it, and it usually isn't the VPN. Staff have to check the account: send the account email privately (DM the founder in Discord or email support@perchai.app), never in a public channel. Meanwhile update to the latest app version.",
+    "desktopRuntimeLog": "Perch Terminal Desktop's own log: desktop-runtime.log in %APPDATA%\\Perch AI Desktop (Windows), ~/Library/Application Support/Perch AI Desktop (macOS), ~/.config/Perch AI Desktop (Linux). render-process-gone oom: out of memory, close big files or chats; crashed or gpu-dead with a blank window: update the graphics driver. did-fail-load -105/-106: network, DNS or VPN; -102/-7: firewall, proxy or VPN blocking perchai.app; -200..-299: antivirus HTTPS scanning or a corporate proxy. perch-mcp-server-start-failed: local tool server didn't start."
+  },
+  "support": {
+    "email": "support@perchai.app",
+    "supportPage": "https://www.perchai.app/support",
+    "founderDiscordId": "1525670633592193110",
+    "founderDiscordName": "Perch AI (@perchai)",
+    "discordInvite": "https://discord.gg/FHZy8kbEpE",
+    "note": "Account, billing and persistent bugs go to support@perchai.app (with logs/screenshots).",
+    "discordChannels": {
+      "help": "1569052827920109639",
+      "showcase": "1571574412312969269",
+      "changelog": "1571574414020051087",
+      "releasesFeedback": "1569449997085184111",
+      "faq": "1569067482931527690",
+      "rules": "1569433601764761791",
+      "announcements": "1525679042622263497"
+    }
+  },
+  "links": {
+    "website": "https://www.perchai.app",
+    "app": "https://chat.perchai.app",
+    "docs": "https://www.perchai.app/docs",
+    "pricing": "https://www.perchai.app/pricing",
+    "desktop": "https://www.perchai.app/desktop",
+    "cli": "https://www.perchai.app/cli",
+    "announcements": "https://www.perchai.app/announcements",
+    "research": "https://www.perchai.app/research",
+    "faq": "https://www.perchai.app/faq",
+    "press": "https://www.perchai.app/press",
+    "x": "https://x.com/PerchTerminal",
+    "llms": "https://www.perchai.app/llms.txt"
+  },
+  "media": {
+    "videos": [
+      {
+        "key": "cloud-agents-launch",
+        "title": "Cloud Agents launch film",
+        "url": "https://x.com/PerchTerminal/status/2107539328440430775",
+        "mp4": "https://www.perchai.app/demos/cloud-agents-launch.mp4",
+        "topics": [
+          "cloud agents",
+          "cloud",
+          "background agents",
+          "launch",
+          "remote"
+        ]
+      },
+      {
+        "key": "cli-agents-launch",
+        "title": "CLI agents launch film: Claude Code and Codex each in their own copy of the repo, merged in one click",
+        "url": "https://x.com/PerchTerminal/status/2118490722328264984",
+        "mp4": "https://www.perchai.app/demos/cli-agents-launch.mp4",
+        "topics": [
+          "cli agents",
+          "claude code",
+          "codex",
+          "droid",
+          "worktrees",
+          "git",
+          "merge",
+          "terminal",
+          "desktop"
+        ]
+      },
+      {
+        "key": "artifacts-launch",
+        "title": "Artifacts launch film: ask for the work, get a page you can use, edit it in place, share it with one link",
+        "url": "https://www.perchai.app/",
+        "mp4": "https://www.perchai.app/demos/artifacts-launch.mp4",
+        "topics": [
+          "artifacts",
+          "artifact",
+          "pages",
+          "page",
+          "share",
+          "dashboard",
+          "app"
+        ]
+      },
+      {
+        "key": "ap-audit",
+        "title": "Demo: Perch AI audits 100 accounts-payable files from one instruction (93 cited findings)",
+        "url": "https://www.perchai.app/demo",
+        "mp4": "https://www.perchai.app/demos/ap-audit.mp4",
+        "topics": [
+          "audit",
+          "finance",
+          "accounts payable",
+          "invoices",
+          "100 files",
+          "citations",
+          "research",
+          "demo"
+        ]
+      },
+      {
+        "key": "cloud-agent-run",
+        "title": "Cloud Agents real terminal demo",
+        "url": "https://x.com/PerchTerminal/status/2107539559286554624",
+        "mp4": "https://www.perchai.app/demos/cloud-agent-run-v7.mp4",
+        "topics": [
+          "cloud agents",
+          "terminal",
+          "run",
+          "demo"
+        ]
+      },
+      {
+        "key": "cloud-agents-youtube",
+        "title": "Cloud Agents on YouTube",
+        "url": "https://www.youtube.com/watch?v=e4Ex4CYoYY4",
+        "topics": [
+          "cloud agents",
+          "youtube"
+        ]
+      }
+    ],
+    "images": {
+      "surfaces": {
+        "file": "press/perch-four-surfaces.png",
+        "caption": "Perch AI on Desktop (Perch Terminal), CLI, Web and phone (official press screenshot)"
+      },
+      "terminal": {
+        "file": "press/perch-four-surfaces.png",
+        "caption": "Perch Terminal Desktop, with the CLI, Perch AI Web and the phone app around it"
+      },
+      "audit": {
+        "file": "press/ap-duplicate-audit.png",
+        "caption": "A verifiable accounts payable audit finding, with the exact rows to check"
+      },
+      "banner": {
+        "file": "perch_surfaces.jpg",
+        "caption": "Every frontier model, zero switching"
+      },
+      "landscape": {
+        "file": "perch_landscape.jpg",
+        "caption": "Official Perch AI wallpaper"
+      },
+      "deepseek": {
+        "file": "unlimited_deepseek.jpg",
+        "caption": "Unlimited DeepSeek pass"
+      },
+      "logo": {
+        "file": "logo.png",
+        "caption": "The Perch mark"
+      },
+      "models": {
+        "file": "cards/models.png",
+        "caption": "Every frontier model, zero switching"
+      },
+      "proModels": {
+        "file": "cards/pro-model-usage.png",
+        "caption": "Perch Pro model lineup and manual allowance"
+      },
+      "ultraModels": {
+        "file": "cards/ultra-model-usage.png",
+        "caption": "Perch Ultra vs Pro manual allowance"
+      }
+    }
+  },
+  "brand": {
+    "colors": {
+      "patina": "#2f5e43",
+      "patinaActive": "#3d7a52",
+      "copper": "#9a5228",
+      "ink": "#100d0b",
+      "paper": "#fff8f0"
+    },
+    "rules": "Always write the brand as \"Perch AI\" (or just \"Perch\" when talking about the product in the official docs' style). Never recolor or distort the logo."
+  },
+  "fromDiscord": {
+    "_comment": "Answers the founder (perchai) gave in #general, Nov 11-14, 2026. Official, but the docs win if they ever disagree. Items with 'until' drop out after that time.",
+    "notes": [
+      {
+        "tags": [
+          "pass",
+          "limits"
+        ],
+        "said": "2026-11-14",
+        "text": "Unlimited pass over its per-minute limits (60 requests or 10M tokens): you never get a 429 and are never blocked. Requests drop to lower priority and wait in a queue for a couple of minutes at most. When overall load is low, people often get far more than the published limits."
+      },
+      {
+        "tags": [
+          "pass",
+          "limits"
+        ],
+        "said": "2026-11-14",
+        "text": "Requests in flight: the Unlimited pass has no in-flight limit. In-flight limits are for Pro and Ultra. Finished requests don't count as in flight. With Ultra and the pass on one account, limits don't add up: the higher one applies, and the pass gets the top priority for DeepSeek."
+      },
+      {
+        "tags": [
+          "pass"
+        ],
+        "said": "2026-11-11",
+        "text": "Several passes: buying more passes on one account adds time to it (max 2 monthly or 8 weekly), not a second lane in parallel. The founder said that running more at the same time would need separate accounts, each with its own pass."
+      },
+      {
+        "tags": [
+          "pass",
+          "fair use"
+        ],
+        "said": "2026-11-14",
+        "text": "Fair use: heavy use is what the pass is for, including output-heavy jobs (for example generating questions from text) and Routines started by API POST requests from your own code. Abuse is running automated systems 24/7 against Perch's endpoints, reselling inference, relaying Perch into another app, proxying it, or calling it through an adapter (including public GitHub adapters). Automated systems detect that and ban the account."
+      },
+      {
+        "tags": [
+          "privacy",
+          "data",
+          "pass"
+        ],
+        "said": "2026-11-11",
+        "text": "Data: on the Unlimited pass nothing is retained, because the model runs on Perch's own servers and your data never leaves them. Pro and Ultra: no training and no data retention. The only retention is prompt caching (up to 10 minutes, 1 hour for Claude models), plus what a provider requires: Claude Fable 5.2 needs 30-day retention on the provider's side. Starter: the Starter Data Program (on by default, off in Settings, Privacy)."
+      },
+      {
+        "tags": [
+          "api",
+          "integrations"
+        ],
+        "said": "2026-11-12",
+        "text": "API keys: Perch has never offered an API key for its plans and doesn't plan to, so a Perch plan can't be used from other agents such as Hermes or OpenCode. To use other coding CLIs, CLI agents mode runs them inside Perch Desktop."
+      },
+      {
+        "tags": [
+          "roadmap",
+          "mobile"
+        ],
+        "said": "2026-11-12",
+        "text": "A native mobile app is coming soon. Until then, add chat.perchai.app to your phone's Home Screen."
+      },
+      {
+        "tags": [
+          "roadmap",
+          "open source"
+        ],
+        "said": "2026-11-12",
+        "text": "Open source: Perch isn't open source. The founder may open-source the Perch SDK and the coding agent part if it can be done cleanly; nothing is announced."
+      },
+      {
+        "tags": [
+          "how it works"
+        ],
+        "said": "2026-11-12",
+        "text": "Perch uses small decision models in many places: Auto Review mode, model routing, web search routing and browser control. Unlike most competitors, Perch is app-first rather than terminal-only."
+      },
+      {
+        "tags": [
+          "about"
+        ],
+        "said": "2026-11-12",
+        "text": "About Perch: the old tagline 'The AI you can actually cite' dates from when Perch was a citation checker. The coding agent side took off since, though a big share of use is still not coding. The founder built Perch alone until November 1, 2026 and still does the building; the team is growing."
+      }
+    ]
+  }
+}

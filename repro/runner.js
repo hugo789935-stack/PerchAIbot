@@ -1,0 +1,1096 @@
+'use strict';
+
+/**
+ * PerchBot repro runner. Tries help-forum bug reports against the real products, inside its own
+ * container: the Perch CLI (clean npm install on several Node versions, `perch status`, an ACP
+ * handshake, and a replay of the user's keystrokes in the interactive TUI), Perch Terminal (the Linux build, opened on a virtual screen, with screenshots) and
+ * the website (headless Chromium, with console errors, failed requests and a screenshot).
+ *
+ * It holds no secrets and can't reach the bot. The bot drops <id>.job.json in JOBS_DIR and reads
+ * back <id>.result.json plus <id>/*.png. One job at a time; every run starts from an empty HOME.
+ * No dependencies: plain Node 22 (global fetch and WebSocket).
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
+
+const JOBS = process.env.JOBS_DIR || '/jobs';
+const CACHE = process.env.CACHE_DIR || '/cache';
+const NODE_DIR = process.env.NODE_DIR || '/opt/node';
+const RUNNER_VERSION = 1;
+const DESKTOP_URL = 'https://download.perchai.app/desktop/latest/linux-x64.deb';
+const WEB_HOST = /(^|\.)perchai\.app$/i;
+const JOB_ID = /^[a-z0-9][a-z0-9-]{5,40}$/;
+const SYS_PATH = '/usr/local/bin:/usr/bin:/bin';
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Number(n) || lo));
+const clip = (s, n = 300) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+const NOISE = /^npm (warn|notice)|ExperimentalWarning|trace-warnings|^\s*$/i;
+const firstLine = (s) => String(s || '').split('\n').map(l => l.trim()).find(l => !NOISE.test(l)) || '';
+
+function nodeMajors() {
+  try { return fs.readdirSync(NODE_DIR).filter(d => /^\d+$/.test(d)).map(Number).sort((a, b) => a - b); } catch (e) { return []; }
+}
+
+/** Run a command in its own process group, kill the whole group on timeout. */
+function sh(cmd, args, { env = { PATH: SYS_PATH }, cwd = '/tmp', ms = 60000, input = null } = {}) {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    let out = '';
+    let killed = false;
+    const child = spawn(cmd, args, { cwd, env, detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    const add = (d) => { if (out.length < 200000) out += d; };
+    child.stdout.on('data', add);
+    child.stderr.on('data', add);
+    child.on('error', (e) => { out += e.message; });
+    const timer = setTimeout(() => { killed = true; try { process.kill(-child.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, ms);
+    child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      resolve({ code: typeof code === 'number' ? code : 128, signal, killed, ms: Date.now() - t0, out });
+    });
+    child.stdin.on('error', () => {});
+    if (input != null) child.stdin.end(input); else child.stdin.end();
+  });
+}
+
+// Jobs run side by side; these keep two of them from installing the same CLI or unpacking the same
+// app build at once (the second waits and then uses the cache).
+const locks = new Map();
+async function withLock(key, fn) {
+  while (locks.has(key)) await locks.get(key).catch(() => {});
+  const p = fn();
+  locks.set(key, p);
+  try { return await p; } finally { if (locks.get(key) === p) locks.delete(key); }
+}
+const active = new Map(); // job id -> type
+
+function freshHome(prefix) {
+  const home = fs.mkdtempSync(path.join('/tmp', `${prefix}-`));
+  fs.mkdirSync(path.join(home, 'work'), { recursive: true });
+  return home;
+}
+
+/** Keep the newest `keep` entries of a cache folder. */
+function prune(dir, keep) {
+  try {
+    const items = fs.readdirSync(dir).map(n => ({ n, t: fs.statSync(path.join(dir, n)).mtimeMs })).sort((a, b) => b.t - a.t);
+    for (const { n } of items.slice(keep)) fs.rmSync(path.join(dir, n), { recursive: true, force: true });
+  } catch (e) { /* nothing cached yet */ }
+}
+
+// -----------------------------------------------------------------------------
+// Perch CLI
+// -----------------------------------------------------------------------------
+
+const cliEnv = (major, home) => ({
+  PATH: `${NODE_DIR}/${major}/bin:${SYS_PATH}`,
+  HOME: home,
+  NO_COLOR: '1',
+  CI: '1',
+  TERM: 'dumb',
+  LANG: 'C.UTF-8',
+  npm_config_cache: path.join(CACHE, 'npm'),
+  npm_config_update_notifier: 'false'
+});
+
+async function latestCli() {
+  const r = await fetch('https://registry.npmjs.org/perchai-cli/latest', { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`npm registry ${r.status}`);
+  return (await r.json()).version;
+}
+
+/** npm install perchai-cli@version with this Node, install scripts on, exactly as a user would. Cached when it worked. */
+function cliInstall(version, major) {
+  return withLock(`cli:${version}:${major}`, () => cliInstallNow(version, major));
+}
+
+async function cliInstallNow(version, major) {
+  const dir = path.join(CACHE, 'cli', version, `node${major}`);
+  const bin = path.join(dir, 'node_modules', 'perchai-cli', 'bin', 'perch');
+  if (fs.existsSync(path.join(dir, '.ok')) && fs.existsSync(bin)) return { bin, dir, install: { code: 0, cached: true } };
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  const home = freshHome('npm');
+  const r = await sh('npm', ['install', '--prefix', dir, `perchai-cli@${version}`, '--no-audit', '--no-fund', '--loglevel=error'], { env: cliEnv(major, home), cwd: dir, ms: 300000 });
+  fs.rmSync(home, { recursive: true, force: true });
+  const ok = r.code === 0 && fs.existsSync(bin);
+  if (ok) fs.writeFileSync(path.join(dir, '.ok'), '');
+  return {
+    bin,
+    dir,
+    install: {
+      code: r.code,
+      ms: r.ms,
+      killed: r.killed,
+      err: ok ? '' : clip(String(r.out).split('\n').find(l => /ERR!|error/i.test(l)) || firstLine(r.out) || 'the perch command was not installed', 300),
+      engineWarn: /EBADENGINE/.test(r.out)
+    }
+  };
+}
+
+/** Start `perch acp`, send initialize and session/new over stdio (JSON-RPC, one message per line). */
+function acpHandshake(bin, env, cwd) {
+  return new Promise((resolve) => {
+    const res = { started: true };
+    const t0 = Date.now();
+    let buf = '';
+    let err = '';
+    let done = false;
+    let child;
+    const finish = (extra) => {
+      if (done) return;
+      done = true;
+      Object.assign(res, extra, { ms: Date.now() - t0 });
+      const e = String(err).split('\n').map(l => l.trim()).filter(l => l && !NOISE.test(l));
+      if (e.length) res.stderr = clip(e.slice(0, 3).join(' | '), 240);
+      try { process.kill(-child.pid, 'SIGKILL'); } catch (x) { /* gone */ }
+      resolve(res);
+    };
+    try {
+      child = spawn(bin, ['acp'], { cwd, env, detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    } catch (e) {
+      resolve({ started: false, error: e.message });
+      return;
+    }
+    const send = (o) => { try { child.stdin.write(`${JSON.stringify(o)}\n`); } catch (e) { /* closed */ } };
+    child.stdin.on('error', () => {});
+    child.stdout.on('data', (d) => {
+      buf += d;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line) continue;
+        let msg;
+        try { msg = JSON.parse(line); } catch (e) { res.nonJson = res.nonJson || clip(line, 160); continue; }
+        if (msg.id === 1 && !msg.method) {
+          if (msg.error) { finish({ initialize: { error: clip(`${msg.error.code} ${msg.error.message}`, 200) } }); return; }
+          const r = msg.result || {};
+          res.initialize = {
+            protocolVersion: r.protocolVersion,
+            agent: clip([r.agentInfo?.name, r.agentInfo?.version].filter(Boolean).join(' '), 60),
+            authMethods: (r.authMethods || []).map(a => a.id || a.name).filter(Boolean).slice(0, 4),
+            loadSession: Boolean(r.agentCapabilities?.loadSession)
+          };
+          send({ jsonrpc: '2.0', id: 2, method: 'session/new', params: { cwd, mcpServers: [] } });
+        } else if (msg.id === 2 && !msg.method) {
+          finish({ sessionNew: msg.error ? { error: clip(`${msg.error.code} ${msg.error.message}`, 200) } : { ok: true } });
+          return;
+        } else if (msg.method && msg.id != null) {
+          // The agent asking the client for something (files, permissions): not available here.
+          send({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: 'Not available in the repro sandbox' } });
+        }
+      }
+    });
+    child.stderr.on('data', (d) => { if (err.length < 20000) err += d; });
+    child.on('error', (e) => finish({ started: false, error: e.message }));
+    child.on('close', (code, signal) => finish({ exited: { code, signal } }));
+    setTimeout(() => finish({ timeout: true }), 25000);
+    send({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: 'perchbot-repro', version: String(RUNNER_VERSION) } }
+    });
+  });
+}
+
+const CRASH = /\b(TypeError|ReferenceError|SyntaxError|RangeError|Cannot find module|ERR_[A-Z_]+|Unhandled|Segmentation fault|core dumped|Illegal instruction)\b/;
+
+async function cliJob(job) {
+  const available = nodeMajors();
+  const version = job.version && job.version !== 'latest' ? job.version : await latestCli();
+  if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) throw new Error('bad version');
+  const wanted = [...new Set((job.nodes || []).map(Number))].filter(n => available.includes(n));
+  const nodes = (wanted.length ? wanted : [22, available.at(-1)].filter(n => available.includes(n))).slice(0, 4);
+  const runs = [];
+  for (const major of nodes) {
+    const home = freshHome('cli');
+    const env = cliEnv(major, home);
+    const cwd = path.join(home, 'work');
+    const nodeVersion = (await sh('node', ['--version'], { env, ms: 10000 })).out.trim();
+    const { bin, dir, install } = await cliInstall(version, major);
+    const run = { node: major, nodeVersion, install };
+    if (install.code === 0) {
+      const help = await sh(bin, ['--help'], { env, cwd, ms: 30000 });
+      const status = await sh(bin, ['status'], { env, cwd, ms: 30000 });
+      run.help = { code: help.code, killed: help.killed, crash: CRASH.test(help.out), out: clip(firstLine(help.out), 160) };
+      run.status = { code: status.code, killed: status.killed, crash: CRASH.test(status.out), out: clip(firstLine(status.out), 160) };
+      // The CLI's search tool: @vscode/ripgrep ships its binary in a per-platform package.
+      const rg = await sh('node', ['-e', 'try { require("fs").accessSync(require(process.argv[1]).rgPath, 1); console.log("ok"); } catch (e) { console.log("missing"); }', path.join(dir, 'node_modules', '@vscode', 'ripgrep')], { env, ms: 15000 });
+      run.ripgrep = /ok/.test(rg.out);
+      if (job.acp) run.acp = await acpHandshake(bin, env, cwd);
+    }
+    runs.push(run);
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+  if (active.size <= 1) prune(path.join(CACHE, 'cli'), 12); // never under another job's feet
+  return { version, runs };
+}
+
+// -----------------------------------------------------------------------------
+// Signed-in checks: `perch run` with the staff account the sandbox saved (scripts/perch_login.sh).
+// The tests are fixed here (the bot only picks which), all in an empty folder, one run at a time.
+// -----------------------------------------------------------------------------
+
+const ASK_TESTS = {
+  chat: { label: 'answers a chat message', prompt: 'Reply with just the word: ok', check: (r) => /\bok\b/i.test(r.text) },
+  write: { label: 'writes a file (tool call)', prompt: 'Create a file named hello.txt in the current folder containing exactly: hi from perch', perm: true,
+    check: (r, cwd) => { try { return fs.readFileSync(path.join(cwd, 'hello.txt'), 'utf8').trim() === 'hi from perch'; } catch (e) { return false; } } },
+  read: { label: 'reads a file (tool call)', setup: (cwd) => fs.writeFileSync(path.join(cwd, 'notes.txt'), 'The code word is pelican-42.\n'), prompt: 'What is the code word in notes.txt? Reply with just the code word.', check: (r) => /pelican-42/i.test(r.text) },
+  skill: { label: 'runs a skill (spreadsheets)', prompt: 'Create a file named numbers.csv with the header a,b and the rows 1,2 and 3,4.', skill: 'spreadsheets', perm: true,
+    check: (r, cwd) => { try { return /3\s*,\s*4/.test(fs.readFileSync(path.join(cwd, 'numbers.csv'), 'utf8')); } catch (e) { return false; } } }
+};
+
+async function askJob(job) {
+  const authDir = path.join(CACHE, 'perch-auth');
+  let saved = false;
+  try { saved = fs.readdirSync(authDir).length > 0; } catch (e) { saved = false; }
+  if (!saved) return { ok: false, error: 'the sandbox is not signed in to Perch (run scripts/perch_login.sh start)' };
+  const version = job.version && job.version !== 'latest' ? job.version : await latestCli();
+  if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) throw new Error('bad version');
+  const { bin, install } = await cliInstall(version, 22);
+  if (install.code !== 0) return { ok: false, error: `npm install perchai-cli@${version} failed: ${install.err}` };
+  const hide = (t) => String(t || '').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email hidden>');
+  const results = [];
+  for (const id of [...new Set(job.tests || ['chat'])].filter(t => ASK_TESTS[t]).slice(0, 4)) {
+    const t = ASK_TESTS[id];
+    const home = freshHome('ask');
+    const cwd = path.join(home, 'work');
+    const env = { ...cliEnv(22, home), PERCH_CLI_AUTH_DIR: authDir };
+    try {
+      if (t.setup) t.setup(cwd);
+      const args = ['run', t.prompt, '--json', ...(t.perm ? ['--permission', 'take_the_wheel'] : []), ...(t.skill ? ['--skill', t.skill] : [])];
+      const t0 = Date.now();
+      const r = await sh(bin, args, { env, cwd, ms: 180000 });
+      let j = null;
+      try { j = JSON.parse(r.out.slice(r.out.indexOf('{'))); } catch (e) { j = null; }
+      const tools = {};
+      for (const e of j?.events || []) if (/^tool_call_(completed|failed)$/.test(e.type)) tools[e.type.replace('tool_call_', '')] = (tools[e.type.replace('tool_call_', '')] || 0) + 1;
+      const res = { text: String(j?.assistantText || ''), status: j?.status || (r.killed ? 'timed out' : `exit ${r.code}`) };
+      const pass = Boolean(j?.ok) && t.check(res, cwd);
+      results.push({ id, label: t.label, ok: pass, ms: Date.now() - t0, status: res.status, tools, text: hide(clip(res.text, 240)), error: hide(clip(j?.error || (j ? '' : firstLine(r.out)), 200)) });
+    } catch (e) {
+      results.push({ id, label: t.label, ok: false, error: hide(clip(e.message, 200)) });
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  }
+  return { version, results };
+}
+
+// -----------------------------------------------------------------------------
+// Perch CLI interactive TUI: keystrokes through tmux, screenshots from xterm on a virtual screen
+// -----------------------------------------------------------------------------
+
+// tmux key names the bot may send. Text is always sent literally (send-keys -l).
+const TUI_KEYS = new Set(['Enter', 'Tab', 'BTab', 'Escape', 'Up', 'Down', 'Left', 'Right', 'BSpace', 'DC', 'Home', 'End',
+  'PageUp', 'PageDown', 'Space', 'C-c', 'C-d', 'C-l', 'C-r', 'C-a', 'C-e', 'C-k', 'C-u', 'C-w', 'C-o', 'C-t', 'C-p', 'C-n', 'C-j', 'M-Enter']);
+
+/** Start Xvfb on a free display; resolves with { display, proc }. */
+function startXvfb(w, h) {
+  return new Promise((resolve, reject) => {
+    const proc = spawn('Xvfb', ['-displayfd', '3', '-screen', '0', `${w}x${h}x24`, '-br', '-nolisten', 'tcp'], { detached: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe'], env: { PATH: SYS_PATH } });
+    let buf = '';
+    const t = setTimeout(() => reject(new Error('Xvfb did not start')), 15000);
+    proc.stdio[3].on('data', (d) => {
+      buf += d;
+      if (buf.includes('\n')) { clearTimeout(t); resolve({ display: `:${buf.trim()}`, proc }); }
+    });
+    proc.on('error', (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+/** The biggest top-level window whose name matches, as an X window id. */
+async function biggestWindow(display, match) {
+  const r = await sh('xwininfo', ['-root', '-tree'], { env: { PATH: SYS_PATH, DISPLAY: display }, ms: 10000 });
+  let best = null;
+  for (const m of r.out.matchAll(/(0x[0-9a-f]+) "([^"]*)":.*?\s(\d+)x(\d+)\+/g)) {
+    const area = Number(m[3]) * Number(m[4]);
+    if (match.test(m[2]) && area > 20000 && (!best || area > best.area)) best = { id: m[1], area };
+  }
+  return best?.id || 'root';
+}
+
+const killGroup = (p) => { try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } };
+
+const FONT = ['/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'].find(f => fs.existsSync(f));
+// H.264 MP4 that Discord plays inline: even sizes, yuv420p, index at the front.
+const MP4_OUT = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'];
+const caption = (labelFile) => (labelFile && FONT
+  ? `drawtext=fontfile=${FONT}:textfile=${labelFile}:reload=1:expansion=none:fontcolor=white:fontsize=20:box=1:boxcolor=0x000000B0:boxborderw=8:x=w-tw-14:y=h-th-14,`
+  : '');
+
+/** Record an X display to MP4 until stop() (max `maxSeconds`). labelFile, when given, is drawn in a corner and re-read every frame. */
+function startRecording(display, w, h, file, { labelFile = null, fps = 10, maxSeconds = 120 } = {}) {
+  const args = ['-loglevel', 'error', '-y', '-f', 'x11grab', '-draw_mouse', '0', '-framerate', String(fps), '-video_size', `${w}x${h}`, '-i', `${display}+0,0`,
+    '-t', String(maxSeconds), '-vf', `${caption(labelFile)}scale=trunc(iw/2)*2:trunc(ih/2)*2`, ...MP4_OUT, file];
+  const proc = spawn('ffmpeg', args, { detached: true, stdio: ['pipe', 'ignore', 'ignore'], env: { PATH: SYS_PATH } });
+  proc.stdin.on('error', () => {});
+  const done = new Promise(r => proc.on('close', r));
+  return {
+    async stop() {
+      try { proc.stdin.write('q'); proc.stdin.end(); } catch (e) { /* already gone */ }
+      const t = setTimeout(() => killGroup(proc), 15000);
+      await done;
+      clearTimeout(t);
+      return fs.existsSync(file) && fs.statSync(file).size > 1000;
+    }
+  };
+}
+
+/** Write the corner caption atomically (ffmpeg re-reads it every frame). */
+function setLabel(file, text) {
+  if (!file) return;
+  fs.writeFileSync(`${file}.tmp`, String(text).replace(/[^\x20-\x7e]/g, '?').slice(0, 60));
+  fs.renameSync(`${file}.tmp`, file);
+}
+
+async function tuiJob(job, outDir) {
+  const available = nodeMajors();
+  const version = job.version && job.version !== 'latest' ? job.version : await latestCli();
+  if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) throw new Error('bad version');
+  const major = available.includes(Number(job.node)) ? Number(job.node) : 22;
+  const cols = clamp(job.cols || 120, 40, 220);
+  const rows = clamp(job.rows || 35, 12, 70);
+  const steps = (Array.isArray(job.steps) ? job.steps : []).slice(0, 16);
+  // The terminal window fits the biggest size the steps resize to.
+  let maxC = cols, maxR = rows;
+  for (const st of steps) if (st.type === 'resize') { const [c, r] = String(st.value).split('x').map(Number); maxC = Math.max(maxC, clamp(c, 40, 220)); maxR = Math.max(maxR, clamp(r, 12, 70)); }
+  // The CLI agent may resize anywhere: room for a big terminal.
+  if (job.interactive) { maxC = Math.max(maxC, 180); maxR = Math.max(maxR, 50); }
+
+  // Signed-in runs use the staff account saved by scripts/perch_login.sh (one at a time: see HANDLERS).
+  const authDir = path.join(CACHE, 'perch-auth');
+  if (job.signedIn) {
+    let saved = false;
+    try { saved = fs.readdirSync(authDir).length > 0; } catch (e) { saved = false; }
+    if (!saved) return { ok: false, error: 'the sandbox is not signed in to Perch (run scripts/perch_login.sh start)' };
+  }
+  const { bin, install } = await cliInstall(version, major);
+  if (install.code !== 0) return { ok: false, error: `npm install perchai-cli@${version} failed: ${install.err}` };
+  const home = freshHome('tui');
+  const env = { ...cliEnv(major, home), TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' };
+  delete env.CI;
+  delete env.NO_COLOR;
+  if (job.signedIn) env.PERCH_CLI_AUTH_DIR = authDir;
+  const sock = path.join(home, 'tmux.sock');
+  const tmux = (...args) => sh('tmux', ['-S', sock, ...args], { env, cwd: path.join(home, 'work'), ms: 15000 });
+  const screenW = maxC * 10 + 40, screenH = maxR * 20 + 40;
+  const x = await startXvfb(screenW, screenH);
+  let term = null;
+  let rec = null;
+  const labelFile = job.record ? path.join(home, 'label.txt') : null;
+  const frames = [];
+  let shotN = 0;
+  let video = false;
+  try {
+    // Optional arguments (perch skills, perch --help...): plain words only, so the shell tmux uses can't be steered.
+    const args = (Array.isArray(job.args) ? job.args : []).map(String).filter(a => /^[\w@./:=+-]{1,80}$/.test(a)).slice(0, 8);
+    await tmux('-f', '/dev/null', 'new-session', '-d', '-s', 'p', '-x', String(cols), '-y', String(rows), [bin, ...args].join(' '));
+    await tmux('set-option', '-g', 'status', 'off');
+    await tmux('set-option', '-t', 'p', 'remain-on-exit', 'on');
+    term = spawn('xterm', ['-display', x.display, '-T', 'perch-tui', '-geometry', `${cols}x${rows}+0+0`, '-fa', 'DejaVu Sans Mono', '-fs', '11',
+      '-bg', '#1e1e1e', '-fg', '#e6e6e6', '-xrm', 'XTerm*cursorBlink: false', '-e', 'tmux', '-S', sock, 'attach', '-t', 'p'], { env: { ...env, DISPLAY: x.display }, detached: true, stdio: 'ignore' });
+    if (job.record) {
+      setLabel(labelFile, 'perch starting');
+      rec = startRecording(x.display, screenW, screenH, path.join(outDir, 'tui-replay.mp4'), { labelFile, maxSeconds: 240 });
+    }
+    await sleep(clamp(job.startMs || 6000, 2000, 20000));
+    const xenv = { PATH: SYS_PATH, DISPLAY: x.display };
+    const wid = await biggestWindow(x.display, /perch-tui/i);
+    const paneSize = async () => (await tmux('display-message', '-p', '-t', 'p', '#{window_width}x#{window_height}')).out.trim();
+    let resized = false;
+    // Signed in, the screen can show the account's email: never in the text sent back.
+    const hide = (t) => (job.signedIn ? t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email hidden>') : t);
+    const tidy = (t) => hide(t).split('\n').map(l => l.replace(/\s+$/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    const capture = async (label) => {
+      const pane = await tmux('capture-pane', '-p', '-t', 'p');
+      const screen = tidy(pane.out);
+      // What scrolled off the top: resize bugs leave old copies of the screen up there.
+      const above = await tmux('capture-pane', '-p', '-t', 'p', '-S', '-300', '-E', '-1');
+      const scrollback = tidy(above.out);
+      let shot = null;
+      if (shotN < (job.interactive ? 20 : 8)) {
+        shotN += 1;
+        shot = `tui-${shotN}.png`;
+        await sh('import', ['-display', x.display, '-window', wid, path.join(outDir, shot)], { env: { PATH: SYS_PATH }, ms: 20000 });
+        if (!fs.existsSync(path.join(outDir, shot))) shot = null;
+      }
+      frames.push({ label: clip(label, 80), screen: screen.slice(0, 5000), scrollback: scrollback.slice(-4000), shot });
+    };
+    await capture('start');
+    // One step (text, key, resize or wait); false when it isn't one the sandbox knows.
+    const doStep = async (st) => {
+      const v = String(st.value ?? '');
+      let label = '';
+      if (st.type !== 'wait') setLabel(labelFile, st.type === 'text' ? `typing: ${v}` : st.type === 'key' ? `key: ${v}${(st.repeat || 1) > 1 ? ` x${st.repeat}` : ''}` : `resize: ${v}`);
+      if (st.type === 'text' && v) { await tmux('send-keys', '-t', 'p', '-l', '--', v.slice(0, 300)); label = `typed "${v.slice(0, 60)}"`; }
+      else if (st.type === 'key' && TUI_KEYS.has(v)) { const n = clamp(st.repeat || 1, 1, 10); for (let i = 0; i < n; i++) { await tmux('send-keys', '-t', 'p', v); await sleep(120); } label = n > 1 ? `${v} ×${n}` : v; }
+      else if (st.type === 'resize' && /^\d{2,3}x\d{2}$/.test(v)) {
+        // Resize the terminal window itself, like a user dragging its edge: the app gets SIGWINCH and
+        // tmux reflows its lines the way Windows Terminal or iTerm2 do.
+        const c = clamp(v.split('x')[0], 40, 220), r = clamp(v.split('x')[1], 12, 70);
+        if (wid !== 'root') await sh('xdotool', ['windowsize', '--usehints', wid, String(c), String(r)], { env: xenv, ms: 10000 });
+        await sleep(400);
+        if (await paneSize() !== `${c}x${r}`) await tmux('resize-window', '-t', 'p', '-x', String(c), '-y', String(r));
+        resized = true;
+        label = `resized to ${c}x${r}`;
+      }
+      else if (st.type === 'wait') { await sleep(clamp(v, 200, 15000)); if (st.capture) await capture(`waited ${clamp(v, 200, 15000)} ms`); return true; }
+      else return false;
+      await sleep(clamp(st.settleMs || 900, 300, 8000));
+      if (st.capture !== false) await capture(label);
+      return true;
+    };
+    const exitedNow = async () => {
+      const d = (await tmux('display-message', '-p', '-t', 'p', '#{pane_dead} #{pane_dead_status}')).out.trim().split(' ');
+      return d[0] === '1' ? { code: Number(d[1]) } : null;
+    };
+    if (job.interactive && /^[a-z0-9-]{6,40}$/.test(String(job.id || ''))) {
+      // The CLI agent: one step per command file from the bot, the screen back after each one.
+      const writeObs = async (n, note = '') => {
+        const f = frames.at(-1) || {};
+        writeAtomic(path.join(JOBS, `${job.id}.obs-${n}.json`), JSON.stringify({ n, label: f.label || '', screen: f.screen || '', scrollback: String(f.scrollback || '').slice(-1500), shot: f.shot || null, note, exited: await exitedNow(), size: await paneSize() }));
+      };
+      await writeObs(0);
+      for (let n = 1; n <= 30; n++) {
+        const cmdFile = path.join(JOBS, `${job.id}.cmd-${n}.json`);
+        let cmd = null;
+        for (let w = 0; w < 600 && !cmd; w++) { // up to 3 minutes for the bot's next move
+          try { const st = fs.lstatSync(cmdFile); if (st.isFile() && st.size < 4096) cmd = JSON.parse(fs.readFileSync(cmdFile, 'utf8')); } catch (e) { /* not yet */ }
+          if (!cmd) await sleep(300);
+        }
+        fs.rmSync(cmdFile, { force: true });
+        if (!cmd || cmd.action === 'end') break;
+        const st = cmd.step && typeof cmd.step === 'object' ? { ...cmd.step, capture: true } : {};
+        const ok = await doStep(st).catch(() => false);
+        await writeObs(n, ok ? '' : 'that step was not understood: nothing was pressed');
+      }
+    } else {
+      for (const st of steps) await doStep(st);
+    }
+    if (rec) {
+      setLabel(labelFile, 'end of replay');
+      await sleep(1500);
+      video = await rec.stop();
+      rec = null;
+    }
+    if (resized) {
+      // Resize bugs leave old copies above the screen: one more picture, scrolled up so the last
+      // non-blank line above the screen sits mid-way (blank rows from a taller size are skipped).
+      const raw = (await tmux('capture-pane', '-p', '-t', 'p', '-S', '-300', '-E', '-1')).out.replace(/\n$/, '').split('\n');
+      let blank = 0;
+      for (let i = raw.length - 1; i >= 0 && !raw[i].trim(); i--) blank += 1;
+      const up = Math.min(raw.length, blank + Math.floor(rows / 2));
+      await tmux('copy-mode', '-t', 'p');
+      if (up > 0) await tmux('send-keys', '-t', 'p', '-X', '-N', String(up), 'scroll-up');
+      await sleep(600);
+      await capture('scrolled up after the resizes');
+      await tmux('send-keys', '-t', 'p', '-X', 'cancel');
+    }
+    const dead = (await tmux('display-message', '-p', '-t', 'p', '#{pane_dead} #{pane_dead_status}')).out.trim().split(' ');
+    return { ok: true, version, node: major, size: `${cols}x${rows}`, frames, video: video ? 'tui-replay.mp4' : null, exited: dead[0] === '1' ? { code: Number(dead[1]) } : null };
+  } finally {
+    if (rec) await rec.stop();
+    await tmux('kill-server').catch(() => {});
+    if (term) killGroup(term);
+    killGroup(x.proc);
+    await sleep(300);
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Perch Terminal (Linux build)
+// -----------------------------------------------------------------------------
+
+/** Download and unpack the current Linux .deb once per release. */
+function desktopBuild() {
+  return withLock('desktop', desktopBuildNow);
+}
+
+async function desktopBuildNow() {
+  const head = await fetch(DESKTOP_URL, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(20000) });
+  if (!head.ok) return { error: `the Linux download returns ${head.status}` };
+  const sig = `${head.headers.get('etag') || ''}|${head.headers.get('last-modified') || ''}|${head.headers.get('content-length') || ''}`;
+  const key = crypto.createHash('sha1').update(sig).digest('hex').slice(0, 12);
+  const base = path.join(CACHE, 'desktop');
+  const dir = path.join(base, key);
+  const okFile = path.join(dir, '.ok');
+  if (!fs.existsSync(okFile)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    const deb = path.join(dir, 'app.deb');
+    const t0 = Date.now();
+    const r = await fetch(DESKTOP_URL, { redirect: 'follow', signal: AbortSignal.timeout(900000) });
+    if (!r.ok || !r.body) return { error: `the Linux download returns ${r.status}` };
+    await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(deb));
+    const downloadMs = Date.now() - t0;
+    const version = (await sh('dpkg-deb', ['-f', deb, 'Version'], { ms: 30000 })).out.trim();
+    const x = await sh('dpkg-deb', ['-x', deb, path.join(dir, 'root')], { ms: 600000 });
+    const size = fs.statSync(deb).size;
+    fs.rmSync(deb, { force: true });
+    if (x.code !== 0) return { error: `could not unpack the .deb: ${clip(firstLine(x.out), 120)}` };
+    fs.writeFileSync(okFile, JSON.stringify({ version, size, modified: head.headers.get('last-modified') || '', downloadMs }));
+    if ([...active.values()].filter(t => t === 'desktop').length <= 1) prune(base, 2);
+  }
+  const meta = JSON.parse(fs.readFileSync(okFile, 'utf8'));
+  const apps = path.join(dir, 'root', 'usr', 'share', 'applications');
+  const entry = fs.readdirSync(apps).find(f => f.endsWith('.desktop'));
+  const exec = (fs.readFileSync(path.join(apps, entry), 'utf8').match(/^Exec=(.+)$/m) || [])[1] || '';
+  const m = exec.match(/^"([^"]+)"|^(\S+)/);
+  const exe = m ? path.join(dir, 'root', m[1] || m[2]) : '';
+  if (!exe || !fs.existsSync(exe)) return { error: 'no app executable in the .deb' };
+  return { ...meta, exe };
+}
+
+async function imageSpread(file) {
+  const r = await sh('convert', [file, '-colorspace', 'Gray', '-format', '%[fx:standard_deviation]', 'info:'], { ms: 30000 });
+  const v = Number.parseFloat(r.out);
+  return Number.isFinite(v) ? v : null;
+}
+
+const APP_NOISE = /dbus|bus\.cc|Failed to connect to the bus|gpu|viz|GLES|EGL|libva|vaapi|ALSA|pulse|Fontconfig|gtk|atk|xdg|libnotify|autofill|sandbox|DevTools|Electron Security Warning|NODE_TLS/i;
+
+/**
+ * Perch Terminal's own log: JSON lines in <userData>/desktop-runtime.log ("Perch AI Desktop" under the
+ * app-data folder): renderer crashes, pages that failed to load, console errors, MCP server failures.
+ */
+function readRuntimeLog(file) {
+  let text = '';
+  try { text = fs.readFileSync(file, 'utf8').slice(-400000); } catch (e) { return null; }
+  const events = text.split('\n').map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(e => e && typeof e.kind === 'string');
+  const counts = {};
+  for (const e of events) counts[e.kind] = (counts[e.kind] || 0) + 1;
+  const notable = [];
+  for (const e of events) {
+    if (e.kind === 'render-process-gone') notable.push(`the app's window process died: ${e.reason} (exit ${e.exitCode})`);
+    else if (e.kind === 'did-fail-load') notable.push(`the app's page failed to load: ${e.errorDescription || '?'} (${e.errorCode})${e.retried ? ', after a retry' : ''}`);
+    else if (e.kind === 'perch-mcp-server-start-failed') notable.push(`Perch's MCP server failed to start: ${e.error}`);
+    else if (e.kind === 'renderer-console' && Number(e.level) >= 3) notable.push(`console error: ${e.message}`);
+  }
+  return { counts, notable: [...new Set(notable.map(n => clip(n, 220)))].slice(0, 6) };
+}
+
+async function desktopJob(job, outDir) {
+  const b = await desktopBuild();
+  if (b.error) return { ok: false, error: b.error };
+  const seconds = clamp(job.seconds || 25, 12, 60);
+  const home = freshHome('desk');
+  const script = path.join(home, 'run.sh');
+  fs.writeFileSync(script, [
+    '#!/bin/sh',
+    // Optional video of the whole launch; -t makes ffmpeg stop and finish the file on its own.
+    job.record ? `ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate 8 -video_size 1440x900 -i "$DISPLAY+0,0" -t ${seconds + 1} -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" ${MP4_OUT.join(' ')} "$OUT/desktop-launch.mp4" & rec=$!` : 'rec=',
+    '"$APP" --no-sandbox --disable-gpu --disable-dev-shm-usage > "$HOME/app.log" 2>&1 &',
+    'pid=$!',
+    // Capture the app's own window when there is one, else the whole screen.
+    String.raw`win() { xwininfo -root -tree 2>/dev/null | awk 'tolower($0) ~ /"perch/ && match($0, /[0-9]+x[0-9]+\+/) { split(substr($0, RSTART, RLENGTH - 1), d, "x"); if (d[1] * d[2] > best) { best = d[1] * d[2]; id = $1 } } END { if (best > 60000) print id }'; }`,
+    'sleep 8',
+    'w=$(win); import -window "${w:-root}" "$OUT/desktop-1.png" 2>/dev/null',
+    `sleep ${seconds - 8}`,
+    'xwininfo -root -tree > "$HOME/windows.txt" 2>/dev/null',
+    'w=$(win); import -window "${w:-root}" "$OUT/desktop-2.png" 2>/dev/null',
+    '[ -n "$rec" ] && wait $rec',
+    'if kill -0 $pid 2>/dev/null; then echo PERCH_ALIVE; kill $pid; sleep 3; kill -9 $pid 2>/dev/null; else wait $pid; echo "PERCH_EXIT $?"; fi',
+    ''
+  ].join('\n'));
+  const env = {
+    PATH: SYS_PATH,
+    HOME: home,
+    APP: b.exe,
+    OUT: outDir,
+    LANG: 'en_US.UTF-8',
+    XDG_CONFIG_HOME: path.join(home, '.config'),
+    XDG_CACHE_HOME: path.join(home, '.cache'),
+    XDG_DATA_HOME: path.join(home, '.local', 'share'),
+    ELECTRON_ENABLE_LOGGING: '1',
+    NO_AT_BRIDGE: '1'
+  };
+  // Its own virtual screen: Xvfb -displayfd picks a free display atomically, so parallel runs never collide.
+  const x = await startXvfb(1440, 900);
+  let r;
+  try {
+    r = await sh('sh', [script], { env: { ...env, DISPLAY: x.display }, cwd: home, ms: (seconds + 60) * 1000 });
+  } finally {
+    killGroup(x.proc);
+  }
+  const alive = /PERCH_ALIVE/.test(r.out);
+  const exit = (r.out.match(/PERCH_EXIT (\d+)/) || [])[1];
+  let log = '';
+  try { log = fs.readFileSync(path.join(home, 'app.log'), 'utf8').slice(0, 400000); } catch (e) { /* no log */ }
+  let windows = [];
+  try {
+    windows = [...fs.readFileSync(path.join(home, 'windows.txt'), 'utf8').matchAll(/0x[0-9a-f]+ "([^"]+)": \("([^"]*)" "([^"]*)"\)\s+(\d+)x(\d+)/g)]
+      .filter(w => Number(w[4]) >= 300 && Number(w[5]) >= 200)
+      .map(w => ({ title: clip(w[1], 80), size: `${w[4]}x${w[5]}` }));
+  } catch (e) { /* no windows file */ }
+  windows = windows.filter((w, i, a) => a.findIndex(x => x.title === w.title) === i).slice(0, 4);
+  const errors = [...new Set(log.split('\n').map(l => l.trim())
+    .filter(l => /\b(error|fatal|uncaught|exception|crash|cannot|failed)\b/i.test(l) && !APP_NOISE.test(l))
+    .map(l => clip(l.replace(/^\[[^\]]*\]\s*/, ''), 200)))].slice(0, 5);
+  const shot1 = path.join(outDir, 'desktop-1.png');
+  const shot2 = path.join(outDir, 'desktop-2.png');
+  // Nothing changed between the two captures: keep only the later one.
+  if (fs.existsSync(shot1) && fs.existsSync(shot2) && fs.readFileSync(shot1).equals(fs.readFileSync(shot2))) fs.rmSync(shot1);
+  const shots = ['desktop-1.png', 'desktop-2.png'].filter(f => fs.existsSync(path.join(outDir, f)));
+  const spread = shots.includes('desktop-2.png') ? await imageSpread(path.join(outDir, 'desktop-2.png')) : null;
+  const runtime = readRuntimeLog(path.join(home, '.config', 'Perch AI Desktop', 'desktop-runtime.log'));
+  fs.rmSync(home, { recursive: true, force: true });
+  return {
+    ok: true,
+    version: b.version,
+    size: b.size,
+    seconds,
+    alive,
+    exit: exit != null ? Number(exit) : null,
+    windows,
+    blank: spread != null && spread < 0.01,
+    errors,
+    runtime,
+    shots,
+    video: fs.existsSync(path.join(outDir, 'desktop-launch.mp4')) && fs.statSync(path.join(outDir, 'desktop-launch.mp4')).size > 1000 ? 'desktop-launch.mp4' : null,
+    timedOut: r.killed
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Website (headless Chromium over the DevTools protocol)
+// -----------------------------------------------------------------------------
+
+function cdpConnect(url) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url);
+    let seq = 0;
+    const pending = new Map();
+    const listeners = [];
+    ws.onopen = () => resolve({
+      send: (method, params = {}) => new Promise((res, rej) => {
+        const id = ++seq;
+        pending.set(id, { res, rej });
+        ws.send(JSON.stringify({ id, method, params }));
+      }),
+      on: (fn) => listeners.push(fn),
+      close: () => { try { ws.close(); } catch (e) { /* closed */ } }
+    });
+    ws.onerror = () => reject(new Error('DevTools connection failed'));
+    ws.onmessage = (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.id && pending.has(msg.id)) {
+        const p = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) p.rej(new Error(msg.error.message)); else p.res(msg.result);
+      } else if (msg.method) {
+        for (const fn of listeners) fn(msg);
+      }
+    };
+  });
+}
+
+const VIEWPORTS = {
+  desktop: { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false },
+  mobile: { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }
+};
+
+/** Turn CDP screencast frames (JPEG + timestamp) into an MP4, each frame held until the next one. */
+async function framesToMp4(frames, file) {
+  if (frames.length < 2) return false;
+  const dir = fs.mkdtempSync(path.join('/tmp', 'cast-'));
+  try {
+    const list = [];
+    frames.forEach((f, i) => {
+      const name = `f${String(i).padStart(4, '0')}.jpg`;
+      fs.writeFileSync(path.join(dir, name), Buffer.from(f.data, 'base64'));
+      const next = frames[i + 1] ? frames[i + 1].t : f.t + 1.5;
+      list.push(`file '${name}'`, `duration ${Math.max(0.04, Math.min(10, next - f.t)).toFixed(3)}`);
+    });
+    list.push(`file 'f${String(frames.length - 1).padStart(4, '0')}.jpg'`);
+    fs.writeFileSync(path.join(dir, 'list.txt'), list.join('\n'));
+    const r = await sh('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'list.txt', '-vf', 'fps=10,scale=trunc(iw/2)*2:trunc(ih/2)*2', ...MP4_OUT, file], { cwd: dir, ms: 120000 });
+    return r.code === 0 && fs.existsSync(file);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function webPage(cdp, url, viewport, file, { record = false } = {}) {
+  const cast = [];
+  const errors = [];
+  const failed = [];
+  let doc = null;
+  let loaded = false;
+  const types = new Set(['Document', 'XHR', 'Fetch', 'Script', 'Stylesheet']);
+  const reqs = new Map();
+  cdp.on((m) => {
+    const p = m.params || {};
+    if (m.method === 'Runtime.exceptionThrown') errors.push(clip(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text, 200));
+    else if (m.method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'assert')) errors.push(clip((p.args || []).map(a => a.value ?? a.description ?? '').join(' '), 200));
+    else if (m.method === 'Network.requestWillBeSent') reqs.set(p.requestId, { url: p.request?.url, type: p.type });
+    else if (m.method === 'Network.responseReceived') {
+      if (p.type === 'Document' && !doc) doc = { status: p.response.status, url: p.response.url };
+      if (p.response.status >= 400 && types.has(p.type)) failed.push(`${p.response.status} ${clip(p.response.url, 120)}`);
+    } else if (m.method === 'Network.loadingFailed' && !p.canceled) {
+      const r = reqs.get(p.requestId);
+      if (!r || types.has(r.type)) failed.push(`${p.errorText} ${clip(r?.url || '', 120)}`);
+    } else if (m.method === 'Page.loadEventFired') loaded = true;
+    else if (m.method === 'Page.screencastFrame') {
+      if (cast.length < 600) cast.push({ data: p.data, t: p.metadata?.timestamp || Date.now() / 1000 });
+      cdp.send('Page.screencastFrameAck', { sessionId: p.sessionId }).catch(() => {});
+    }
+  });
+  const vp = VIEWPORTS[viewport] || VIEWPORTS.desktop;
+  await cdp.send('Emulation.setDeviceMetricsOverride', vp);
+  if (vp.mobile) await cdp.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  if (record) await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 70, maxWidth: vp.width, maxHeight: vp.height }).catch(() => {});
+  const t0 = Date.now();
+  const nav = await cdp.send('Page.navigate', { url });
+  if (nav.errorText) return { url, error: nav.errorText, ms: Date.now() - t0 };
+  for (let i = 0; i < 300 && !loaded; i++) await sleep(100);
+  const loadMs = Date.now() - t0;
+  await sleep(4000); // single-page apps keep rendering after load
+  const info = await cdp.send('Runtime.evaluate', {
+    expression: 'JSON.stringify({ title: document.title, url: location.href, text: (document.body && document.body.innerText || "").replace(/\\s+/g, " ").slice(0, 300) })',
+    returnByValue: true
+  }).catch(() => null);
+  let page = {};
+  try { page = JSON.parse(info?.result?.value || '{}'); } catch (e) { /* page gone */ }
+  const shot = await cdp.send('Page.captureScreenshot', { format: 'png' }).catch(() => null);
+  if (shot?.data) fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
+  let video = null;
+  if (record) {
+    await cdp.send('Page.stopScreencast').catch(() => {});
+    const mp4 = file.replace(/\.png$/, '.mp4');
+    if (await framesToMp4(cast, mp4)) video = path.basename(mp4);
+  }
+  return {
+    url,
+    finalUrl: page.url || doc?.url || url,
+    status: doc?.status || 0,
+    loaded,
+    loadMs,
+    title: clip(page.title, 100),
+    text: clip(page.text, 200),
+    errors: [...new Set(errors.filter(Boolean))].slice(0, 6),
+    failed: [...new Set(failed)].slice(0, 6),
+    shot: shot?.data ? path.basename(file) : null,
+    video
+  };
+}
+
+async function webJob(job, outDir) {
+  const urls = (job.urls || []).filter((u) => {
+    try { const p = new URL(u); return p.protocol === 'https:' && WEB_HOST.test(p.hostname); } catch (e) { return false; }
+  }).slice(0, 3);
+  if (!urls.length) urls.push('https://chat.perchai.app/');
+  const viewport = job.viewport === 'mobile' ? 'mobile' : 'desktop';
+  const prof = fs.mkdtempSync(path.join('/tmp', 'chrome-'));
+  const chrome = spawn('chromium', [
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run',
+    '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars', '--mute-audio',
+    '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--window-size=1280,800', 'about:blank'
+  ], { env: { PATH: SYS_PATH, HOME: prof }, detached: true, stdio: 'ignore' });
+  const pages = [];
+  let version = '';
+  try {
+    let port = '';
+    for (let i = 0; i < 100 && !port; i++) {
+      await sleep(150);
+      try { port = fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim(); } catch (e) { /* not yet */ }
+    }
+    if (!port) throw new Error('Chromium did not start');
+    version = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).Browser || '';
+    for (const [i, url] of urls.entries()) {
+      const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
+      const cdp = await cdpConnect(target.webSocketDebuggerUrl);
+      try {
+        for (const d of ['Page', 'Runtime', 'Network', 'Log']) await cdp.send(`${d}.enable`);
+        pages.push(await webPage(cdp, url, viewport, path.join(outDir, `web-${i + 1}.png`), { record: Boolean(job.record) && i === 0 }));
+      } catch (e) {
+        pages.push({ url, error: clip(e.message, 160) });
+      } finally {
+        cdp.close();
+      }
+    }
+  } finally {
+    try { process.kill(-chrome.pid, 'SIGKILL'); } catch (e) { /* gone */ }
+    await sleep(300);
+    fs.rmSync(prof, { recursive: true, force: true });
+  }
+  return { ok: true, browser: version, viewport, pages };
+}
+
+// -----------------------------------------------------------------------------
+// Job loop
+// -----------------------------------------------------------------------------
+
+// -----------------------------------------------------------------------------
+// App session: Perch Terminal (or Perch AI Web) driven step by step through the DevTools protocol.
+// The bot's AI decides each action; this side only executes it and reports the screen as text
+// (title, url, visible text, numbered interactive elements) plus a screenshot. No AI keys here.
+// The bot writes <id>.cmd-<n>.json, this answers <id>.obs-<n>.json and <id>/app-<n>.png.
+// -----------------------------------------------------------------------------
+
+// Pages an automated test never goes to (money, account deletion, signing out).
+const APP_BLOCKED = /billing|checkout|payment|stripe|paypal|alipay|subscribe|upgrade|pricing|\bpass=|delete.?account|logout|sign.?out/i;
+
+// Runs in the page: numbers what can be clicked or typed into, and reads what's on screen.
+const SNAPSHOT_JS = `(() => {
+  const vis = (el) => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 2 && r.height > 2 && st.visibility !== 'hidden' && st.display !== 'none' && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
+  const sel = 'button, a[href], input:not([type=hidden]), textarea, select, [role=button], [role=link], [role=menuitem], [role=option], [role=tab], [role=checkbox], [role=switch], [role=combobox], [role=textbox], [contenteditable=true], [contenteditable=""]';
+  const els = [...document.querySelectorAll(sel)].filter(vis).slice(0, 80);
+  window.__perchEls = els;
+  const clean = (t, n) => String(t || '').replace(/\\s+/g, ' ').trim().slice(0, n);
+  // Text fields: their name and, separately, what is written in them (innerText never shows that).
+  const isField = (el) => el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || /^(textbox|combobox)$/.test(el.getAttribute('role') || '');
+  const label = (el) => clean(isField(el) ? (el.getAttribute('aria-label') || el.placeholder || el.getAttribute('data-placeholder') || el.title || el.name) : (el.getAttribute('aria-label') || el.innerText || el.value || el.title || el.getAttribute('alt') || el.name), 70);
+  const value = (el) => (el.tagName === 'SELECT' ? (el.selectedOptions[0] || {}).text : el.isContentEditable ? el.innerText : el.value);
+  const elements = els.map((el, i) => {
+    const role = el.getAttribute('role') || (el.isContentEditable ? 'textbox' : el.tagName.toLowerCase()) + (el.type && el.tagName !== 'BUTTON' ? ':' + el.type : '');
+    const state = [el.disabled || el.getAttribute('aria-disabled') === 'true' ? 'disabled' : '', el.checked || el.getAttribute('aria-checked') === 'true' ? 'checked' : '', el.getAttribute('aria-expanded') === 'true' ? 'expanded' : '', el.getAttribute('aria-selected') === 'true' ? 'selected' : '', document.activeElement === el ? 'focused' : ''].filter(Boolean).join(',');
+    const v = isField(el) && el.type !== 'password' ? clean(value(el), 160) : '';
+    return (i + 1) + '. ' + role + ': ' + (label(el) || '(no label)') + (state ? ' [' + state + ']' : '') + (isField(el) ? (v ? ' = "' + v + '"' : ' = (empty)') : '');
+  });
+  const overlay = [...document.querySelectorAll('[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [aria-modal=true]')].filter(vis).map(e => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | ').slice(0, 800);
+  return JSON.stringify({ title: document.title, url: location.href, overlay, text: (document.body ? document.body.innerText : '').replace(/[ \\t]+/g, ' ').replace(/\\n{2,}/g, '\\n').trim().slice(0, 3000), elements });
+})()`;
+
+const KEYS = { Enter: 13, Escape: 27, Tab: 9, Backspace: 8, Delete: 46, Space: 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, PageUp: 33, PageDown: 34, Home: 36, End: 35 };
+
+async function pressKey(cdp, combo) {
+  const parts = String(combo).split('+').map(x => x.trim()).filter(Boolean);
+  const name = parts.pop();
+  const mods = { Alt: 1, Control: 2, Ctrl: 2, Meta: 4, Cmd: 4, Shift: 8 };
+  const modifiers = parts.reduce((m, p) => m | (mods[p] || 0), 0);
+  const single = name.length === 1;
+  const vk = KEYS[name] || (single ? name.toUpperCase().charCodeAt(0) : 0);
+  if (!vk) throw new Error(`unknown key ${name}`);
+  const key = name === 'Space' ? ' ' : name;
+  const code = single ? (/[a-z]/i.test(name) ? `Key${name.toUpperCase()}` : `Digit${name}`) : name;
+  const text = single && !modifiers ? name : name === 'Enter' ? '\r' : name === 'Space' ? ' ' : undefined;
+  await cdp.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, modifiers, ...(text ? { text } : {}) });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, modifiers });
+}
+
+async function clickAt(cdp, x, y) {
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+    await cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  }
+}
+
+/** Center of element n from the last snapshot (scrolled into view), or null. */
+async function elementCenter(cdp, n) {
+  const r = await cdp.send('Runtime.evaluate', { returnByValue: true, expression: `(() => { const el = (window.__perchEls || [])[${Number(n) - 1}]; if (!el) return null; el.scrollIntoView({ block: 'center', inline: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()` });
+  return r?.result?.value || null;
+}
+
+async function appJob(job, outDir) {
+  const id = job.id;
+  const target = job.target === 'web' ? 'web' : 'desktop';
+  const home = freshHome('app');
+  const port = 9300 + Math.floor(Math.random() * 500);
+  let x = null, app = null, rec = null, cdp = null;
+  const errors = [], failed = [];
+  try {
+    if (target === 'desktop') {
+      const b = await desktopBuild();
+      if (b.error) return { ok: false, error: b.error };
+      x = await startXvfb(1440, 900);
+      app = spawn(b.exe, ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', `--remote-debugging-port=${port}`], {
+        env: { PATH: SYS_PATH, HOME: home, DISPLAY: x.display, LANG: 'en_US.UTF-8', XDG_CONFIG_HOME: path.join(home, '.config'), XDG_CACHE_HOME: path.join(home, '.cache'), NO_AT_BRIDGE: '1' },
+        cwd: home, detached: true, stdio: 'ignore'
+      });
+      if (job.record) rec = startRecording(x.display, 1440, 900, path.join(outDir, 'app-session.mp4'), { maxSeconds: 900, fps: 6 });
+    } else {
+      app = spawn('chromium', ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--hide-scrollbars',
+        `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(home, 'chrome')}`, '--window-size=1280,800', 'about:blank'], { env: { PATH: SYS_PATH, HOME: home }, detached: true, stdio: 'ignore' });
+    }
+    // Wait for the app's page to show up on the DevTools port.
+    let page = null;
+    for (let i = 0; i < 60 && !page; i++) {
+      await sleep(500);
+      try {
+        const list = await (await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(2000) })).json();
+        page = list.find(t => t.type === 'page' && (target === 'web' || /^https?:/.test(t.url))) || null;
+      } catch (e) { /* not up yet */ }
+    }
+    if (!page) return { ok: false, error: `${target === 'web' ? 'Chromium' : 'Perch Terminal'} did not open a page for DevTools` };
+    cdp = await cdpConnect(page.webSocketDebuggerUrl);
+    for (const d of ['Page', 'Runtime', 'Network', 'Log']) await cdp.send(`${d}.enable`);
+    cdp.on((m) => {
+      const p = m.params || {};
+      if (m.method === 'Runtime.exceptionThrown') errors.push(clip(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text, 200));
+      else if (m.method === 'Runtime.consoleAPICalled' && p.type === 'error') errors.push(clip((p.args || []).map(a => a.value ?? a.description ?? '').join(' '), 200));
+      else if (m.method === 'Network.responseReceived' && p.response?.status >= 400 && /XHR|Fetch|Document/.test(p.type)) failed.push(`${p.response.status} ${clip(p.response.url, 120)}`);
+    });
+    // A signed-in test session (cookies for the Perch domains), when the bot has one.
+    if (Array.isArray(job.session?.cookies) && job.session.cookies.length) {
+      await cdp.send('Network.setCookies', { cookies: job.session.cookies.slice(0, 50) });
+    }
+    if (target === 'web') await cdp.send('Page.navigate', { url: /^https:\/\/([a-z0-9-]+\.)?perchai\.app\//i.test(job.url || '') ? job.url : 'https://chat.perchai.app/' });
+    else if (job.session?.cookies?.length) await cdp.send('Page.reload', {});
+    if (target === 'web') await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await sleep(target === 'web' ? 4000 : 3000);
+
+    const observe = async (n, note = '') => {
+      const v = await cdp.send('Runtime.evaluate', { expression: SNAPSHOT_JS, returnByValue: true }).catch(() => null);
+      let snap = {};
+      try { snap = JSON.parse(v?.result?.value || '{}'); } catch (e) { /* page gone */ }
+      if (snap.url && APP_BLOCKED.test(snap.url)) {
+        await cdp.send('Page.navigate', { url: target === 'web' ? 'https://chat.perchai.app/' : 'https://app.perchai.app/' }).catch(() => {});
+        note = `blocked: tests never open ${clip(snap.url, 80)}; went back`;
+      }
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'png' }).catch(() => null);
+      let shotName = null;
+      if (shot?.data && n <= 40) { shotName = `app-${n}.png`; fs.writeFileSync(path.join(outDir, shotName), Buffer.from(shot.data, 'base64')); }
+      const obs = { n, title: clip(snap.title, 100), url: clip(snap.url, 200), overlay: snap.overlay || '', text: snap.text || '', elements: (snap.elements || []).slice(0, 80), errors: errors.splice(0).slice(0, 5), failed: failed.splice(0).slice(0, 5), note, shot: shotName };
+      writeAtomic(path.join(JOBS, `${id}.obs-${n}.json`), JSON.stringify(obs));
+    };
+    await observe(0);
+    let steps = 0;
+    for (let n = 1; n <= 60; n++) {
+      const cmdFile = path.join(JOBS, `${id}.cmd-${n}.json`);
+      let cmd = null;
+      for (let w = 0; w < 600 && !cmd; w++) { // up to 3 minutes for the bot's next move
+        try { const st = fs.lstatSync(cmdFile); if (st.isFile() && st.size < 8192) cmd = JSON.parse(fs.readFileSync(cmdFile, 'utf8')); } catch (e) { /* not yet */ }
+        if (!cmd) await sleep(300);
+      }
+      fs.rmSync(cmdFile, { force: true });
+      if (!cmd || cmd.action === 'end') break;
+      steps += 1;
+      let note = '';
+      try {
+        if (cmd.action === 'click') {
+          const c = await elementCenter(cdp, cmd.target);
+          if (!c) note = `no element ${cmd.target}`; else await clickAt(cdp, c.x, c.y);
+        } else if (cmd.action === 'type') {
+          if (cmd.target) { const c = await elementCenter(cdp, cmd.target); if (c) await clickAt(cdp, c.x, c.y); else note = `no element ${cmd.target}`; }
+          if (!note) await cdp.send('Input.insertText', { text: String(cmd.text || '').slice(0, 500) });
+        } else if (cmd.action === 'key') await pressKey(cdp, cmd.key || 'Enter');
+        else if (cmd.action === 'scroll') await cdp.send('Runtime.evaluate', { expression: `window.scrollBy(0, ${/up/i.test(cmd.text || '') ? -600 : 600})` });
+        else if (cmd.action === 'wait') await sleep(clamp(cmd.ms || 2000, 300, 15000));
+      } catch (e) { note = clip(e.message, 120); }
+      await sleep(1200);
+      await observe(n, note);
+    }
+    if (rec) { await sleep(800); await rec.stop(); rec = null; }
+    const video = fs.existsSync(path.join(outDir, 'app-session.mp4')) && fs.statSync(path.join(outDir, 'app-session.mp4')).size > 1000;
+    return { ok: true, target, steps, video: video ? 'app-session.mp4' : null };
+  } finally {
+    if (rec) await rec.stop();
+    if (cdp) cdp.close();
+    if (app) killGroup(app);
+    if (x) killGroup(x.proc);
+    await sleep(300);
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+}
+
+// Only one run at a time uses the saved sign-in, so two can't refresh its token against each other.
+const HANDLERS = { cli: cliJob, tui: (job, out) => (job.signedIn ? withLock('perch-auth', () => tuiJob(job, out)) : tuiJob(job, out)), ask: (job) => withLock('perch-auth', () => askJob(job)), desktop: desktopJob, web: webJob, app: appJob };
+const LIMITS = { cli: 15 * 60000, ask: 15 * 60000, tui: 15 * 60000, desktop: 20 * 60000, web: 5 * 60000, app: 20 * 60000 };
+const PARALLEL = clamp(process.env.REPRO_PARALLEL || 3, 1, 6);
+let info = {};
+
+function writeAtomic(file, data) {
+  const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`);
+  fs.writeFileSync(tmp, data);
+  fs.renameSync(tmp, file);
+}
+
+function heartbeat() {
+  let desktop = null;
+  try {
+    const dirs = fs.readdirSync(path.join(CACHE, 'desktop')).filter(d => fs.existsSync(path.join(CACHE, 'desktop', d, '.ok')));
+    if (dirs.length) desktop = JSON.parse(fs.readFileSync(path.join(CACHE, 'desktop', dirs[0], '.ok'), 'utf8')).version;
+  } catch (e) { /* none cached */ }
+  try { writeAtomic(path.join(JOBS, 'runner.json'), JSON.stringify({ v: RUNNER_VERSION, ts: Date.now(), busy: [...active.values()], parallel: PARALLEL, jobs: Object.keys(HANDLERS), ...info, desktop })); } catch (e) { console.warn('[repro] heartbeat failed:', e.message); }
+}
+
+/** Old leftovers (the bot gave up waiting, or a restart mid-job). */
+function sweep(maxAgeMs) {
+  const now = Date.now();
+  for (const n of fs.readdirSync(JOBS)) {
+    if (n === 'runner.json') continue;
+    const p = path.join(JOBS, n);
+    try {
+      const st = fs.lstatSync(p);
+      const id = n.replace(/\.(running|result\.json|job\.json)$/, '');
+      if (active.has(id)) continue;
+      if (n.endsWith('.running') || now - st.mtimeMs > maxAgeMs) fs.rmSync(p, { recursive: true, force: true });
+    } catch (e) { /* gone */ }
+  }
+}
+
+async function runJob(name) {
+  const id = name.slice(0, -'.job.json'.length);
+  const running = path.join(JOBS, `${id}.running`);
+  try { fs.renameSync(path.join(JOBS, name), running); } catch (e) { return; } // the bot cancelled it
+  const t0 = Date.now();
+  let job;
+  let out;
+  try {
+    const st = fs.lstatSync(running);
+    if (!st.isFile() || st.size > 64 * 1024) throw new Error('bad job file');
+    job = JSON.parse(fs.readFileSync(running, 'utf8'));
+    const handler = HANDLERS[job.type];
+    if (!handler) throw new Error(`unknown job type ${job.type}`);
+    active.set(id, job.type);
+    heartbeat();
+    const outDir = path.join(JOBS, id);
+    fs.mkdirSync(outDir, { recursive: true });
+    job.id = id;
+    const result = await Promise.race([
+      handler(job, outDir),
+      sleep(LIMITS[job.type]).then(() => { throw new Error('the job took too long'); })
+    ]);
+    out = { id, type: job.type, ok: result.ok !== false, ms: Date.now() - t0, result };
+  } catch (e) {
+    out = { id, type: job?.type || '?', ok: false, ms: Date.now() - t0, error: clip(e.message, 300) };
+  }
+  try { writeAtomic(path.join(JOBS, `${id}.result.json`), JSON.stringify(out)); } catch (e) { console.warn('[repro] result write failed:', e.message); }
+  fs.rmSync(running, { force: true });
+  active.delete(id);
+  heartbeat();
+  console.log(`[repro] ${id} ${out.type} ${out.ok ? 'done' : `failed: ${out.error || out.result?.error || ''}`} in ${Math.round(out.ms / 1000)} s`);
+}
+
+async function main() {
+  fs.mkdirSync(path.join(CACHE, 'npm'), { recursive: true });
+  const nodes = {};
+  for (const m of nodeMajors()) nodes[m] = (await sh(`${NODE_DIR}/${m}/bin/node`, ['--version'], { ms: 10000 })).out.trim();
+  const chromium = (await sh('chromium', ['--version'], { ms: 15000 })).out.trim();
+  info = { nodes, chromium: clip(chromium, 60) };
+  sweep(60 * 60000);
+  heartbeat();
+  setInterval(heartbeat, 30000).unref();
+  setInterval(() => sweep(60 * 60000), 10 * 60000).unref();
+  console.log(`[repro] runner v${RUNNER_VERSION} ready · up to ${PARALLEL} jobs at once · Node ${Object.values(nodes).join(', ')} · ${chromium}`);
+  // Up to PARALLEL jobs side by side, oldest first; the rest wait in the folder.
+  for (;;) {
+    let next = [];
+    if (active.size < PARALLEL) {
+      try {
+        next = fs.readdirSync(JOBS).filter(n => n.endsWith('.job.json') && JOB_ID.test(n.slice(0, -'.job.json'.length))).sort();
+      } catch (e) { /* folder missing for a moment */ }
+    }
+    for (const n of next.slice(0, PARALLEL - active.size)) {
+      const id = n.slice(0, -'.job.json'.length);
+      active.set(id, 'starting');
+      runJob(n).catch((e) => console.warn('[repro] job crashed:', e.message)).finally(() => { if (active.get(id) === 'starting') active.delete(id); });
+    }
+    await sleep(next.length ? 300 : 1200);
+  }
+}
+
+if (require.main === module) {
+  main().catch((e) => { console.error('[repro] runner crashed:', e); process.exit(1); });
+}
+
+module.exports = { readRuntimeLog, acpHandshake, sh, clip, firstLine };
