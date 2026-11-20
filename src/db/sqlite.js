@@ -322,6 +322,15 @@ const MIGRATIONS = [
       `);
       database.exec('ANALYZE;');
     }
+  },
+  {
+    version: 7,
+    name: 'member profiles only for members who ask (opt-in)',
+    up(database) {
+      addColumn(database, 'member_profiles', 'opted_in', 'INTEGER DEFAULT 0');
+      // Profiles were learned without asking until now: none is kept, members opt in with "remember me".
+      database.exec('DELETE FROM member_profiles;');
+    }
   }
 ];
 
@@ -626,17 +635,17 @@ function setMemberProfile(userId, fields) {
     getDb();
     const r = getMemberProfile(userId) || {};
     const v = { ...r, ...fields };
-    stmt(`INSERT INTO member_profiles (user_id, guild_id, name, summary, messages_seen, last_message_at, opted_out, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET guild_id = excluded.guild_id, name = excluded.name,
+    stmt(`INSERT INTO member_profiles (user_id, guild_id, name, summary, messages_seen, last_message_at, opted_out, opted_in, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET guild_id = excluded.guild_id, name = excluded.name,
       summary = excluded.summary, messages_seen = excluded.messages_seen, last_message_at = excluded.last_message_at,
-      opted_out = excluded.opted_out, updated_at = excluded.updated_at`)
-      .run(String(userId), v.guild_id || '', v.name || '', v.summary || '', v.messages_seen || 0, v.last_message_at || null, v.opted_out ? 1 : 0, Date.now());
+      opted_out = excluded.opted_out, opted_in = excluded.opted_in, updated_at = excluded.updated_at`)
+      .run(String(userId), v.guild_id || '', v.name || '', v.summary || '', v.messages_seen || 0, v.last_message_at || null, v.opted_out ? 1 : 0, v.opted_in ? 1 : 0, Date.now());
     return getMemberProfile(userId);
   } catch (e) { return null; }
 }
 
 function countMemberProfiles() {
-  try { getDb(); return stmt("SELECT COUNT(*) AS n FROM member_profiles WHERE opted_out = 0 AND summary != ''").get().n; } catch (e) { return 0; }
+  try { getDb(); return stmt("SELECT COUNT(*) AS n FROM member_profiles WHERE opted_in = 1 AND opted_out = 0 AND summary != ''").get().n; } catch (e) { return 0; }
 }
 
 /** Authors with at least `min` archived messages since `since` (most active first). */
@@ -818,7 +827,17 @@ function pruneOldData({ messagesDays, telemetryDays } = {}) {
     getDb();
     const mCut = Date.now() - mDays * 86400000;
     const tCut = Date.now() - tDays * 86400000;
+    const day = 86400000;
+    const aCut = Date.now() - Number(config.retention?.answersDays ?? 90) * day;
+    const rCut = Date.now() - Number(config.retention?.ticketsDays ?? 365) * day;
+    const modCut = Date.now() - Number(config.retention?.moderationDays ?? 365) * day;
     tx(() => {
+      out.answers = stmt('DELETE FROM ai_answers WHERE created_at < ?').run(aCut).changes;
+      stmt('DELETE FROM answer_feedback WHERE created_at < ?').run(aCut);
+      out.tickets = stmt('DELETE FROM forum_reports WHERE updated_at < ?').run(rCut).changes;
+      out.moderation = stmt('DELETE FROM mod_actions WHERE created_at < ?').run(modCut).changes
+        + stmt('DELETE FROM automod_logs WHERE created_at < ?').run(modCut).changes
+        + stmt('DELETE FROM user_warnings WHERE created_at < ?').run(modCut).changes;
       stmt('DELETE FROM attachments WHERE message_id IN (SELECT id FROM messages WHERE created_at < ?)').run(mCut);
       out.messages = stmt('DELETE FROM messages WHERE created_at < ?').run(mCut).changes;
       out.toolExecutions = stmt('DELETE FROM tool_executions WHERE created_at < ?').run(tCut).changes;

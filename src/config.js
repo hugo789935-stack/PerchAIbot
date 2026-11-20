@@ -253,6 +253,10 @@ const DEFAULT_CONFIG = {
   },
   retention: {
     messagesDays: parseInt(process.env.MESSAGE_RETENTION_DAYS || '90', 10),
+    // The AI's questions and answers (and their 👍/👎), tickets, and moderation records.
+    answersDays: 90,
+    ticketsDays: 365,
+    moderationDays: 365,
     telemetryDays: 30,
     generatedImagesHours: 48
   },

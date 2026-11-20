@@ -41,7 +41,7 @@ function isPublicChannel(channelId) {
 }
 
 const FORGET_ME = /\b(forget (about )?me|delete (my|what you know about me|everything about me)|erase (me|my)|stop (remembering|learning about) me|don'?t remember me)\b|olv[ií]da(me|te de m[ií])|borra (lo que sabes de m[ií]|mi perfil|mis datos)|no me recuerdes/i;
-const REMEMBER_ME = /\b(remember me again|you can remember me|start remembering me|learn about me again)\b|recu[eé]rdame|vuelve a recordarme|puedes recordarme/i;
+const REMEMBER_ME = /\b(remember me( again)?|you can remember me|start remembering me|learn about me( again)?|keep a profile of me)\b|recu[eé]rdame|vuelve a recordarme|puedes recordarme/i;
 
 const asInt = (v, d, min, max) => {
   const n = parseInt(v, 10);
@@ -725,7 +725,7 @@ const declarations = [
   },
   {
     name: 'forget_me',
-    description: 'Delete what the bot learned about the member who is asking and stop learning ("forget me", "delete my profile", "olvídame"), or start remembering again with remember_again=true. Only ever for the person asking, and only when they ask for it themselves.',
+    description: 'Delete what the bot learned about the member who is asking and stop learning ("forget me", "delete my profile", "olvídame"), or start keeping a profile with remember_again=true ("remember me", "recuérdame": profiles are opt-in). Only ever for the person asking, and only when they ask for it themselves.',
     parameters: { type: 'OBJECT', properties: { remember_again: { type: 'BOOLEAN', description: 'true only when they ask the bot to remember them again' } } }
   }
 ];

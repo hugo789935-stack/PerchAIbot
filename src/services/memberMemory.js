@@ -33,22 +33,23 @@ const enabled = () => cfg().enabled !== false;
 function profileFor(userId) {
   if (!enabled() || !userId) return '';
   const p = db.getMemberProfile(userId);
-  return p && !p.opted_out ? String(p.summary || '') : '';
+  return p && p.opted_in && !p.opted_out ? String(p.summary || '') : '';
 }
 
 /** What the bot knows about the member who asks (the about_me tool). */
 function aboutMe(userId) {
   const p = db.getMemberProfile(userId);
   if (p?.opted_out) return { ok: true, opted_out: true, summary: '', note: 'They asked the bot to forget them, so it keeps nothing. They can say "you can remember me again" to turn it back on.' };
-  if (!p?.summary) return { ok: true, summary: '', note: 'Nothing yet. The bot learns a short summary from what members write in public channels (products, OS, what they build, past problems), never private details. They can say "forget me" any time.' };
+  if (!p?.opted_in) return { ok: true, summary: '', note: 'Nothing: the bot only keeps a profile for members who ask it to. If they say "remember me", it learns a short summary from their public messages (products, OS, what they build, past problems), never private details, and "forget me" deletes it.' };
+  if (!p?.summary) return { ok: true, summary: '', note: 'They asked to be remembered; nothing learned yet (it needs a few of their public messages). "forget me" turns it off.' };
   return { ok: true, summary: p.summary, updated: new Date(p.updated_at).toISOString().slice(0, 10), note: 'Learned only from their public messages. They can say "forget me" to delete it.' };
 }
 
 /** Delete the member's summary and stop learning (or, with again=true, start again). */
 function forgetMe(userId, { again = false } = {}) {
   if (!userId) return { ok: false, error: 'No member' };
-  db.setMemberProfile(userId, { summary: '', messages_seen: 0, opted_out: again ? 0 : 1 });
-  return { ok: true, forgotten: !again, remembering: again, note: again ? 'The bot will learn from their public messages again.' : 'Deleted. The bot will not learn anything about them again unless they ask.' };
+  db.setMemberProfile(userId, { summary: '', messages_seen: 0, opted_out: again ? 0 : 1, opted_in: again ? 1 : 0 });
+  return { ok: true, forgotten: !again, remembering: again, note: again ? 'From now on the bot learns a short profile from their public messages. "forget me" deletes it.' : 'Deleted. The bot will not learn anything about them unless they ask it to remember them.' };
 }
 
 const SYSTEM = `You keep a short profile of a member of the Perch AI Discord, so the support bot can help them better. Perch AI makes an agentic coding tool (CLI, Perch Terminal desktop app, web, cloud agents).
@@ -104,8 +105,8 @@ async function learnRound(deps = {}) {
   const active = db.activeAuthors(Date.now() - 30 * 86400e3, minNew, 300).filter(a => a.author_id !== botId && a.author_id !== 'unknown');
   const todo = active.filter(a => {
     const p = db.getMemberProfile(a.author_id);
-    if (p?.opted_out) return false;
-    if (!p) return true;
+    // Opt-in: only members who said "remember me".
+    if (!p?.opted_in || p.opted_out) return false;
     return db.getUserMessages(a.author_id, minNew, (p.last_message_at || 0) + 1).length >= minNew;
   }).slice(0, Math.min(Number(cfg().perHour ?? 6) * 3, (cap - used) * 3));
   const done = [];

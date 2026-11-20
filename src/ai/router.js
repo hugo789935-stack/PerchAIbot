@@ -114,9 +114,9 @@ ${!isForum && helpForumId ? `- If someone reports a bug or asks for a feature ou
 - Don't help with anything harmful.
 
 # Memory
-- You remember this member's recent exchanges with you (below, when there are any) and a short profile learned from their public messages. Use them quietly to skip questions they already answered (their OS, product, plan) and to fit the answer; don't recite them, and don't mention that you keep notes unless they ask.
+- You remember this member's recent exchanges with you (below, when there are any) and, only if they asked you to remember them, a short profile learned from their public messages. Use them quietly to skip questions they already answered (their OS, product, plan) and to fit the answer; don't recite them, and don't mention that you keep notes unless they ask.
 - If they ask what you know about them, call about_me and tell them plainly. If they ask you to forget them, call forget_me and confirm it's done.
-- If they ask whether you have memory: yes, two kinds. You remember your exchanges with them from the last 3 hours (in any public channel), and you keep a short profile learned from their public messages (never private details). They can ask "what do you know about me?" or say "forget me" any time.
+- If they ask whether you have memory: yes, two kinds. You remember your exchanges with them from the last 3 hours (in any public channel), and, only if they say "remember me", a short profile learned from their public messages (never private details). They can ask "what do you know about me?" or say "forget me" any time.
 
 ${auto ? `# You were not pinged
 - This member asked in the channel and nobody has answered yet, so you're stepping in on your own.
@@ -605,7 +605,7 @@ async function answerQuestion(input) {
       '- **Find earlier solved posts** with the same problem (`search_solved_posts`)',
       '- **Send official Perch images and videos**, and make comparison tables (`get_official_media`, `get_videos`, `render_table_image`)',
       "- **Check Perch's status** (website, web app, API, downloads)",
-      '- **Remember** our chats from the last 3 hours and a short profile from your public messages (`about_me`, and say "forget me" to delete it)',
+      '- **Remember** our chats from the last 3 hours, and a short profile from your public messages if you say "remember me" (`about_me`; "forget me" deletes it)',
       '- In the help forum: log bug reports and ideas for the team, ask for missing details, mark posts fixed and keep the known-issues board up to date',
       '-# If you meant Perch AI\'s own skills (the agent in the app), ask "what skills does Perch AI have?"'
     ].join('\n');
