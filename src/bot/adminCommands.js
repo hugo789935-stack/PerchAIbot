@@ -21,6 +21,8 @@ const VERBS = {
   pardon: /^(pardon|forgive|perdona|clear warnings)\b/i,
   // "fixed #17", "seen #20", "need info #21", "not planned #9", "reopen #17", "solved #3"
   ticket: /^(fixed|arreglado|solved|resuelto|shipped|seen|visto|acknowledged|need info|needs info|planned|not planned|not a bug|reopen|reabre|open)\s+(ticket\s+)?#?\d+\b/i,
+  // "private #12" / "privado #12": the help post moves to a private thread with its author.
+  private: /^(private|privado|privada|make private|move to private|pasa a privado|pasar a privado)\s+(ticket\s+)?#?\d+\b/i,
   giverole: /^(give|add role|dale|da el rol|añade el rol|anade el rol)\b/i,
   takerole: /^(take|remove role|quita el rol|quitale)\b/i,
   ban: /^(ban|banea|banear)\b/i,
@@ -47,6 +49,7 @@ const HELP = [
   '- `purge 20` · `purge 10 @name` (recent messages in this channel)',
   '- `slowmode 10s` · `slowmode off` · `lock` · `unlock` (this channel or thread)',
   '- `fixed #17` · `seen #20` · `need info #21` · `not planned #9` · `reopen #17` (like the card buttons, from anywhere)',
+  '- `private #17` (the help post moves to a private thread with its author; account & billing posts about money move on their own)',
   '- `say <#channel> text` (I post it, no pings) · `status` (my health and AI providers)',
   '- `remember: <fact or rule>` (I always follow it, over the docs) · `notes` · `forget note 3`',
   '- `reddit` (status) · `reddit send 3` · `reddit edit 3 <text>` · `reddit drop 3` · `reddit live` / `reddit draft` / `reddit off`',
@@ -141,6 +144,7 @@ function parse(text, { botId = '' } = {}) {
         : /^planned/.test(word) ? 'planned' : 'open';
     return { action, status, id: Number((t.match(/#?(\d+)/) || [])[1]) };
   }
+  if (action === 'private') return { action, id: Number((t.match(/#?(\d+)\s*$/) || t.match(/#?(\d+)/) || [])[1]) };
   if (action === 'say') {
     const channelId = (t.match(/<#(\d{15,22})>/) || [])[1] || '';
     const body = t.replace(VERBS.say, '').replace(/^\s*(in|en)\s+/i, '').replace(/<#\d{15,22}>\s*[:,-]?/, '').replace(/^\s*[:,-]\s*/, '').trim().slice(0, 1900);
@@ -182,6 +186,17 @@ async function handle(message, text) {
     if (!report) { await say(`There's no ticket #${cmd.id}.`); return true; }
     await triage.applyStatus(message.client, report, cmd.status, { who: message.member?.displayName || message.author.username, moderatorId: message.author.id });
     await say(`✅ Ticket #${report.id} (${String(report.title).slice(0, 60)}) → **${String(triage.STATUS_META[cmd.status] || cmd.status).replace(/^\W+\s*/, '')}**. The member was told in their thread.`);
+    return true;
+  }
+  if (cmd.action === 'private') {
+    const report = db.getForumReport(cmd.id);
+    if (!report) { await say(`There's no ticket #${cmd.id}.`); return true; }
+    if (report.status === 'moved' && report.analysis?.private_thread_id) { await say(`Ticket #${report.id} is already in <#${report.analysis.private_thread_id}>.`); return true; }
+    const thread = await message.client.channels.fetch(report.thread_id).catch(() => null);
+    if (!thread?.isThread?.()) { await say(`I can't find the post of ticket #${report.id}.`); return true; }
+    const starter = await thread.fetchStarterMessage().catch(() => null);
+    const pt = await require('../services/privateHelp').moveToPrivate(message.client, thread, report, { starter, who: message.member?.displayName || message.author.username }).catch(err => { console.warn('[PRIVATE] move failed:', err.message); return null; });
+    await say(pt ? `🔒 Ticket #${report.id} is now private: <#${pt.id}> (only the author and staff). The public post is locked.` : `⚠️ I couldn't move ticket #${report.id} to a private thread.`);
     return true;
   }
   if (cmd.action === 'say') {

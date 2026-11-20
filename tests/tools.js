@@ -4451,6 +4451,49 @@ rl.on('line', (l) => {
     }
   });
 
+  await test('private help: a billing post moves to a private thread with its author, the public copy goes, nothing is archived', async () => {
+    const ph = require('../src/services/privateHelp');
+    const prevPriv = config.helpForum?.privacy;
+    assert.ok(ph.shouldGoPrivate({ title: 'Charged twice', content: 'I was charged $10 twice on Nov 3, can I get a refund?' }, { category: 'account_billing' }));
+    assert.ok(!ph.shouldGoPrivate({ title: "Can't log in", content: 'the Windows app login never finishes' }, { category: 'account_billing' }), 'login trouble stays public');
+    assert.ok(!ph.shouldGoPrivate({ title: 'How much is Pro?', content: 'is it $10?' }, { category: 'question' }));
+    const log = { created: [], sent: [], ptSent: [], added: [], deleted: false, locked: false, archived: false };
+    const pt = { id: 'pt1', members: { add: async (id) => log.added.push(id) }, send: async (m) => { log.ptSent.push(m); return { id: 'pm1' }; } };
+    const privCh = { id: 'priv1', threads: { create: async (o) => { log.created.push(o); return pt; } }, send: async () => ({}) };
+    const guild = {
+      id: 'g1', roles: { everyone: { id: 'g1' } }, members: { me: { id: 'bot1' } },
+      channels: { fetch: async (id) => (id === 'priv1' && log.made ? privCh : id === 'forumP' ? { id: 'forumP', parentId: 'cat1' } : null), create: async (o) => { log.made = o; return privCh; } }
+    };
+    const client = { channels: { fetch: async () => null } };
+    const thread = { id: 'thPriv', guild, parentId: 'forumP', ownerId: 'payer1', archived: false, client,
+      send: async (m) => { log.sent.push(m); return { id: 'x' }; }, setLocked: async (v) => { log.locked = v; }, setArchived: async (v) => { log.archived = v; } };
+    const starter = { content: 'I was charged $10 twice, card 4111 1111 1111 1111, email pay@example.com', attachments: new Map(), delete: async () => { log.deleted = true; } };
+    const report = db.createForumReport({ thread_id: 'thPriv', forum_id: 'forumP', guild_id: 'g1', author_id: 'payer1', author_name: 'Pay', title: 'Charged twice', content: starter.content, category: 'account_billing', severity: 'medium', area: 'billing', summary: 's', status: 'open' });
+    try {
+      config.helpForum = { ...(config.helpForum || {}), privacy: {} };
+      const got = await ph.moveToPrivate(client, thread, report, { starter });
+      assert.strictEqual(got.id, 'pt1');
+      assert.strictEqual(log.made.name, '🔒︱private-help', 'the channel is created on first use, next to the forum');
+      assert.strictEqual(log.made.parent, 'cat1');
+      assert.strictEqual(config.helpForum.privacy.channelId, 'priv1', 'and remembered');
+      assert.strictEqual(log.created[0].type, require('discord.js').ChannelType.PrivateThread);
+      assert.strictEqual(log.created[0].invitable, false);
+      assert.deepStrictEqual(log.added, ['payer1']);
+      assert.match(log.ptSent[0].content, /^<@payer1> I moved your post \*\*Charged twice\*\* here/);
+      assert.ok(!/4111 1111/.test(log.ptSent[0].content) && /redacted payment card number/.test(log.ptSent[0].content), 'the card number is redacted in the copy');
+      assert.match(log.sent[0].content, /moved it to a private thread .*<#pt1>/);
+      assert.ok(log.deleted && log.locked && log.archived, 'public message deleted, post locked and closed');
+      const r = db.getForumReport(report.id);
+      assert.strictEqual(r.status, 'moved');
+      assert.strictEqual(r.analysis.private_thread_id, 'pt1');
+      assert.strictEqual(db.archiveMessage({ id: 'privMsg1', channelId: 'pt1', channel: { id: 'pt1', parentId: 'priv1' }, guildId: 'g1', author: { id: 'payer1', username: 'pay' }, content: 'my email is pay@example.com', createdTimestamp: Date.now() }), false, 'never archived');
+      assert.ok(ph.isPrivateChannel({ id: 'pt1', parentId: 'priv1' }));
+      assert.deepStrictEqual(require('../src/bot/adminCommands').parse('private #12'), { action: 'private', id: 12 });
+    } finally {
+      config.helpForum = { ...(config.helpForum || {}), privacy: prevPriv };
+    }
+  });
+
   /* --------------------------- security scan fixes --------------------------- */
   console.log('Security scan fixes');
 

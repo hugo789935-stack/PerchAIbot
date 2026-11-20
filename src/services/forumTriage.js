@@ -1356,10 +1356,18 @@ async function handleNewPost(thread, { starter, media = [], authorName = '', ans
     analysis: { ...(db.getForumReport(report.id)?.analysis || analysis), answered: Boolean(answeredOk), ack_kind: answeredOk ? 'answer' : 'ack' }
   });
   await privacyNote(thread, content);
-  scheduleRepro(client, report);
-  // Same problem as an open post? Offered with buttons, in the background (embeddings + one AI check).
-  extras.findDuplicate(report).then(dup => (dup ? extras.offerDuplicate(thread, db.getForumReport(report.id) || report, dup) : null))
-    .catch(err => console.warn('[TRIAGE] duplicate check failed:', err.message));
+  // Money or account details: the post moves to a private thread with the member (privateHelp.js).
+  const privateHelp = require('./privateHelp');
+  const moved = privateHelp.shouldGoPrivate(report, analysis)
+    ? await privateHelp.moveToPrivate(client, thread, report, { starter }).catch(err => { console.warn('[PRIVATE] move failed:', err.message); return null; })
+    : null;
+  if (moved) report = db.getForumReport(report.id) || report;
+  else {
+    scheduleRepro(client, report);
+    // Same problem as an open post? Offered with buttons, in the background (embeddings + one AI check).
+    extras.findDuplicate(report).then(dup => (dup ? extras.offerDuplicate(thread, db.getForumReport(report.id) || report, dup) : null))
+      .catch(err => console.warn('[TRIAGE] duplicate check failed:', err.message));
+  }
   db.recordBotEvent({ type: 'forum_triage', channelId: thread.id, title: `#${report.id} ${analysis.category}/${analysis.severity}`, details: { model, area: analysis.area, channel: triageId } });
   console.log(`[TRIAGE] #${report.id} ${analysis.category}/${analysis.severity} "${clip(title, 60)}" → ${triageId || 'thread only'}`);
   return report;

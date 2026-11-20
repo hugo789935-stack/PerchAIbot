@@ -480,6 +480,9 @@ function isMessageArchived(id) {
 function archiveMessage(msg) {
   try {
     if (!msg?.id) return false;
+    // Private help threads (account and billing, services/privateHelp.js) are never archived.
+    const priv = config.helpForum?.privacy?.channelId;
+    if (priv && (msg.channel?.parentId === priv || msg.channelId === priv || msg.channel?.id === priv)) return false;
     // Older than the retention window: housekeeping would delete it again right away.
     const days = Number(config.retention?.messagesDays ?? 90);
     if (msg.createdTimestamp && days > 0 && msg.createdTimestamp < Date.now() - days * 86400000) return false;
