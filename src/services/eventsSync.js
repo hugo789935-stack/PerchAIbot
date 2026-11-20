@@ -51,7 +51,10 @@ async function consider(client, item, deps = {}) {
   if (db.kvGet(seenKey)) return null;
   db.kvSet(seenKey, Date.now());
   const text = `${item.title || ''}\n${item.content || ''}`.trim();
-  if (!TIMEY.test(text)) return null;
+  // Only the post's own words count: a quoted old announcement isn't a new event, and a question to
+  // the community ("Should we? Let us know…") isn't one either.
+  const own = text.replace(/\n*\(Quoting @[\s\S]*\)\s*$/, '').trim();
+  if (!TIMEY.test(own) || /^(should we|would you|what (model|do you)|which)\b|let us know|\?\s*$/i.test(own.split('\n')[0])) return null;
   const ai = deps.ai || require('../ai/gemini');
   if (!ai.isConfigured()) return null;
   const now = deps.now || Date.now();

@@ -434,7 +434,8 @@
     "faq": "https://www.perchai.app/faq",
     "press": "https://www.perchai.app/press",
     "x": "https://x.com/PerchTerminal",
-    "llms": "https://www.perchai.app/llms.txt"
+    "llms": "https://www.perchai.app/llms.txt",
+    "reddit": "https://www.reddit.com/r/PerchAI_Official/"
   },
   "media": {
     "videos": [

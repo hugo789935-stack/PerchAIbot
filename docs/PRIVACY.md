@@ -2,7 +2,7 @@
 
 _Last updated: 20 November 2026_
 
-PerchBot is the AI assistant of the Perch AI community. This policy covers PerchBot in the Perch AI Discord server, PerchBot's Reddit account in r/PerchAI, and PerchBot's staff dashboard. It does not cover Perch AI's products (Perch CLI, Perch Terminal, Perch AI Web, cloud agents); those have their own policy at perchai.app.
+PerchBot is the AI assistant of the Perch AI community. This policy covers PerchBot in the Perch AI Discord server, PerchBot's Reddit account in r/PerchAI_Official, and PerchBot's staff dashboard. It does not cover Perch AI's products (Perch CLI, Perch Terminal, Perch AI Web, cloud agents); those have their own policy at perchai.app.
 
 ## Who is responsible
 **Perch AI** is the controller of the personal data described here.
@@ -19,7 +19,7 @@ PerchBot is the AI assistant of the Perch AI community. This policy covers Perch
 | Moderation records (warnings, mutes, kicks, bans, AutoMod cases and appeals) | Keeping the server safe, consistent moderation, appeals | 1 year |
 | A short profile of your setup (OS, plan, which Perch apps you use, what you build) | Helping you without asking the same things again | **Only if you say "remember me"**, until you say "forget me" |
 | Technical logs of the bot's tools (what it looked up for an answer) | Fixing the bot | 30 days |
-| Reddit (once enabled): public posts and comments in r/PerchAI, their usernames, and PerchBot's replies | Answering questions there, drafts for the team | 90 days |
+| Reddit (once enabled): public posts and comments in r/PerchAI_Official, their usernames, and PerchBot's replies | Answering questions there, drafts for the team | 90 days |
 | Backups of all of the above | Recovering from failures | Up to 3 months beyond the periods above |
 
 PerchBot does **not** read your DMs with other people. It does not archive messages in its private help threads (account and billing), and it removes API keys, passwords, card numbers and bank details posted in public; they are redacted before anything is stored.

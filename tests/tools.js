@@ -4523,6 +4523,15 @@ rl.on('line', (l) => {
     assert.strictEqual(db.getForumReport(r.id), null);
   });
 
+  await test('events: a question quoting an old promo never becomes a Discord event', async () => {
+    const ev = require('../src/services/eventsSync');
+    let asked = false;
+    const ai = { isConfigured: () => true, generateJson: async () => { asked = true; return { is_event: true, name: 'Unlimited DeepSeek Promo' }; } };
+    const item = { id: 'x-q1', source: 'X', content: 'Should we? Let us know what model you would want on here or on our discord\n\n(Quoting @PerchTerminal: We have extended the Unlimited DeepSeek Promo till the end of the weekend.)' };
+    assert.strictEqual(await ev.consider(null, item, { ai }), null);
+    assert.strictEqual(asked, false, 'not even sent to the AI');
+  });
+
   /* --------------------------- security scan fixes --------------------------- */
   console.log('Security scan fixes');
 
