@@ -27,7 +27,16 @@ if (!dashboardAuth.isConfigured()) {
 }
 
 app.disable('x-powered-by');
-app.set('trust proxy', 'loopback');
+// Who may set X-Forwarded-For: loopback by default. Behind a reverse proxy on the host, requests reach
+// the container from Docker's bridge gateway, so set DASHBOARD_TRUST_PROXY (e.g. "loopback, 172.16.0.0/12")
+// or every visitor shares one login-attempt bucket.
+function trustProxySetting(raw = process.env.DASHBOARD_TRUST_PROXY) {
+  const v = String(raw || '').trim();
+  if (!v) return 'loopback';
+  if (/^\d+$/.test(v)) return Number(v);
+  return v.split(',').map(x => x.trim()).filter(Boolean);
+}
+app.set('trust proxy', trustProxySetting());
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -78,30 +87,11 @@ function tooManyAttempts(ip) {
 // Healthcheck & Operational Probes
 // -----------------------------------------------------------------------------
 
+// Public (Docker's health check): up or not, nothing else. The details are in /api/system/health.
 app.get('/healthz', (req, res) => {
   const client = botClient.getClient();
   const isReady = Boolean(client && client.isReady());
-  const mem = process.memoryUsage();
-
-  const health = {
-    status: isReady ? 'healthy' : 'degraded',
-    uptime_seconds: Math.floor(process.uptime()),
-    timestamp: new Date().toISOString(),
-    service: 'perch-ai-suite',
-    bot: {
-      connected: isReady,
-      tag: client?.user?.tag || null,
-      ping_ms: client?.ws?.ping ?? -1,
-      guilds: client?.guilds?.cache?.size || 0
-    },
-    system: {
-      node_version: process.version,
-      rss_mb: Math.round(mem.rss / 1024 / 1024),
-      heap_used_mb: Math.round(mem.heapUsed / 1024 / 1024)
-    }
-  };
-
-  res.status(isReady ? 200 : 503).json(health);
+  res.status(isReady ? 200 : 503).json({ status: isReady ? 'healthy' : 'degraded', uptime_seconds: Math.floor(process.uptime()) });
 });
 
 app.get('/api/system/health', requireAuth, (req, res) => {
@@ -1030,12 +1020,18 @@ app.get('/api/automod/logs', requireAuth, (req, res) => {
 
 app.post('/api/automod/toggle', requireAuth, (req, res) => {
   try {
-    const { rule, enabled } = req.body;
+    const { rule, enabled } = req.body || {};
     if (!config.automod) config.automod = {};
+    // Only a rule the config really has (its own key holding a plain object): "__proto__" and friends
+    // would otherwise write into every object in the process.
+    const own = typeof rule === 'string' && !['__proto__', 'constructor', 'prototype'].includes(rule) && Object.hasOwn(config.automod, rule);
+    const target = own ? config.automod[rule] : null;
     if (rule === 'master') {
       config.automod.enabled = Boolean(enabled);
-    } else if (config.automod[rule]) {
-      config.automod[rule].enabled = Boolean(enabled);
+    } else if (target && typeof target === 'object' && !Array.isArray(target)) {
+      target.enabled = Boolean(enabled);
+    } else {
+      return res.status(400).json({ ok: false, error: 'Unknown AutoMod rule' });
     }
     config.saveConfig(config);
     res.json({ ok: true, automod: config.automod });
@@ -1224,5 +1220,6 @@ function startServer() {
 
 module.exports = {
   app,
-  startServer
+  startServer,
+  trustProxySetting
 };

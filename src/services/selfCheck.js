@@ -59,10 +59,12 @@ async function checks(client, deps = {}) {
     // failures in a row are two real calls, not the same one counted twice.
     if (Date.now() - lastEmbed.at > 3 * 3600e3 || !lastEmbed.ok || deps.forceEmbed) {
       const sol = deps.solutions || require('./solutions');
-      const v = await sol.embed(['health check'], 'query').catch(() => null);
+      let v = await sol.embed(['health check'], 'query').catch(() => null);
+      // A blip (a burst of chat answers at NVIDIA's per-minute limit): one more try a bit later.
+      if (!v?.[0]?.length && !deps.forceEmbed) { await new Promise(r => setTimeout(r, deps.retryMs ?? 20000)); v = await sol.embed(['health check'], 'query').catch(() => null); }
       const main = process.env.NVIDIA_EMBED_MODEL || 'nvidia/nemotron-3.5-embed-1b';
       const name = (m) => String(m || '').replace(/^nvidia\//, '');
-      lastEmbed = { at: Date.now(), ok: Boolean(v?.[0]?.length), detail: v?.[0]?.length ? `${v[0].length} dimensions${v.model && v.model !== main ? ` (using ${name(v.model)}: ${name(main)} is down)` : ''}` : 'no model answers (all NVIDIA embedding models down)' };
+      lastEmbed = { at: Date.now(), ok: Boolean(v?.[0]?.length), detail: v?.[0]?.length ? `${v[0].length} dimensions${v.model && v.model !== main ? ` (using ${name(v.model)}: ${name(main)} is down)` : ''}` : `no model answers${sol.embedErrors?.().length ? ` (${sol.embedErrors().join(', ')})` : ' (all NVIDIA embedding models down)'}` };
     }
     out.embeddings = { ok: lastEmbed.ok, detail: lastEmbed.detail };
   }

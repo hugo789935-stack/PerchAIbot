@@ -113,10 +113,25 @@ function plan({ title = '', content = '', extra = '', analysis = {} }) {
 }
 
 const timeout = (ms) => AbortSignal.timeout(ms);
-async function probe(url, { method = 'GET', fetchImpl = fetch, ms = 12000 } = {}) {
+/**
+ * Status and time of one link. Redirects are followed by hand and every hop is checked like the AI's
+ * page reader (web.js): only public addresses, re-checked at connect time, so a member's link to an
+ * allowed host can't bounce the bot into its own network (169.254.169.254, localhost…).
+ */
+async function probe(url, { method = 'GET', fetchImpl = null, ms = 12000, lookup = null } = {}) {
   const t0 = Date.now();
+  const web = require('./web');
+  const signal = timeout(ms);
   try {
-    const r = await fetchImpl(url, { method, redirect: 'follow', signal: timeout(ms), headers: { 'user-agent': 'PerchBot repro check' } });
+    let target = url;
+    let r;
+    for (let hop = 0; ; hop++) {
+      r = await (fetchImpl || web.realFetch)(target, { method, redirect: 'manual', signal, headers: { 'user-agent': 'PerchBot repro check' } });
+      const loc = r.status >= 300 && r.status < 400 ? r.headers?.get?.('location') : null;
+      if (!loc || hop >= 5) break;
+      if (r.body?.cancel) r.body.cancel().catch(() => {});
+      target = (await web.checkUrl(new URL(loc, target).toString(), lookup ? { lookup } : {})).toString();
+    }
     if (method === 'GET' && r.body?.cancel) r.body.cancel().catch(() => {});
     return { url, status: r.status, ms: Date.now() - t0, size: Number(r.headers?.get?.('content-length') || 0) };
   } catch (e) {
@@ -186,19 +201,24 @@ async function githubMatches(terms, fetchImpl = fetch) {
 
 const firstLine = (s) => String(s || '').split('\n').map(l => l.trim()).find(l => l && !/^npm (warn|notice)/i.test(l)) || '';
 const clip = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
-const mdSafe = (s, n) => clip(s, n).replace(/[`*_~|<>@]/g, '');
+// Text from the sandbox (or a member) in a Discord message: no markdown, mentions or masked links.
+const mdSafe = (s, n) => clip(s, n).replace(/[`*_~|<>@[\]()]/g, '');
+// Numbers and sizes from the sandbox are only ever shown as numbers ("?" when they aren't one).
+const num = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : '?');
+const exitOf = (x) => (x?.code !== undefined && x?.code !== null ? num(x.code) : /^[A-Z0-9]{2,12}$/.test(String(x?.signal || '')) ? x.signal : '?');
+const winSize = (v) => (/^\d{1,5}x\d{1,5}$/.test(String(v || '')) ? v : '?');
 
 // ---- results from the repro sandbox (repro/runner.js) ----
 
 function acpLine(a) {
   if (!a || a.started === false) return { line: `❌ \`perch acp\` didn't start: ${mdSafe(a?.error, 120)}`, broken: "doesn't start" };
   if (a.initialize && !a.initialize.error) {
-    const init = `initialize ok (protocol ${a.initialize.protocolVersion ?? '?'}${a.initialize.agent ? `, ${mdSafe(a.initialize.agent, 40)}` : ''})`;
+    const init = `initialize ok (protocol ${num(a.initialize.protocolVersion)}${a.initialize.agent ? `, ${mdSafe(a.initialize.agent, 40)}` : ''})`;
     const sess = a.sessionNew ? (a.sessionNew.ok ? 'session/new ok' : `session/new without an account: ${mdSafe(a.sessionNew.error, 90)}`) : 'no session/new answer';
     return { line: `✅ ACP handshake · ${init} · ${sess}`, broken: null };
   }
   if (a.initialize?.error) return { line: `❌ ACP initialize answered with an error: ${mdSafe(a.initialize.error, 120)}`, broken: 'rejects initialize' };
-  if (a.exited) return { line: `❌ \`perch acp\` exited (code ${a.exited.code ?? a.exited.signal}) before answering initialize${a.stderr ? ` · ${mdSafe(a.stderr, 120)}` : ''}`, broken: 'exits before answering initialize' };
+  if (a.exited) return { line: `❌ \`perch acp\` exited (code ${exitOf(a.exited)}) before answering initialize${a.stderr ? ` · ${mdSafe(a.stderr, 120)}` : ''}`, broken: 'exits before answering initialize' };
   if (a.timeout) return { line: `❌ \`perch acp\` didn't answer initialize in 25 s${a.nonJson ? ` · printed: ${mdSafe(a.nonJson, 80)}` : ''}`, broken: "doesn't answer initialize" };
   return { line: '⚠️ ACP handshake: no answer', broken: null };
 }
@@ -207,17 +227,17 @@ function sandboxCliLines(r, version, required) {
   const lines = [], reproduced = [];
   if (!r.ok) { lines.push(`⚠️ sandbox CLI check: ${mdSafe(r.error || r.result?.error || 'no result', 140)}`); return { lines, reproduced }; }
   for (const run of r.result.runs || []) {
-    const node = `Node ${run.node}`;
+    const node = `Node ${num(run.node)}`;
     const supported = Number(run.node) >= required;
     const below = supported ? '' : ` (below the required Node ${required})`;
     if (run.install?.code !== 0) {
-      lines.push(`❌ \`npm install perchai-cli@${version}\` on ${node}${below} failed: ${mdSafe(run.install?.err || `exit ${run.install?.code}`, 160)}`);
+      lines.push(`❌ \`npm install perchai-cli@${version}\` on ${node}${below} failed: ${mdSafe(run.install?.err || `exit ${num(run.install?.code)}`, 160)}`);
       if (supported) reproduced.push(`installing perchai-cli@${version} fails on Linux/${node}`);
       continue;
     }
     const startOk = run.help?.code === 0 && !run.help?.crash && !run.help?.killed;
     const statusCrash = Boolean(run.status?.crash || run.status?.killed);
-    let line = `${startOk && !statusCrash ? '✅' : '❌'} perch ${version} on ${node}${below} · \`--help\` ${startOk ? 'ok' : `exit ${run.help?.code}${run.help?.out ? ` · ${mdSafe(run.help.out, 100)}` : ''}`} · \`status\` exit ${run.status?.code}${run.status?.out ? ` · ${mdSafe(run.status.out, 70)}` : ''}`;
+    let line = `${startOk && !statusCrash ? '✅' : '❌'} perch ${version} on ${node}${below} · \`--help\` ${startOk ? 'ok' : `exit ${num(run.help?.code)}${run.help?.out ? ` · ${mdSafe(run.help.out, 100)}` : ''}`} · \`status\` exit ${num(run.status?.code)}${run.status?.out ? ` · ${mdSafe(run.status.out, 70)}` : ''}`;
     if (run.ripgrep === false) line += ' · ⚠️ the ripgrep binary is missing after install';
     lines.push(line);
     if (supported && !startOk) reproduced.push(`perchai-cli@${version} fails to start on ${node}`);
@@ -236,29 +256,29 @@ function sandboxDesktopLines(r, { blank = false } = {}) {
   if (!r.ok) {
     const err = r.result?.error || r.error || 'no result';
     lines.push(`${/download returns/.test(err) ? '❌' : '⚠️'} Perch Terminal (Linux build): ${mdSafe(err, 140)}`);
-    if (/download returns/.test(err)) reproduced.push(err);
+    if (/download returns/.test(err)) reproduced.push(mdSafe(err, 140));
     return { lines, reproduced };
   }
   const d = r.result;
   const name = `Perch Terminal${d.version ? ` ${mdSafe(d.version, 20)}` : ''}`;
   const win = (d.windows || [])[0];
   if (d.alive) {
-    lines.push(`${win && !d.blank ? '✅' : '⚠️'} ${name} (Linux build, first launch, signed out) ${win ? `opened "${mdSafe(win.title, 60)}" (${win.size})` : 'kept running but showed no window'} and was still running after ${d.seconds} s${d.blank ? ' · the window looks blank' : ''}`);
+    lines.push(`${win && !d.blank ? '✅' : '⚠️'} ${name} (Linux build, first launch, signed out) ${win ? `opened "${mdSafe(win.title, 60)}" (${winSize(win.size)})` : 'kept running but showed no window'} and was still running after ${num(d.seconds)} s${d.blank ? ' · the window looks blank' : ''}`);
     if (!win) reproduced.push(`${name} shows no window on Linux`);
     else if (d.blank && blank) reproduced.push(`${name} shows a blank window on Linux`);
   } else {
-    lines.push(`❌ ${name} (Linux build) quit on its own (exit ${d.exit ?? '?'}) within ${d.seconds} s of starting`);
-    reproduced.push(`${name} quits on start on Linux (exit ${d.exit ?? '?'})`);
+    lines.push(`❌ ${name} (Linux build) quit on its own (exit ${num(d.exit)}) within ${num(d.seconds)} s of starting`);
+    reproduced.push(`${name} quits on start on Linux (exit ${num(d.exit)})`);
   }
   for (const e of (d.errors || []).slice(0, 2)) lines.push(`-# app log: ${mdSafe(e, 160)}`);
   // The app's own runtime log (desktop-runtime.log): crashes and load failures are the bug showing.
   const rt = d.runtime;
   for (const n of (rt?.notable || []).slice(0, 3)) lines.push(`📄 desktop-runtime.log: ${mdSafe(n, 180)}`);
   const crash = (rt?.notable || []).find(n => /window process died|failed to load/.test(n));
-  if (crash && d.alive) reproduced.push(`${name} on Linux: ${clip(crash, 140)}`);
+  if (crash && d.alive) reproduced.push(`${name} on Linux: ${mdSafe(crash, 140)}`);
   const pics = (r.files || []).filter(f => f.name.endsWith('.png'));
-  if (d.video) lines.push(`🎬 video of the first ${d.seconds} s attached`);
-  if (pics.length) lines.push(`📸 ${pics.length === 1 ? `screenshot attached (after ${d.seconds} s)` : `screenshots attached (after 8 s and ${d.seconds} s)`}`);
+  if (d.video) lines.push(`🎬 video of the first ${num(d.seconds)} s attached`);
+  if (pics.length) lines.push(`📸 ${pics.length === 1 ? `screenshot attached (after ${num(d.seconds)} s)` : `screenshots attached (after 8 s and ${num(d.seconds)} s)`}`);
   return { lines, reproduced };
 }
 
@@ -270,15 +290,16 @@ function sandboxWebLines(r) {
     const h = host(pg.url);
     if (pg.error) {
       lines.push(`❌ ${h} in Chromium${phone}: ${mdSafe(pg.error, 100)}`);
-      reproduced.push(`${h} doesn't load in a browser (${clip(pg.error, 60)})`);
+      reproduced.push(`${h} doesn't load in a browser (${mdSafe(pg.error, 60)})`);
       continue;
     }
-    const bad = !pg.status || pg.status >= 500;
+    const status = num(pg.status) === '?' ? 0 : num(pg.status);
+    const bad = !status || status >= 500;
     const errs = (pg.errors || []).length;
-    lines.push(`${bad ? '❌' : errs || !pg.loaded ? '⚠️' : '✅'} ${h} in Chromium${phone} · ${pg.status || 'no answer'} · ${pg.loaded ? `loaded in ${(pg.loadMs / 1000).toFixed(1)} s` : 'still loading after 30 s'}${pg.title ? ` · "${mdSafe(pg.title, 50)}"` : ''} · ${errs} console error${errs === 1 ? '' : 's'}`);
+    lines.push(`${bad ? '❌' : errs || !pg.loaded ? '⚠️' : '✅'} ${h} in Chromium${phone} · ${status || 'no answer'} · ${pg.loaded ? `loaded in ${num(pg.loadMs) === '?' ? '?' : (num(pg.loadMs) / 1000).toFixed(1)} s` : 'still loading after 30 s'}${pg.title ? ` · "${mdSafe(pg.title, 50)}"` : ''} · ${errs} console error${errs === 1 ? '' : 's'}`);
     if (errs) lines.push(`-# first console error: ${mdSafe(pg.errors[0], 160)}`);
     if (pg.failed?.length) lines.push(`-# failed requests: ${pg.failed.slice(0, 3).map(f => mdSafe(f, 90)).join(' · ')}`);
-    if (bad) reproduced.push(`${h} returns ${pg.status || 'nothing'} in a browser`);
+    if (bad) reproduced.push(`${h} returns ${status || 'nothing'} in a browser`);
   }
   const pics = (r.files || []).filter(f => f.name.endsWith('.png'));
   if ((r.result.pages || []).some(pg => pg.video)) lines.push('🎬 video of the page loading attached');
@@ -524,8 +545,8 @@ async function tuiReplay(input, p, { runner, ai, version, box, usage, planned })
   const t = r.result;
   lines.push(`🖥️ TUI replay · perch ${mdSafe(t.version, 20)} on Node ${t.node}, ${t.size}, ${savedPlan.signedIn ? 'signed in (staff account)' : 'signed out'} · ${steps.map(stepLabel).join(' → ')}`);
   if (t.exited) {
-    lines.push(`❌ perch exited (code ${t.exited.code}) during the replay`);
-    reproduced.push(`perch ${t.version} exits during the TUI replay (code ${t.exited.code})`);
+    lines.push(`❌ perch exited (code ${exitOf(t.exited)}) during the replay`);
+    reproduced.push(`perch ${mdSafe(t.version, 20)} exits during the TUI replay (code ${exitOf(t.exited)})`);
   }
   // The AI reads the screens (text of every frame, picture of the first and last) against the report.
   const frames = t.frames || [];
@@ -593,7 +614,7 @@ function remoteLines(r, { psPolicy = false } = {}) {
   const icon = r.os === 'windows' ? '🪟' : '🍎';
   // GitHub's Windows machines run Windows Server 2025, the same base as Windows 11 24H2.
   const rawOs = String(r.result?.osName || (r.os === 'windows' ? 'Windows' : 'macOS')).replace(/^Microsoft\s+/, '').replace(/\s+(Datacenter|Standard)$/, '');
-  const osLabel = mdSafe(/Server 2025/.test(rawOs) ? `${rawOs} (Windows 11 24H2 base)` : rawOs, 60);
+  const osLabel = /Server 2025/.test(rawOs) ? `${mdSafe(rawOs, 40)} (Windows 11 24H2 base)` : mdSafe(rawOs, 60);
   if (!r.ok) {
     lines.push(`⚠️ ${icon} ${osLabel} check didn't finish: ${mdSafe(r.error, 140)}`);
     if (r.runUrl) lines.push(`-# GitHub run: <${r.runUrl}>`);
@@ -607,13 +628,13 @@ function remoteLines(r, { psPolicy = false } = {}) {
   } else if (c) {
     const startOk = c.help?.code === 0 && !c.help.crash && !c.help.killed;
     const statusCrash = Boolean(c.status?.crash || c.status?.killed);
-    lines.push(`${startOk && !statusCrash ? '✅' : '❌'} ${icon} perch ${mdSafe(c.version, 20)} on ${osLabel} (Node ${mdSafe(c.node, 12)}) · \`--help\` ${startOk ? 'ok' : `exit ${c.help?.code}${c.help?.out ? ` · ${mdSafe(c.help.out, 90)}` : ''}`} · \`status\` exit ${c.status?.code}${c.status?.out ? ` · ${mdSafe(c.status.out, 70)}` : ''}`);
-    if (!startOk) reproduced.push(`perchai-cli ${c.version} fails to start on ${osLabel}`);
+    lines.push(`${startOk && !statusCrash ? '✅' : '❌'} ${icon} perch ${mdSafe(c.version, 20)} on ${osLabel} (Node ${mdSafe(c.node, 12)}) · \`--help\` ${startOk ? 'ok' : `exit ${num(c.help?.code)}${c.help?.out ? ` · ${mdSafe(c.help.out, 90)}` : ''}`} · \`status\` exit ${num(c.status?.code)}${c.status?.out ? ` · ${mdSafe(c.status.out, 70)}` : ''}`);
+    if (!startOk) reproduced.push(`perchai-cli ${mdSafe(c.version, 20)} fails to start on ${osLabel}`);
     else if (statusCrash) reproduced.push(`\`perch status\` crashes on ${osLabel}`);
     if (c.shells) {
       // How Windows users start it after `npm install -g`: the shims from cmd and PowerShell.
       const sh = c.shells;
-      const st = (x) => (!x ? '?' : x.blocked ? 'blocked by the script policy' : x.notFound ? 'not found' : x.code === 0 ? 'ok' : `exit ${x.code}`);
+      const st = (x) => (!x ? '?' : x.blocked ? 'blocked by the script policy' : x.notFound ? 'not found' : x.code === 0 ? 'ok' : `exit ${num(x.code)}`);
       const good = sh.onPath && sh.cmd?.code === 0 && sh.powershell?.code === 0;
       lines.push(`${good ? '✅' : '❌'} ${icon} \`perch\` after \`npm install -g\` · from cmd: ${st(sh.cmd)} · from PowerShell: ${st(sh.powershell)}${sh.onPath ? '' : ' · not on PATH'}`);
       lines.push(`-# PowerShell with Windows 11's default script policy: ${st(sh.powershellDefault)}${sh.powershellDefault?.blocked ? ". npm's perch.ps1 is unsigned: \`perch.cmd\` works, or \`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned\`" : ''}`);
@@ -633,7 +654,7 @@ function remoteLines(r, { psPolicy = false } = {}) {
     if (d.error) {
       const broken = /download returns/.test(d.error);
       lines.push(`${broken ? '❌' : '⚠️'} ${icon} ${name} on ${osLabel}: ${mdSafe(d.error, 120)}`);
-      if (broken) reproduced.push(`the ${osLabel} download ${d.error.replace(/^download /, '')}`);
+      if (broken) reproduced.push(`the ${osLabel} download ${mdSafe(String(d.error).replace(/^download /, ''), 100)}`);
     } else if (d.alive && (d.windows || []).some(w => /^error$|error occurred|crash/i.test(w))) {
       // Still running, but what's on screen is an error dialog (e.g. "A JavaScript error occurred").
       lines.push(`❌ ${icon} ${name} on ${osLabel} opened an error window ("${mdSafe(d.windows.find(w => /error|crash/i.test(w)), 60)}") on first launch`);
@@ -641,11 +662,11 @@ function remoteLines(r, { psPolicy = false } = {}) {
     } else if (d.alive) {
       const win = (d.windows || [])[0];
       const known = Array.isArray(d.windows);
-      lines.push(`${win || !known ? '✅' : '⚠️'} ${icon} ${name} on ${osLabel} (first launch, signed out) ${win ? `opened "${mdSafe(win, 60)}"` : known ? 'kept running but showed no window' : 'started'} and was still running after ${d.seconds} s`);
+      lines.push(`${win || !known ? '✅' : '⚠️'} ${icon} ${name} on ${osLabel} (first launch, signed out) ${win ? `opened "${mdSafe(win, 60)}"` : known ? 'kept running but showed no window' : 'started'} and was still running after ${num(d.seconds)} s`);
       if (known && !win) reproduced.push(`${name} shows no window on ${osLabel}`);
     } else {
-      lines.push(`❌ ${icon} ${name} on ${osLabel} quit on its own (exit ${d.exit ?? '?'}) within ${d.seconds} s`);
-      reproduced.push(`${name} quits on start on ${osLabel} (exit ${d.exit ?? '?'})`);
+      lines.push(`❌ ${icon} ${name} on ${osLabel} quit on its own (exit ${num(d.exit)}) within ${num(d.seconds)} s`);
+      reproduced.push(`${name} quits on start on ${osLabel} (exit ${num(d.exit)})`);
     }
     for (const e of (d.errors || []).slice(0, 2)) lines.push(`-# app log: ${mdSafe(e, 160)}`);
     for (const n of (d.runtime?.notable || []).slice(0, 3)) lines.push(`📄 ${icon} desktop-runtime.log: ${mdSafe(n, 180)}`);
@@ -679,6 +700,8 @@ const host = (u) => { try { return new URL(u).host + new URL(u).pathname.replace
  */
 async function runChecks(input, deps = {}) {
   const fetchImpl = deps.fetch || fetch;
+  // Link checks: the pinned, public-only fetch from web.js unless a test passes its own.
+  const probeFetch = deps.fetch || null;
   const runner = deps.sandbox || sandbox;
   const ai = deps.ai || require('../ai/gemini');
   const p = plan(input);
@@ -788,14 +811,14 @@ async function runChecks(input, deps = {}) {
   const gh = githubMatches(ghTerms, fetchImpl).catch(() => []);
 
   for (const url of p.urls) {
-    const r = await probe(url, { fetchImpl });
+    const r = await probe(url, { fetchImpl: probeFetch, lookup: deps.lookup });
     const bad = r.status === 0 || r.status >= 400;
     lines.push(`${bad ? '❌' : '✅'} ${host(url)} · ${r.status || r.err} · ${r.ms} ms`);
     if (bad && PERCH_HOST.test(new URL(url).hostname)) reproduced.push(`${host(url)} returns ${r.status || r.err}`);
   }
   if (p.services) {
     for (const url of ['https://www.perchai.app/', 'https://chat.perchai.app/', 'https://app.perchai.app/']) {
-      const r = await probe(url, { fetchImpl });
+      const r = await probe(url, { fetchImpl: probeFetch, lookup: deps.lookup });
       const bad = r.status === 0 || r.status >= 500;
       lines.push(`${bad ? '❌' : '✅'} ${host(url)} · ${r.status || r.err} · ${r.ms} ms`);
       if (bad) reproduced.push(`${host(url)} is down (${r.status || r.err})`);
@@ -808,7 +831,7 @@ async function runChecks(input, deps = {}) {
   }
   if (p.downloads) {
     for (const plat of p.platform ? [p.platform] : Object.keys(DOWNLOADS)) {
-      const r = await probe(DOWNLOADS[plat], { method: 'HEAD', fetchImpl });
+      const r = await probe(DOWNLOADS[plat], { method: 'HEAD', fetchImpl: probeFetch, lookup: deps.lookup });
       const bad = r.status !== 200;
       lines.push(`${bad ? '❌' : '✅'} desktop download (${plat}) · ${r.status || r.err}${r.size ? ` · ${Math.round(r.size / 1e6)} MB` : ''}`);
       if (bad) reproduced.push(`the ${plat} download returns ${r.status || r.err}`);
@@ -921,4 +944,4 @@ function format(result) {
   return `${head}\n${result.lines.join('\n')}\n-# ${where}: ${limits}${ai}.`;
 }
 
-module.exports = { runChecks, bisectCli, bisectLines, olderVersions, format, formatRemote, remoteLines, plan, extractUrls, detectPlatform, nodeVersionHint, nodeMajor, reportedCliVersion, tryCli, acpLine, SANDBOX };
+module.exports = { runChecks, bisectCli, bisectLines, olderVersions, format, formatRemote, remoteLines, plan, extractUrls, detectPlatform, nodeVersionHint, nodeMajor, reportedCliVersion, tryCli, acpLine, probe, sandboxCliLines, sandboxDesktopLines, sandboxWebLines, SANDBOX };

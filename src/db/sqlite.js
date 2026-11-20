@@ -306,6 +306,22 @@ const MIGRATIONS = [
         );
       `);
     }
+  },
+  {
+    version: 6,
+    name: 'indexes for the per-member and per-source lookups',
+    up(database) {
+      // Every answer reads the member's recent exchanges (ai_answers by user) and the member memory and
+      // the founder's news read messages by author: without these they scan the whole table, which
+      // grows with the server. knowledge_docs by source runs on every docs sync.
+      database.exec(`
+        CREATE INDEX IF NOT EXISTS idx_messages_author_created ON messages(author_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_ai_answers_user_created ON ai_answers(user_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_forum_reports_status_created ON forum_reports(status, created_at);
+        CREATE INDEX IF NOT EXISTS idx_knowledge_docs_source ON knowledge_docs(source);
+      `);
+      database.exec('ANALYZE;');
+    }
   }
 ];
 
@@ -355,6 +371,7 @@ function getDb() {
       PRAGMA cache_size = -32000;
       PRAGMA foreign_keys = ON;
       PRAGMA busy_timeout = 5000;
+      PRAGMA journal_size_limit = 8388608;
     `);
     runMigrations(database);
   } catch (err) {
@@ -804,6 +821,8 @@ function pruneOldData({ messagesDays, telemetryDays } = {}) {
         .run(Date.now() - 30 * 86400000).changes;
     });
     getDb().exec('PRAGMA optimize;');
+    // Fold the write-ahead log back into the database and shrink it (journal_size_limit caps it at 8 MB).
+    getDb().exec('PRAGMA wal_checkpoint(TRUNCATE);');
   } catch (err) {
     console.error('[DB] Prune failed:', err.message);
   }

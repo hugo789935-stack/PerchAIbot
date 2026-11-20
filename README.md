@@ -3,7 +3,7 @@
 Bot de la comunidad de **Perch AI** y su panel de control web.
 
 - Presenta Perch AI como lo que es ahora: sobre todo una **herramienta de programación** (Perch Code en el CLI, Perch Terminal Desktop, la web y los cloud agents). Roost reparte las tareas entre modelos abiertos; Gemini, Claude y GPT se fijan a mano en Pro.
-- Responde preguntas sobre Perch AI con modelos gratis: **Nemotron 3.5 Super VL** en NVIDIA primero (también lee imágenes), Nemotron 3.5 Lightning de respaldo rápido y OpenRouter detrás. Gemini en Vertex AI está apagado desde el 17/11/2026 (`AI_GEMINI=off`); quitando esa línea vuelve a ir primero.
+- Responde preguntas sobre Perch AI con modelos gratis: **Nemotron 3.5 Super VL** en NVIDIA primero (también lee imágenes), Nemotron 3.5 Lightning de respaldo rápido y OpenRouter detrás. Gemini en Vertex AI está apagado desde el 17/11/2026 (`AI_GEMINI=off`) y su clave de Google Cloud se borró el 20/11/2026: para volver a usarlo hacen falta una clave nueva (`AI_API_KEY`, `GCP_PROJECT_ID`) y quitar esa línea.
 - Cita la documentación oficial (`perchai.app/llms-full.txt`), que se sincroniza sola cada 6 horas.
 - Modera el servidor (AutoMod contra phishing, porno, malware, spam y raids; honeypot), atiende el foro de ayuda (etiquetas automáticas, primera respuesta, aviso al equipo cuando alguien reporta un bug) y gestiona roles.
 - Envía imágenes oficiales, genera tablas comparativas con la marca y crea imágenes nuevas (Nano Banana) solo cuando se le pide.
@@ -13,7 +13,7 @@ Bot de la comunidad de **Perch AI** y su panel de control web.
 
 ```bash
 npm install
-cp .env.example .env      # rellena DISCORD_TOKEN, AI_API_KEY, GCP_PROJECT_ID, DASHBOARD_PASSWORD
+cp .env.example .env      # rellena DISCORD_TOKEN, NVIDIA_API_KEY (u OPENROUTER_API_KEY), DASHBOARD_PASSWORD
 npm run sync-docs         # descarga la documentación oficial (opcional: el bot también lo hace solo)
 npm start                 # bot + panel
 ```
@@ -28,22 +28,27 @@ npm start                 # bot + panel
 docker compose up -d --build
 ```
 
-El panel queda en `127.0.0.1:3000`. Para exponerlo, pon delante un proxy con HTTPS y `DASHBOARD_SECURE_COOKIE=true`. Los datos persisten en `./data`.
+El panel queda en `127.0.0.1:3000`. Para exponerlo, pon delante un proxy con HTTPS, `DASHBOARD_SECURE_COOKIE=true` y `DASHBOARD_TRUST_PROXY` con la dirección del proxy (por ejemplo `loopback, 172.16.0.0/12`), para que el límite de intentos de login cuente a cada visitante por separado. `/healthz` solo dice si está activo; el detalle está en `/api/system/health`, con sesión. Los datos persisten en `./data`.
 
 ### En producción: servidor de Akamai (Linode)
 
 Desde el 15/11/2026 PerchBot corre 24/7 en el Linode `perch-repro` (Frankfurt, Ubuntu 22.04, 4 CPU / 8 GB), en `/root/perchbot`, con Docker (`restart: unless-stopped`, hora de España). **La copia viva está ahí**: `perch.db`, `data/config.json` (lo que cambies en el panel) y `.env`. No arranques el bot en ningún otro sitio a la vez (Mac, VM de Google), o contestará todo dos veces.
 
-Se paga con un crédito promocional de 100 $ que caduca el 1/2/2027 y da para hasta mediados de enero. Antes de eso hay que mudarlo (pasos abajo) o borrar el Linode: apagado sigue cobrando. Gemini sigue usando la clave del proyecto de Google Cloud (`AI_API_KEY`), así que la IA depende de que esa facturación siga activa.
+Se paga con un crédito promocional de 100 $ que caduca el 1/2/2027 y da para hasta mediados de enero. Antes de eso hay que mudarlo (pasos abajo) o borrar el Linode: apagado sigue cobrando. Ya no depende de Google Cloud: la clave de Gemini y la VM se borraron el 20/11/2026.
 
 - Subir cambios: `scripts/deploy_ssh.sh` (detalles abajo).
+- Copias de la base de datos: cada noche en el servidor (`data/backups`, 14 días, comprobadas con `quick_check`) y cada día a las 12:00 en el Mac (`~/PerchBot-backups`: las 14 últimas más una por semana durante unos 3 meses; cada copia se comprueba antes de guardarla y una rota queda aparte como `.corrupt`). `scripts/install_backup_agent.sh` instala la tarea.
+- Restaurar una copia (el bot parado unos segundos):
+  1. `scp ~/PerchBot-backups/perch-AAAA-MM-DD.db.gz root@172.104.249.218:perchbot/data/` (o usa una de `data/backups` del propio servidor).
+  2. En el servidor: `cd ~/perchbot && docker compose stop perchbot && cd data && mv perch.db perch.db.old && rm -f perch.db-wal perch.db-shm && gunzip -c perch-AAAA-MM-DD.db.gz > perch.db && chown 1000:1000 perch.db && cd .. && docker compose start perchbot`.
+  3. Comprueba `docker logs --tail 20 perchbot` y borra `perch.db.old` cuando todo vaya bien.
 - Ver los registros: `ssh -i ~/.ssh/perch_repro_ed25519 root@172.104.249.218 'docker logs --tail 50 perchbot'`
 - Al lado corre el sandbox que reproduce bugs (`perch-repro`, ver [Reproducir bugs](#reproducir-bugs-el-sandbox)). `scripts/deploy_ssh.sh` despliega los dos.
 - Abrir el panel: `ssh -i ~/.ssh/perch_repro_ed25519 -L 3000:localhost:3000 root@172.104.249.218` y luego <http://localhost:3000>.
 
 ### La VM de Google Cloud (antes)
 
-La VM `instance-20260821-210956` (us-central1-a) tiene el bot quitado (`docker compose down`) pero conserva `~/perchbot` con los datos del 15/11 y la imagen. Para volver atrás: parar el bot en Akamai, copiar allí `.env` y `data/` actuales y `sudo docker compose up -d` en la VM. `scripts/deploy_vm.sh` sigue sirviendo para esa VM. La versión antigua (`~/perch-ai-bot`, contenedor `perch-ai-suite`) también está parada.
+La VM `instance-20260821-210956` se borró el 20/11/2026: el bot solo corre en Akamai. `scripts/deploy_vm.sh` ya no tiene a dónde desplegar.
 
 ### Otro servidor por SSH (Akamai/Linode, Hetzner…)
 
@@ -108,7 +113,7 @@ Cuando alguien abre un post en un foro gestionado (`helpForum.channelIds`):
 7. **Botón para el autor:** el acuse del hilo lleva **Mark as solved** (y las preguntas respondidas, "Did that answer it?").
 8. **Aviso por inactividad:** si un post de bug, pregunta o cuenta lleva `helpForum.checkInDays` días (3 por defecto) sin mensajes, el bot pregunta una vez si sigue pasando, con **Mark as solved** / **Still happening**; lo segundo reabre la tarjeta y avisa al staff. El aviso menciona al fundador (Perch AI; `helpForum.checkInPingOwner: false` lo quita).
    - Si alguien pregunta en el hilo "is it still open?", "any update?" o "¿sigue abierto?" (con o sin mencionar al bot), el bot menciona al fundador, como mucho una vez al día por ticket.
-   - Si el autor o alguien del staff escribe que ya está arreglado ("it's fixed", "works now", "he fixed it"), el ticket pasa a Fixed (Solved si no es un bug) y se cierra; responder lo reabre. "The fix didn't work" no cuenta, y un miembro cualquiera no puede cerrarlo.
+   - Si el autor o alguien del staff escribe que ya está arreglado ("it's fixed", "works now", "he fixed it") o contesta "Yes!" / "yeap" a una pregunta como "was this resolved?" o "is it fixed now?", el ticket pasa a Fixed (Solved si no es un bug) y se cierra; responder lo reabre. "The fix didn't work" no cuenta, y un miembro cualquiera no puede cerrarlo.
    - Los posts "Need info" sin respuesta `helpForum.staleCloseDays` días (7) después del aviso se cierran con educación; el ticket conserva su estado y cualquier respuesta lo reabre.
    - El tablón **Known issues** se actualiza a los pocos segundos de cada cambio de estado y, aunque no cambie nada, renueva su hora cada hora.
 9. Cuando el autor dice que ya está ("fixed it, thanks", "solved") o escribe `!solved`, el bot reacciona ✅, la tarjeta pasa a **✅ Solved** y el hilo lo registra.
@@ -186,6 +191,8 @@ node scripts/live_forum_test.js <forumId>
 - **Solved también cierra el post**, como Fixed: lo cierran el botón del miembro, que el autor escriba "solved" o los botones del staff (Solved, Shipped, Not planned). Si después el autor da las gracias, se vuelve a cerrar; si dice que sigue pasando, se reabre. `helpForum.closeOnSolved: false` lo desactiva.
 
 ## AutoMod y anti-raid
+
+Solo se queda en sus servidores (Perch AI, el de pruebas de `DISCORD_GUILD_ID`, `guilds` y `allowedGuildIds` del config): si alguien lo añade a otro, sale enseguida sin leer nada.
 
 Revisa cada mensaje de quien no sea staff (los permisos y roles exentos se configuran) y también los mensajes editados. Las claves API filtradas se quitan incluso al staff.
 
@@ -300,10 +307,10 @@ Los miembros no tienen slash commands: todo se hace hablando con el bot (planes,
 
 ## Panel
 
-Inicia sesión con `DASHBOARD_PASSWORD` (en el `.env` de la VM). En **Configuración → Dashboard password** puedes poner la tuya: se guarda solo como hash en `data/dashboard_auth.json`, sustituye a la del `.env` y cierra la sesión en los demás navegadores. Si nadie se acuerda de la contraseña, se cambia desde la terminal:
+Inicia sesión con `DASHBOARD_PASSWORD` (en el `.env` del servidor). En **Configuración → Dashboard password** puedes poner la tuya: se guarda solo como hash en `data/dashboard_auth.json`, sustituye a la del `.env` y cierra la sesión en los demás navegadores. Si nadie se acuerda de la contraseña, se cambia desde la terminal:
 
 ```bash
-gcloud compute ssh instance-20260821-210956 --zone us-central1-a -- -t sudo docker exec -it perchbot node scripts/dashboard_password.js
+ssh -t -i ~/.ssh/perch_repro_ed25519 root@172.104.249.218 docker exec -it perchbot node scripts/dashboard_password.js
 ```
 
 Con `--reset` al final vuelve a valer la del `.env`. Pestañas:

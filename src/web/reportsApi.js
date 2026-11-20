@@ -66,16 +66,23 @@ function checkKey(req) {
   return k;
 }
 
+const PER_MINUTE = 120;
+/** Counts `n` calls against the key's minute window; false (nothing counted) when that goes over. */
+function spend(k, n = 1) {
+  if (!k) return true;
+  const now = Date.now();
+  const r = (rate.get(k.id) || []).filter(t => now - t < 60000);
+  if (r.length + n > PER_MINUTE) { rate.set(k.id, r); return false; }
+  for (let i = 0; i < n; i++) r.push(now);
+  rate.set(k.id, r);
+  return true;
+}
+
 function auth(isAuthenticated) {
   return (req, res, next) => {
     const k = checkKey(req);
     if (!k && !isAuthenticated(req)) return res.status(401).json({ error: 'Send an access key from the PerchBot dashboard: Authorization: Bearer pbk_...' });
-    if (k) {
-      const now = Date.now();
-      const r = (rate.get(k.id) || []).filter(t => now - t < 60000);
-      if (r.length >= 120) return res.status(429).json({ error: 'Over 120 requests a minute for this key' });
-      r.push(now); rate.set(k.id, r);
-    }
+    if (k && !spend(k)) return res.status(429).json({ error: `Over ${PER_MINUTE} requests a minute for this key` });
     req.apiKey = k || null;
     return next();
   };
@@ -401,6 +408,8 @@ async function callTool(name, args = {}, { base = '', deps = {} } = {}) {
   return { ...text(`Unknown tool ${name}`), isError: true };
 }
 
+const MCP_BATCH = 20;
+
 async function mcp(body, ctx = {}) {
   const one = async (m) => {
     if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return { jsonrpc: '2.0', id: m?.id ?? null, error: { code: -32600, message: 'Invalid request' } };
@@ -414,7 +423,14 @@ async function mcp(body, ctx = {}) {
     }
     return m.id === undefined ? null : { jsonrpc: '2.0', id: m.id, error: { code: -32601, message: `Method not found: ${m.method}` } };
   };
-  if (Array.isArray(body)) { const out = (await Promise.all(body.map(one))).filter(Boolean); return out.length ? out : null; }
+  if (Array.isArray(body)) {
+    // A batch: at most MCP_BATCH calls, run one after another (each get_report reads Discord and
+    // downloads screenshots), and each one counts against the key's limit (the route does that).
+    if (body.length > MCP_BATCH) return { jsonrpc: '2.0', id: null, error: { code: -32600, message: `Batch too large (at most ${MCP_BATCH} calls)` } };
+    const out = [];
+    for (const m of body) { const r = await one(m); if (r) out.push(r); }
+    return out.length ? out : null;
+  }
   return one(body);
 }
 
@@ -461,6 +477,9 @@ function mount(app, { isAuthenticated, requireAuth }) {
   app.options('/mcp', cors);
   app.get('/mcp', cors, (req, res) => res.status(405).set('Allow', 'POST').json({ error: 'Use POST (Streamable HTTP, JSON responses).' }));
   app.post('/mcp', cors, guard, async (req, res) => {
+    // The guard counted one request; the rest of a batch counts too.
+    const extra = Array.isArray(req.body) ? Math.min(req.body.length, MCP_BATCH) - 1 : 0;
+    if (extra > 0 && !spend(req.apiKey, extra)) return res.status(429).json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: `Over ${PER_MINUTE} calls a minute for this key` } });
     const out = await mcp(req.body, { base: base(req) });
     if (!out) return res.sendStatus(202);
     return res.json(out);

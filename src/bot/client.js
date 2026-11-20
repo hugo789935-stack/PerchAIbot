@@ -72,6 +72,16 @@ function stripBotMention(text) {
 }
 
 /** A thread inside one of the configured help forums (or any forum if none is configured). */
+/**
+ * PerchBot's own servers: config.guildId (Perch AI), DISCORD_GUILD_ID (the test server), config.guilds and
+ * config.allowedGuildIds. With none set (a fresh setup) every server counts.
+ */
+function knownGuild(id) {
+  const known = new Set([config.guildId, process.env.DISCORD_GUILD_ID, ...Object.keys(config.guilds || {}), ...(config.allowedGuildIds || [])]
+    .map(x => String(x || '').trim()).filter(Boolean));
+  return known.size === 0 || known.has(String(id || ''));
+}
+
 function isForumThread(channel) {
   if (!channel?.isThread?.()) return false;
   const managed = forumTriage.managedForumIds();
@@ -335,6 +345,13 @@ function createClient() {
   });
 
   client.on('guildCreate', async (guild) => {
+    // Anyone with the bot's id can add it to their server: it leaves servers that aren't its own
+    // instead of archiving their messages and answering them on PerchBot's AI quota.
+    if (!knownGuild(guild.id)) {
+      console.warn(`[GUILD_JOIN] Added to "${guild.name}" (${guild.id}), not one of PerchBot's servers: leaving.`);
+      await guild.leave().catch(err => console.warn('[GUILD_JOIN] leave failed:', err.message));
+      return;
+    }
     console.log(`[GUILD_JOIN] Added to "${guild.name}" (${guild.id})`);
     await registerCommands();
     const { deepCrawlAndEvaluateGuild } = require('../services/chatSync');
@@ -733,6 +750,7 @@ function stopBot() {
 
 module.exports = {
   isSelfTest,
+  knownGuild,
   pinRestAgent,
   createClient,
   onMessage,

@@ -488,6 +488,9 @@ const SECRET_PATTERNS = [
   { type: 'groq', label: 'Groq API key', re: /\bgsk_[A-Za-z0-9]{40,}/g, rotate: 'https://console.groq.com/keys' },
   { type: 'xai', label: 'xAI API key', re: /\bxai-[A-Za-z0-9]{40,}/g, rotate: 'https://console.x.ai' },
   { type: 'huggingface', label: 'Hugging Face token', re: /\bhf_[A-Za-z0-9]{30,}/g, rotate: 'https://huggingface.co/settings/tokens' },
+  { type: 'nvidia', label: 'NVIDIA API key', re: /\bnvapi-[A-Za-z0-9_-]{40,}/g, rotate: 'https://build.nvidia.com/settings/api-keys' },
+  { type: 'perchbot', label: 'PerchBot API key', re: /\bpbk_[A-Za-z0-9_-]{24,}/g, rotate: '' },
+  { type: 'jwt', label: 'login token', re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, rotate: '', advice: 'sign out and back in to end that session' },
   { type: 'private_key', label: 'private key', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g, rotate: '' }
 ];
 
@@ -500,18 +503,79 @@ function looksRandom(token) {
   return distinct >= 12 && /\d/.test(body) && /[a-z]/i.test(body);
 }
 
-/** API keys, tokens and private keys in a message: [{ type, label, rotate }]. */
-function findSecrets(content) {
+// ---- Secrets without a known prefix: passwords, cards, bank accounts, keys named as such ----
+// Links, error codes and ids are not secrets: these only look at the text with links removed, and a
+// value has to look like the thing (a checksum for cards and IBANs, a "password:" / "api key =" in
+// front, or the shape of a generated password).
+const NO_LINKS = (t) => String(t || '').replace(/<?https?:\/\/\S+>?/gi, (m) => ' '.repeat(m.length)).replace(/\b[\w.-]+\.(com|app|dev|io|net|org|ai|sh)\/\S*/gi, (m) => ' '.repeat(m.length));
+const ERRORISH = /^(E[A-Z]{3,}|ERR_[A-Z0-9_]+|0x[0-9a-f]+|[A-Z]{2,}[-_]\d+|\d{3}|v?\d+(\.\d+)+|[0-9a-f]{7,64}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const PLACEHOLDER = /(x{4,}|\*{3,}|•{3,}|your|example|placeholder|dummy|redacted|hidden|changeme|<|>|\[|\]|\.\.\.|…)/i;
+
+function luhn(digits) {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+function ibanOk(raw) {
+  const s = raw.replace(/\s+/g, '').toUpperCase();
+  if (s.length < 15 || s.length > 34) return false;
+  const moved = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let rem = 0;
+  for (const ch of moved) rem = (rem * 10 + Number(ch)) % 97;
+  return rem === 1;
+}
+
+const FINDERS = [
+  { type: 'card', label: 'payment card number', advice: 'if it was your full card number, ask your bank for a new card',
+    // Grouped (4 4 4 4, 4 6 5) or 15/16 digits in a row with a card prefix; Discord ids (17-20 digits) never match.
+    find: (t) => [...t.matchAll(/(?<![\d-])(?:\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{1,7}|\d{4}[ -]\d{6}[ -]\d{5}|(?:4\d{15}|5[1-5]\d{14}|2[2-7]\d{14}|3[47]\d{13}|6(?:011|5\d\d)\d{12}))(?![\d-])/g)]
+      .filter(m => { const d = m[0].replace(/\D/g, ''); return d.length >= 13 && d.length <= 19 && /^[2-6]/.test(d) && !/^(\d)\1+$/.test(d) && luhn(d); }) },
+  { type: 'iban', label: 'bank account number (IBAN)', advice: 'keep bank details for email with support',
+    find: (t) => [...t.matchAll(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g)].filter(m => ibanOk(m[0])) },
+  { type: 'password', label: 'password', advice: 'change that password now',
+    // "password: hunter22", "my pass is Tr0ub4dor", "contraseña = …": the value after the word.
+    find: (t) => [...t.matchAll(/\b(?:password|passwd|passcode|contrase[ñn]a|clave)\b\s*(?:is|es|was|:|=)\s*["'`]?([^\s"'`]{6,64})/gi)]
+      .filter(m => { const v = m[1]; return !PLACEHOLDER.test(v) && !ERRORISH.test(v) && !/^([/~$]|[A-Z]:\\)/i.test(v) && (/\d/.test(v) || /[^A-Za-z]/.test(v) || v.length >= 12 || /[a-z]/.test(v) && /[A-Z]/.test(v)) && !/^(wrong|correct|incorrect|invalid|required|empty|missing|reset|expired|protected|blank|null|undefined|true|false)$/i.test(v); })
+      .map(m => Object.assign([m[1]], { index: m.index + m[0].lastIndexOf(m[1]) })) },
+  { type: 'password', label: 'password', advice: 'change that password now',
+    // A browser- or Apple-generated password: three blocks of six with a capital and a digit.
+    find: (t) => [...t.matchAll(/(?<![\w-])(?=[A-Za-z0-9-]*[A-Z])(?=[A-Za-z0-9-]*\d)(?=[A-Za-z0-9-]*[a-z])[A-Za-z0-9]{6}-[A-Za-z0-9]{6}-[A-Za-z0-9]{6}(?![\w-])/g)] },
+  { type: 'token', label: 'API key or token', advice: '',
+    // "api key: …", "token=…", "secret: …" followed by something random-looking (any provider).
+    find: (t) => [...t.matchAll(/\b(?:api[ _-]?key|access[ _-]?key|secret(?:[ _-]?key)?|auth[ _-]?token|access[ _-]?token|bearer|token)\b\s*(?:is|:|=)?\s*["'`]?([A-Za-z0-9_\-.+/=]{20,200})/gi)]
+      .filter(m => looksRandom(m[1]) && !ERRORISH.test(m[1]) && !PLACEHOLDER.test(m[1]))
+      .map(m => Object.assign([m[1]], { index: m.index + m[0].lastIndexOf(m[1]) })) }
+];
+
+/** Each secret in the text: [{ type, label, rotate, advice, index, length }] (links blanked out first for the finders). */
+function secretSpans(content) {
   const text = String(content || '');
   const out = [];
   for (const p of SECRET_PATTERNS) {
     p.re.lastIndex = 0;
-    const m = text.match(p.re);
-    if (!m) continue;
-    if (p.type !== 'private_key' && !m.some(looksRandom)) continue;
-    out.push({ type: p.type, label: p.label, rotate: p.rotate });
+    for (const m of text.matchAll(p.re)) {
+      if (p.type !== 'private_key' && p.type !== 'jwt' && !looksRandom(m[0])) continue;
+      out.push({ type: p.type, label: p.label, rotate: p.rotate, advice: p.advice || '', index: m.index, length: m[0].length });
+    }
+  }
+  const plain = NO_LINKS(text);
+  for (const f of FINDERS) {
+    for (const m of f.find(plain)) {
+      if (out.some(o => m.index < o.index + o.length && o.index < m.index + m[0].length)) continue;
+      out.push({ type: f.type, label: f.label, rotate: '', advice: f.advice, index: m.index, length: m[0].length });
+    }
   }
   return out;
+}
+
+/** API keys, tokens, private keys, passwords, cards and IBANs in a message: [{ type, label, rotate, advice }]. */
+function findSecrets(content) {
+  const seen = new Set();
+  return secretSpans(content).filter(s => !seen.has(s.label) && seen.add(s.label)).map(({ type, label, rotate, advice }) => ({ type, label, rotate, advice }));
 }
 
 /**
@@ -524,12 +588,11 @@ function defang(content) {
     .replace(/((?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,})/gu, (m) => m.replace(/\./g, '[.]'));
 }
 
-/** The same text with every key/token replaced by "[redacted …]" (for logs and DMs). */
+/** The same text with every key, token, password, card and IBAN replaced by "[redacted …]" (for logs and DMs). */
 function redactSecrets(content) {
   let text = String(content || '');
-  for (const p of SECRET_PATTERNS) {
-    p.re.lastIndex = 0;
-    text = text.replace(p.re, (m) => (p.type === 'private_key' || looksRandom(m) ? `[redacted ${p.label}]` : m));
+  for (const s of secretSpans(text).sort((a, b) => b.index - a.index)) {
+    text = `${text.slice(0, s.index)}[redacted ${s.label}]${text.slice(s.index + s.length)}`;
   }
   return text;
 }

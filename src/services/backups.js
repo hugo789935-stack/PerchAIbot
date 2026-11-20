@@ -4,7 +4,7 @@
  * Nightly copy of the bot's database (reports, solved-post memory, API keys, AMA votes, profiles...)
  * plus data/config.json, into data/backups/, gzip'd. The last 14 days are kept (config.backups.keepDays).
  * Each copy is a consistent snapshot (VACUUM INTO) checked with PRAGMA quick_check before it is kept.
- * scripts/pull_backup.sh copies the newest one to the Mac every week, so a dead server loses nothing.
+ * scripts/pull_backup.sh copies the newest one to the Mac every day, so a dead server loses at most a day.
  * config.backups: { enabled (default true), hour (default 4, server time), keepDays (14) }.
  */
 

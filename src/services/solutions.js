@@ -33,6 +33,10 @@ function table() {
  */
 const MODELS = () => [...new Set([MODEL(), ...String(process.env.NVIDIA_EMBED_FALLBACKS ?? 'nvidia/nemotron-3-embed-1b,nvidia/nemotron-3.5-embed-8b').split(',').map(x => x.trim()).filter(Boolean)])];
 const embedDown = new Map();
+// Why the last call that found no working model failed, per model ("nemotron-3-embed-1b 429"), for the self-check.
+let lastEmbedErrors = [];
+// One slow model can't use up the whole budget: each try gets at most this long, so the next one still runs.
+const PER_TRY_MS = 8000;
 
 /**
  * Embeddings from NVIDIA (input_type 'passage' for stored notes, 'query' for searches), or null. The
@@ -47,6 +51,8 @@ async function embed(texts, type = 'passage', fetchImpl = fetch, timeoutMs = 200
   const all = model ? [model] : MODELS();
   // Models that failed lately go last, not away: if all of them failed, still try.
   const order = [...all.filter(m => !(embedDown.get(m) > now)), ...all.filter(m => embedDown.get(m) > now)];
+  const errors = [];
+  const short = (m) => String(m).replace(/^nvidia\//, '');
   for (const m of order) {
     const left = deadline - Date.now();
     if (left < 300) break;
@@ -55,19 +61,23 @@ async function embed(texts, type = 'passage', fetchImpl = fetch, timeoutMs = 200
         method: 'POST',
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
         body: JSON.stringify({ model: m, input: texts.map(t => clip(t, 6000)), input_type: type, encoding_format: 'float', truncate: 'END' }),
-        signal: AbortSignal.timeout(left)
+        signal: AbortSignal.timeout(Math.min(left, PER_TRY_MS))
       });
-      if (!r.ok) { embedDown.set(m, Date.now() + 10 * 60000); continue; }
+      // A per-minute limit (429) is over in a minute; an overloaded or broken model sits out 10.
+      if (!r.ok) { embedDown.set(m, Date.now() + (r.status === 429 ? 60000 : 10 * 60000)); errors.push(`${short(m)} ${r.status}${r.status === 503 ? ' overloaded' : r.status === 429 ? ' rate limit' : ''}`); continue; }
       const d = await r.json();
       const out = (d.data || []).map(x => Float32Array.from(x.embedding || []));
-      if (!out.length || !out[0].length) { embedDown.set(m, Date.now() + 10 * 60000); continue; }
+      if (!out.length || !out[0].length) { embedDown.set(m, Date.now() + 10 * 60000); errors.push(`${short(m)} empty answer`); continue; }
       embedDown.delete(m);
+      lastEmbedErrors = [];
       out.model = m;
       return out;
     } catch (e) {
       embedDown.set(m, Date.now() + 10 * 60000);
+      errors.push(`${short(m)} ${e.name === 'TimeoutError' || /abort|timeout/i.test(e.message) ? 'timed out' : 'unreachable'}`);
     }
   }
+  lastEmbedErrors = errors;
   return null;
 }
 
@@ -211,4 +221,4 @@ function start(client) {
   timer.unref?.();
 }
 
-module.exports = { learn, search, backfill, embed, reembed, cosine, stats, start, _resetEmbedState: () => embedDown.clear() };
+module.exports = { learn, search, backfill, embed, reembed, cosine, stats, start, embedErrors: () => [...lastEmbedErrors], _resetEmbedState: () => { embedDown.clear(); lastEmbedErrors = []; } };

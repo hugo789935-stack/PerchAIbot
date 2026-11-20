@@ -63,6 +63,17 @@ async function main() {
     assert.ok(db.getStats().schemaVersion >= 2);
   });
 
+  await test('per-member lookups use an index, not a scan of the whole table (v6)', () => {
+    const d = db.getDb();
+    assert.ok(db.getStats().schemaVersion >= 6);
+    const plan = (q) => d.prepare(`EXPLAIN QUERY PLAN ${q}`).all().map(r => r.detail).join(' | ');
+    assert.match(plan("SELECT * FROM messages WHERE author_id = 'u' AND created_at >= 0 ORDER BY created_at DESC LIMIT 5"), /idx_messages_author_created/);
+    assert.match(plan("SELECT COUNT(*) FROM messages WHERE author_id = 'u' AND guild_id = 'g'"), /idx_messages_author_created/);
+    assert.match(plan("SELECT * FROM ai_answers WHERE user_id = 'u' AND created_at >= 0 AND status IN ('ok')"), /idx_ai_answers_user_created/);
+    assert.match(plan("SELECT COUNT(*) FROM knowledge_docs WHERE source = 'x'"), /idx_knowledge_docs_source/);
+    assert.strictEqual(d.prepare('PRAGMA journal_size_limit').get().journal_size_limit, 8388608);
+  });
+
   await test('knowledge base is indexed from the official docs snapshot', () => {
     assert.ok(db.getAllKnowledgeDocs(10).length > 0, 'no docs indexed (is data/perch_docs.md present?)');
   });
@@ -542,6 +553,47 @@ async function main() {
     const mod = mkMsg('this is fixed now', 'staff1', ['ManageThreads']);
     await triage.handleFollowUp(mod);
     assert.strictEqual(db.getForumReport(report.id).status, 'fixed', 'staff can say it in chat too');
+    db.updateForumReport(report.id, { status: 'open' });
+  });
+
+  await test('forum follow-ups: staff or the author answering "Yes!" to "was this resolved?" closes the ticket; a "yes" to anything else does not', async () => {
+    const d = mkDiscord();
+    const report = db.getForumReportByThread('th-1');
+    db.updateForumReport(report.id, { status: 'needs_info', category: 'bug' });
+    db.kvSet(`checkin:${report.id}`, null);
+    const history = new Map();
+    const mkMsg = (content, authorId = 'u1', perms = [], extra = {}) => {
+      const m = { id: `m${history.size + 1}`, content, url: '', client: d.client, author: { id: authorId, username: authorId, bot: Boolean(extra.bot) }, member: { displayName: authorId, permissions: { has: (p) => perms.includes(p) } }, attachments: { size: 0 }, sent: [], reference: extra.reference || null,
+        channel: { id: 'th-1', messages: { fetch: async (q) => (typeof q === 'string' ? history.get(q) || null : new Map([...history.entries()].reverse())) } }, react: async () => {} };
+      m.reply = async (p) => { m.sent.push(p); return { id: 'r' }; };
+      return m;
+    };
+    const say = (m) => { history.set(m.id, m); return m; };
+    say(mkMsg('<@1525670633592193110> Was this issue resolved?', 'hugo'));
+    say(mkMsg('-# Ticket #1 is waiting for info.', 'bot', [], { bot: true }));
+    const yes = mkMsg('Yes!', 'founder', ['ManageThreads']);
+    await triage.handleFollowUp(yes);
+    assert.strictEqual(db.getForumReport(report.id).status, 'fixed', 'the founder\'s "Yes!" to "was this resolved?" marks it fixed');
+    assert.match(yes.sent[0]?.content || '', /Marked ticket #\d+ as fixed/);
+
+    db.updateForumReport(report.id, { status: 'open' });
+    history.clear();
+    say(mkMsg('is it still not fixed?', 'hugo'));
+    await triage.handleFollowUp(mkMsg('yes', 'founder', ['ManageThreads']));
+    assert.strictEqual(db.getForumReport(report.id).status, 'open', '"yes" to "still not fixed?" keeps it open');
+    history.clear();
+    say(mkMsg('can you send your version?', 'staff1', ['ManageThreads']));
+    await triage.handleFollowUp(mkMsg('yes', 'u1'));
+    assert.strictEqual(db.getForumReport(report.id).status, 'open', '"yes" to another question keeps it open');
+    history.clear();
+    say(mkMsg('Solved right?', 'hugo'));
+    await triage.handleFollowUp(mkMsg('yes', 'u8'));
+    assert.strictEqual(db.getForumReport(report.id).status, 'open', 'a random member cannot close it');
+    const q = say(mkMsg('is this fixed now?', 'staff1', ['ManageThreads']));
+    say(mkMsg('unrelated chatter', 'u8'));
+    await triage.handleFollowUp(mkMsg('yeap', 'u1', [], { reference: { messageId: q.id } }));
+    assert.strictEqual(db.getForumReport(report.id).status, 'fixed', 'the author replying "yeap" to "is this fixed now?" closes it');
+    assert.ok(!(await triage.confirmsSorted(mkMsg('yes, but it still crashes', 'u1'), 'yes, but it still crashes')), 'a "yes, but…" is not a confirmation');
     db.updateForumReport(report.id, { status: 'open' });
   });
 
@@ -3763,7 +3815,7 @@ rl.on('line', (l) => {
     let embedCalls = 0;
     let embedOk = false;
     const solutions = { embed: async () => { embedCalls += 1; if (!embedOk) return null; const v = [new Float32Array(2048).fill(0.1)]; v.model = 'nvidia/nemotron-3-embed-1b'; return v; } };
-    const deps = { gemini: { buildChain: () => ['m'] }, runner: { status: () => ({ parallel: 4 }) }, channelId: 'staff', solutions };
+    const deps = { gemini: { buildChain: () => ['m'] }, runner: { status: () => ({ parallel: 4 }) }, channelId: 'staff', solutions, retryMs: 0 };
     const savedKey = process.env.NVIDIA_API_KEY;
     process.env.NVIDIA_API_KEY = 'nvapi-x';
     try {
@@ -3771,7 +3823,7 @@ rl.on('line', (l) => {
       db.kvSet('docs_sync_last', { ok: true, at: Date.now(), sections: 300 });
       await sc.run(client, deps);
       await sc.run(client, deps);
-      assert.strictEqual(embedCalls, 2, 'the failed check was made again, not reused from the first round');
+      assert.strictEqual(embedCalls, 4, 'each round tries twice (a blip gets a second chance), and the failed check is made again next round, not reused');
       assert.match(sent.join('\n'), /NVIDIA embeddings\*\* isn't working: no model answers/);
       sc.reset({ keepAlerts: true });            // the bot restarts while it's still down
       await sc.run(client, deps);
@@ -4319,6 +4371,212 @@ rl.on('line', (l) => {
     const sp = router.systemPrompt({ analysis: { conversational: true }, modelLabel: 'm', isForum: false, context: '', speakerRole: 'a PerchBot admin' });
     assert.match(sp, /ask you to say or post something harmless[\s\S]*just say it/);
     assert.match(sp, /never invent menu or command-palette names/);
+  });
+
+  await test('prompt: an unknown word is a name to look up, not a typo ("is perch support herdr?" is about Herdr)', () => {
+    const sp = router.systemPrompt({ analysis: { conversational: false }, modelLabel: 'm', isForum: false, context: '' });
+    assert.match(sp, /unfamiliar word as a name, not a typo/);
+    assert.match(sp, /look it up with web_search and read_web_page before answering/);
+  });
+
+  await test('prompt: the team is in this server, the bot never says support isn\'t in this Discord', () => {
+    const sp = router.systemPrompt({ analysis: { conversational: false }, modelLabel: 'm', isForum: false, context: '' });
+    assert.match(sp, /the founder answers here/);
+    assert.match(sp, /never say support isn't in this Discord/);
+  });
+
+  await test('servers: the bot only stays in its own servers (Perch AI, the test server, config.guilds); with none set, any', () => {
+    const { knownGuild } = require('../src/bot/client');
+    const prev = { guildId: config.guildId, guilds: config.guilds, allowed: config.allowedGuildIds, env: process.env.DISCORD_GUILD_ID };
+    try {
+      config.guildId = '1525671166595825714'; config.guilds = {}; config.allowedGuildIds = []; process.env.DISCORD_GUILD_ID = '1221058354336763905';
+      assert.ok(knownGuild('1525671166595825714'));
+      assert.ok(knownGuild('1221058354336763905'));
+      assert.ok(!knownGuild('999999999999999999'), 'someone else\'s server');
+      config.allowedGuildIds = ['999999999999999999'];
+      assert.ok(knownGuild('999999999999999999'));
+      config.guildId = ''; config.allowedGuildIds = []; delete process.env.DISCORD_GUILD_ID;
+      assert.ok(knownGuild('123456789012345678'), 'fresh setup: any server');
+    } finally {
+      config.guildId = prev.guildId; config.guilds = prev.guilds; config.allowedGuildIds = prev.allowed;
+      if (prev.env === undefined) delete process.env.DISCORD_GUILD_ID; else process.env.DISCORD_GUILD_ID = prev.env;
+    }
+  });
+
+  await test('secrets: passwords, cards, IBANs and named keys are caught; links, error codes, ids and versions are not', () => {
+    const L = require('../src/services/linkSafety');
+    const types = (s) => L.findSecrets(s).map(x => x.type);
+    assert.deepStrictEqual(types('jyQwus-7nijnu-rijvyx'), ['password'], 'a generated password');
+    assert.deepStrictEqual(types('my password is Tr0ub4dor&3'), ['password']);
+    assert.deepStrictEqual(types('contraseña: Hola1234!'), ['password']);
+    assert.deepStrictEqual(types('my card 4111 1111 1111 1111 was charged twice'), ['card']);
+    assert.deepStrictEqual(types('IBAN ES91 2100 0418 4502 0005 1332'), ['iban']);
+    assert.deepStrictEqual(types('api key: q8Zr3LmN0pX7vB2sT5wY9cK4'), ['token']);
+    assert.deepStrictEqual(types(`nvapi-${'Ab3dE5gH7jK9mN1pQ3sT5vX7zA9cE1gH3jL5nP7rT9vX1'}`), ['nvidia']);
+    for (const ok of [
+      'the password is wrong again', 'the DeepSeek pass is $29.99 a week', 'pwd: /home/me/project',
+      'see https://github.com/a/b/blob/9f8e7d6c5b4a/src/AbC123xyz-QWEr45-zxCV78.js',
+      'Error: ECONNRESET at 0x80070005 ERR_OSSL_EVP_UNSUPPORTED request id 7f3a9c2e-1b2d-4e5f-8a9b-0c1d2e3f4a5b',
+      'order 4111 1111 1111 1112', 'unban 807332742626017311 please', 'fixed in commit 46bce00a9f3e2b1c',
+      'api key: your-api-key-here-xxxxxxxxxx', 'perch 2.4.132 node v22.5.0', 'password: ********'
+    ]) assert.deepStrictEqual(types(ok), [], ok);
+    assert.strictEqual(L.redactSecrets('my password is Tr0ub4dor&3 ok'), 'my password is [redacted password] ok');
+    const f = automod.evaluateContent('here: jyQwus-7nijnu-rijvyx', {});
+    assert.strictEqual(f[0]?.rule, 'secretLeak');
+    assert.match(automod.dmText({ name: 'Perch AI' }, f[0]), /change that password now/);
+  });
+
+  await test('embeddings: one model that hangs can\'t use up the time for the others; the self-check says why they failed', async () => {
+    const sol = require('../src/services/solutions');
+    sol._resetEmbedState();
+    const savedKey = process.env.NVIDIA_API_KEY;
+    process.env.NVIDIA_API_KEY = 'nvapi-x';
+    try {
+      const hang = async (url, opts) => {
+        const body = JSON.parse(opts.body);
+        if (body.model === 'nvidia/nemotron-3.5-embed-1b') return new Promise((_, rej) => opts.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'TimeoutError' }))));
+        return { ok: true, status: 200, json: async () => ({ data: body.input.map(() => ({ embedding: [1, 0] })) }) };
+      };
+      const t0 = Date.now();
+      const v = await sol.embed(['hi'], 'query', hang, 20000);
+      assert.strictEqual(v?.model, 'nvidia/nemotron-3-embed-1b', 'the next model still answered');
+      assert.ok(Date.now() - t0 < 12000, 'within one try\'s time');
+      sol._resetEmbedState();
+      const down = async (url, opts) => ({ ok: false, status: JSON.parse(opts.body).model.endsWith('8b') ? 429 : 503, json: async () => ({}) });
+      assert.strictEqual(await sol.embed(['hi'], 'query', down), null);
+      assert.deepStrictEqual(sol.embedErrors(), ['nemotron-3.5-embed-1b 503 overloaded', 'nemotron-3-embed-1b 503 overloaded', 'nemotron-3.5-embed-8b 429 rate limit']);
+    } finally {
+      if (savedKey === undefined) delete process.env.NVIDIA_API_KEY; else process.env.NVIDIA_API_KEY = savedKey;
+      sol._resetEmbedState();
+    }
+  });
+
+  /* --------------------------- security scan fixes --------------------------- */
+  console.log('Security scan fixes');
+
+  await test('sandbox: symlinks planted in the job folder are never written through or read through', async () => {
+    const fs = require('fs'), path = require('path'), os = require('os');
+    const runner = require('../src/services/reproRunner');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'repro-sym-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'repro-outside-'));
+    const victim = path.join(outside, 'perch.db');
+    fs.writeFileSync(victim, 'precious');
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('outside')]);
+    fs.writeFileSync(path.join(outside, 'app-0.png'), png);
+    let id = null;
+    const tick = setInterval(() => {
+      const job = fs.readdirSync(dir).find(n => n.endsWith('.job.json'));
+      if (job && !id) {
+        id = job.slice(0, -9); fs.rmSync(path.join(dir, job));
+        // A hostile sandbox: <id>/ points outside, and the old predictable temp names point at the database.
+        fs.symlinkSync(outside, path.join(dir, id));
+        for (let n = 1; n <= 3; n++) fs.symlinkSync(victim, path.join(dir, `.${id}.cmd-${n}.tmp`));
+        fs.writeFileSync(path.join(dir, `${id}.obs-0.json`), JSON.stringify({ n: 0, title: 'x', shot: 'app-0.png' }));
+      }
+      if (!id) return;
+      for (const n of fs.readdirSync(dir).filter(x => /\.cmd-\d+\.json$/.test(x) && x.startsWith(id))) {
+        fs.rmSync(path.join(dir, n));
+        fs.writeFileSync(path.join(dir, `${id}.obs-1.json`), JSON.stringify({ n: 1, title: 'y', shot: 'app-0.png' }));
+      }
+    }, 10);
+    try {
+      const sess = await runner.session('app', {}, { dir, pollMs: 10, startMs: 3000 });
+      assert.strictEqual(sess.ok, true);
+      assert.strictEqual(sess.first.shot, null, 'no screenshot read through the <id> symlink');
+      const st = await sess.step({ action: 'click', target: 1 }, 3000);
+      assert.strictEqual(st.shot, null);
+      assert.strictEqual(fs.readFileSync(victim, 'utf8'), 'precious', 'the database behind the symlink is untouched');
+    } finally {
+      clearInterval(tick);
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  await test('repro link check: a redirect to an internal address is refused, a public one is followed', async () => {
+    const repro = require('../src/services/repro');
+    const asked = [];
+    const res = (status, location) => ({ status, headers: { get: (h) => (h === 'location' ? location : null) }, body: null });
+    const fake = async (url) => {
+      asked.push(url);
+      if (url === 'https://github.com/perch/redirect') return res(302, 'http://169.254.169.254/latest/meta-data/');
+      if (url === 'https://github.com/perch/moved') return res(301, 'https://www.perchai.app/docs');
+      return res(200);
+    };
+    const bad = await repro.probe('https://github.com/perch/redirect', { fetchImpl: fake });
+    assert.strictEqual(bad.status, 0);
+    assert.match(bad.err, /Internal addresses are refused/);
+    assert.ok(!asked.some(u => /169\.254/.test(u)), 'the internal address is never requested');
+    const good = await repro.probe('https://github.com/perch/moved', { fetchImpl: fake, lookup: async () => [{ address: '76.76.21.21', family: 4 }] });
+    assert.strictEqual(good.status, 200);
+    assert.ok(asked.includes('https://www.perchai.app/docs'));
+  });
+
+  await test('sandbox results: numbers stay numbers and text can\'t carry masked links into Discord', () => {
+    const repro = require('../src/services/repro');
+    const evil = '[Click to verify](https://evil.example/login)';
+    const desk = repro.sandboxDesktopLines({ ok: true, result: { alive: true, seconds: evil, windows: [{ title: evil, size: evil }], errors: [evil], runtime: { notable: [`window process died ${evil}`] } }, files: [] });
+    const dead = repro.sandboxDesktopLines({ ok: true, result: { alive: false, exit: evil, seconds: evil }, files: [] });
+    const failed = repro.sandboxDesktopLines({ ok: false, result: { error: `download returns ${evil}` } });
+    const cli = repro.sandboxCliLines({ ok: true, result: { runs: [{ node: evil, install: { code: 0 }, help: { code: evil }, status: { code: evil }, acp: { started: true, exited: { code: evil } } }] } }, '2.4.132', 22);
+    const acp = repro.acpLine({ started: true, initialize: { protocolVersion: evil } });
+    const web = repro.sandboxWebLines({ ok: true, result: { pages: [{ url: 'https://chat.perchai.app/', status: evil, loaded: true, loadMs: evil, title: evil, errors: [evil] }] }, files: [] });
+    const all = [desk, dead, failed, cli, web].flatMap(x => [...x.lines, ...x.reproduced]).concat(acp.line).join('\n');
+    assert.ok(!/[\[\]]|\(http/.test(all), all);
+    assert.match(desk.lines[0], /still running after \? s/);
+    assert.match(dead.lines[0], /exit \?/);
+  });
+
+  await test('dashboard: one client\'s failed logins don\'t lock out another behind a trusted proxy; DASHBOARD_TRUST_PROXY is read', async () => {
+    const srv = require('../src/web/server');
+    assert.strictEqual(srv.trustProxySetting(''), 'loopback');
+    assert.deepStrictEqual(srv.trustProxySetting('loopback, 172.16.0.0/12'), ['loopback', '172.16.0.0/12']);
+    assert.strictEqual(srv.trustProxySetting('1'), 1);
+    const prev = process.env.DASHBOARD_PASSWORD;
+    process.env.DASHBOARD_PASSWORD = 'a-long-test-password-123';
+    const server = await new Promise(r => { const s = srv.app.listen(0, '127.0.0.1', () => r(s)); });
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const login = (password, ip) => fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ password }) });
+    try {
+      for (let i = 0; i < 8; i++) await login('wrong', '203.0.113.7');
+      assert.strictEqual((await login('wrong', '203.0.113.7')).status, 429, 'the noisy client is limited');
+      const ok = await login('a-long-test-password-123', '198.51.100.20');
+      assert.strictEqual(ok.status, 200, 'another client still gets in');
+      const cookie = (ok.headers.get('set-cookie') || '').split(';')[0];
+      const toggle = await fetch(`${base}/api/automod/toggle`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ rule: '__proto__', enabled: true }) });
+      assert.strictEqual(toggle.status, 400);
+      assert.strictEqual(({}).enabled, undefined, 'Object.prototype untouched');
+      const ctor = await fetch(`${base}/api/automod/toggle`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ rule: 'constructor', enabled: true }) });
+      assert.strictEqual(ctor.status, 400);
+      const health = await (await fetch(`${base}/healthz`)).json();
+      assert.deepStrictEqual(Object.keys(health).sort(), ['status', 'uptime_seconds'], 'no tag, guilds or Node version in public');
+    } finally {
+      server.close();
+      if (prev === undefined) delete process.env.DASHBOARD_PASSWORD; else process.env.DASHBOARD_PASSWORD = prev;
+    }
+  });
+
+  await test('MCP: a batch is capped at 20 calls and every call counts against the key\'s 120 a minute', async () => {
+    const express = require('express');
+    const api = require('../src/web/reportsApi');
+    const app = express();
+    app.use(express.json({ limit: '2mb' }));
+    api.mount(app, { isAuthenticated: () => false, requireAuth: (req, res) => res.status(401).end() });
+    const server = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const key = api.createKey('batch test');
+    const rpc = (body) => fetch(`${base}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${key.token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+    const batch = (n) => Array.from({ length: n }, (_, i) => ({ jsonrpc: '2.0', id: i, method: 'ping' }));
+    try {
+      const big = await rpc(batch(200));
+      assert.strictEqual(big.body.error.code, -32600, 'more than 20 calls: refused');
+      const statuses = [];
+      for (let i = 0; i < 6; i++) statuses.push((await rpc(batch(20))).status);
+      assert.ok(statuses.includes(429), `20-call batches hit the per-minute limit (${statuses.join(',')})`);
+    } finally {
+      server.close();
+      api.revokeKey(api.listKeys().find(k => k.name === 'batch test')?.id);
+    }
   });
 
   /* ------------------------------ reddit ------------------------------ */

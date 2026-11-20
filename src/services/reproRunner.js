@@ -49,6 +49,24 @@ function status({ dir = jobsDir(), maxAgeMs = 120000 } = {}) {
   }
 }
 
+/**
+ * Write a job or command file the sandbox can't redirect: a fresh random temp name opened with
+ * O_EXCL | O_NOFOLLOW (a symlink planted at that name makes it fail instead of writing through it),
+ * then renamed into place (a rename replaces a planted symlink, it doesn't follow it).
+ */
+function writeJobFile(dir, name, obj) {
+  const tmp = path.join(dir, `.${crypto.randomBytes(12).toString('hex')}.tmp`);
+  const fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0), 0o600);
+  try { fs.writeSync(fd, JSON.stringify(obj)); } finally { fs.closeSync(fd); }
+  fs.renameSync(tmp, path.join(dir, name));
+}
+
+/** <dir>/<id> when it is a real folder, never a symlink the sandbox planted there. */
+function jobFolder(dir, id) {
+  const p = path.join(dir, id);
+  try { return fs.lstatSync(p).isDirectory() ? p : null; } catch (e) { return null; }
+}
+
 function cleanup(dir, id) {
   for (const n of [`${id}.job.json`, `${id}.result.json`]) fs.rmSync(path.join(dir, n), { force: true });
   // rmSync never follows symlinks inside the folder, it unlinks them.
@@ -61,9 +79,7 @@ function cleanup(dir, id) {
  */
 async function submit(type, payload = {}, { dir = jobsDir(), ms = 300000, pollMs = 1000 } = {}) {
   const id = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
-  const tmp = path.join(dir, `.${id}.tmp`);
-  fs.writeFileSync(tmp, JSON.stringify({ ...payload, id, type, at: Date.now() }), { mode: 0o600 });
-  fs.renameSync(tmp, path.join(dir, `${id}.job.json`));
+  writeJobFile(dir, `${id}.job.json`, { ...payload, id, type, at: Date.now() });
   const deadline = Date.now() + ms;
   try {
     while (Date.now() < deadline) {
@@ -73,9 +89,9 @@ async function submit(type, payload = {}, { dir = jobsDir(), ms = 300000, pollMs
       let res;
       try { res = JSON.parse(buf.toString('utf8')); } catch (e) { return { ok: false, error: 'unreadable result', files: [] }; }
       const files = [];
-      const out = path.join(dir, id);
+      const out = jobFolder(dir, id);
       let names = [];
-      try { if (fs.lstatSync(out).isDirectory()) names = fs.readdirSync(out); } catch (e) { /* no screenshots */ }
+      try { if (out) names = fs.readdirSync(out); } catch (e) { /* no screenshots */ }
       for (const name of names.filter(n => SHOT.test(n)).sort().slice(0, 10)) {
         const data = readSafe(path.join(out, name), name.endsWith('.mp4') ? 9 * 1024 * 1024 : 8 * 1024 * 1024);
         if (data && looksRight(name, data)) files.push({ name, data });
@@ -94,12 +110,11 @@ async function submit(type, payload = {}, { dir = jobsDir(), ms = 300000, pollMs
  */
 async function session(type, payload = {}, { dir = jobsDir(), startMs = 180000, pollMs = 300 } = {}) {
   const id = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
-  const tmp = path.join(dir, `.${id}.tmp`);
-  fs.writeFileSync(tmp, JSON.stringify({ ...payload, id, type, at: Date.now() }), { mode: 0o600 });
-  fs.renameSync(tmp, path.join(dir, `${id}.job.json`));
+  writeJobFile(dir, `${id}.job.json`, { ...payload, id, type, at: Date.now() });
   const readShot = (name) => {
-    if (!name || !SHOT.test(name)) return null;
-    const data = readSafe(path.join(dir, id, name), 8 * 1024 * 1024);
+    const folder = name && SHOT.test(name) ? jobFolder(dir, id) : null;
+    if (!folder) return null;
+    const data = readSafe(path.join(folder, name), 8 * 1024 * 1024);
     return data && looksRight(name, data) ? { name, data } : null;
   };
   const readObs = async (n, ms) => {
@@ -126,7 +141,7 @@ async function session(type, payload = {}, { dir = jobsDir(), startMs = 180000, 
     }
     const files = [];
     let names = [];
-    try { if (fs.lstatSync(path.join(dir, id)).isDirectory()) names = fs.readdirSync(path.join(dir, id)); } catch (e) { /* none */ }
+    try { if (jobFolder(dir, id)) names = fs.readdirSync(path.join(dir, id)); } catch (e) { /* none */ }
     for (const name of names.filter(n => /\.mp4$/.test(n))) { const f = readShot(name); if (f) files.push(f); }
     try {
       for (const n of fs.readdirSync(dir).filter(x => x.startsWith(`${id}.`))) fs.rmSync(path.join(dir, n), { force: true });
@@ -146,16 +161,12 @@ async function session(type, payload = {}, { dir = jobsDir(), startMs = 180000, 
     first,
     async step(cmd, ms = 90000) {
       n += 1;
-      const t = path.join(dir, `.${id}.cmd-${n}.tmp`);
-      fs.writeFileSync(t, JSON.stringify(cmd), { mode: 0o600 });
-      fs.renameSync(t, path.join(dir, `${id}.cmd-${n}.json`));
+      writeJobFile(dir, `${id}.cmd-${n}.json`, cmd);
       return readObs(n, ms);
     },
     async end(ms = 60000) {
       n += 1;
-      const t = path.join(dir, `.${id}.cmd-${n}.tmp`);
-      fs.writeFileSync(t, JSON.stringify({ action: 'end' }), { mode: 0o600 });
-      fs.renameSync(t, path.join(dir, `${id}.cmd-${n}.json`));
+      writeJobFile(dir, `${id}.cmd-${n}.json`, { action: 'end' });
       return finish(ms);
     }
   };

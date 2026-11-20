@@ -1378,6 +1378,26 @@ const NOT_SORTED = /\b(not|still|again|isn'?t|doesn'?t|didn'?t|won'?t|can'?t|has
 const ASKS_OPEN = /\b(still open(?!\s*(source|to|for)\b)|still being (looked|worked) (at|on)|is (this|it) (still )?(open(?!\s*(source|to|for|in|on|the|a)\b)|being (looked|worked) (at|on))|any (update|news|progress)s?\b|sigue abiert[oa]|alguna novedad|hay novedades)/i;
 const NOT_THANKS = /\b(but|still|again|not|isn'?t|doesn'?t|didn'?t|won'?t|can'?t|broken|same (bug|issue|problem|error)|pero|sigue|todav[ií]a)\b|\?/i;
 
+// "Yes!" / "yeap" from the author or staff, answering someone who asked "was this resolved?", "is it
+// fixed?", "solved right?": the same as saying it's fixed.
+const AFFIRM = /^(yes|yeah|yep|yeap+|yup|yea|ya|sure|correct|confirmed|indeed|s[ií]|claro|exacto)\b[\s!.,]*(it is|it was|it'?s|it has|all good|resolved|fixed|solved|done|sorted)?[\s!.]*$/i;
+const ASKS_SORTED = /\b(resolved|fixed|solved|sorted|done|working|works|arreglad[oa]|resuelt[oa]|solucionad[oa])\b/i;
+const ASK_DOUBT = /\b(not|still|isn'?t|doesn'?t|didn'?t|no|sigue|todav[ií]a)\b/i;
+
+/** A short "yes" to the question right before it (or the message it replies to) asking whether it's sorted. */
+async function confirmsSorted(message, text) {
+  const t = String(text || '').replace(/<@[!&]?\d+>/g, '').trim();
+  if (!t || t.length > 40 || !AFFIRM.test(t)) return false;
+  const msgs = message.channel?.messages;
+  let asked = message.reference?.messageId ? await msgs?.fetch?.(message.reference.messageId).catch(() => null) : null;
+  if (!asked) {
+    const before = await msgs?.fetch?.({ before: message.id, limit: 6 }).catch(() => null);
+    asked = [...(before?.values?.() || [])].find(m => !m.author?.bot && m.author?.id !== message.author?.id) || null;
+  }
+  const q = String(asked?.content || '').replace(/<@[!&]?\d+>/g, ' ');
+  return Boolean(asked && !asked.author?.bot && q.includes('?') && ASKS_SORTED.test(q) && !ASK_DOUBT.test(q));
+}
+
 /**
  * A later message in a triaged thread (no bot mention). No reactions: the bot either does something
  * visible or stays quiet.
@@ -1397,7 +1417,7 @@ async function handleFollowUp(message, { media = [], quiet = false, details = fa
   const who = `${message.member?.displayName || message.author.username}${isAuthor ? ' (author)' : ''}`;
   // Only a real answer (some text or a screenshot) counts as the info the team asked for, not "ok" or "thanks".
   const staff = isStaffMessage(message);
-  const sorted = (isAuthor || staff) && CHECKIN_STATUSES.includes(report.status) && !media.length && saysFixed(text);
+  const sorted = (isAuthor || staff) && CHECKIN_STATUSES.includes(report.status) && !media.length && (saysFixed(text) || await confirmsSorted(message, text));
   const wasWaiting = !sorted && isAuthor && report.status === 'needs_info'
     && (media.length > 0 || (text.length >= 15 && !/^(ok|okay|thanks|thank you|thx|ty|sure|yes|no|gracias|vale)\b[\s!.]*$/i.test(text)));
 
@@ -1681,7 +1701,7 @@ module.exports = {
   scheduleRepro,
   versionTips,
   privacyNote,
-  checkInSweep, closeStale, askWhenVague, asksOpen, pingFounder, saysFixed, toYou, fixArea, applyStatus, STATUS_META,
+  checkInSweep, closeStale, askWhenVague, asksOpen, pingFounder, saysFixed, confirmsSorted, toYou, fixArea, applyStatus, STATUS_META,
   startCheckIns,
   staffNote,
   STATUS_META,

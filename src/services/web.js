@@ -149,4 +149,4 @@ async function search(query, { limit = 6 } = {}, deps = {}) {
   return { results: out, answers: (data.answers || []).slice(0, 2).map(a => clip(typeof a === 'string' ? a : a.answer, 300)) };
 }
 
-module.exports = { search, read, checkUrl, privateIp, enabled, cappedText };
+module.exports = { search, read, checkUrl, privateIp, enabled, cappedText, realFetch };

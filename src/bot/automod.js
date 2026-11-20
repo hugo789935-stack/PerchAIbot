@@ -803,9 +803,10 @@ function dmText(guild, violation, { caseNo = null, strikes = 0, nextMinutes = 0,
   if (violation.protective) {
     const what = String(violation.reason || 'an API key').replace(/^Posted /, '').replace(/ in public$/, '');
     const rotate = (violation.secrets || []).map(x => x.rotate).filter(Boolean)[0];
+    const advice = (violation.secrets || []).map(x => x.advice).filter(Boolean)[0];
     return [
       `**Heads up: I removed your message in ${guild.name}** because it contained ${what}.`,
-      `Anyone who saw it could use it, so revoke it and create a new one now${rotate ? `: <${rotate}>` : '.'}`,
+      advice && !rotate ? `Anyone who saw it could use it: ${advice}.` : `Anyone who saw it could use it, so revoke it and create a new one now${rotate ? `: <${rotate}>` : '.'}`,
       'This is not a strike and nothing else happens.',
       tag
     ].join('\n');
