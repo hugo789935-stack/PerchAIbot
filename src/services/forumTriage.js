@@ -1271,8 +1271,10 @@ async function handleNewPost(thread, { starter, media = [], authorName = '', ans
   const existing = db.getForumReportByThread(thread.id);
   if (existing) return existing;
   const client = thread.client;
-  const title = thread.name || 'Untitled';
-  const content = starter?.content || '';
+  // Secrets never reach the AI or the staff card, even if AutoMod hasn't removed the post yet.
+  const L = require('./linkSafety');
+  const title = L.redactSecrets(thread.name || 'Untitled');
+  const content = L.redactSecrets(starter?.content || '');
 
   const { analysis, related, model } = await analyzePost({ title, content, media, authorName, threadId: thread.id });
   // Solved before? (by meaning, from the memory of solved posts)

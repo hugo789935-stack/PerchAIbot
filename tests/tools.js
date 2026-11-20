@@ -4494,6 +4494,19 @@ rl.on('line', (l) => {
     }
   });
 
+  await test('privacy: keys, passwords and card numbers are never stored in the archive, answers, tickets or tool logs', () => {
+    const secret = 'card 4111 1111 1111 1111 and password: Tr0ub4dor&3';
+    db.archiveMessage({ id: 'scrub1', channelId: 'c1', guildId: 'g1', author: { id: 'u1', username: 'u' }, content: secret, createdTimestamp: Date.now() });
+    const row = db.getDb().prepare("SELECT content FROM messages WHERE id = 'scrub1'").get();
+    assert.ok(!/4111|Tr0ub4dor/.test(row.content), row.content);
+    db.recordAiAnswer({ id: 'scrubA1', userId: 'u1', query: secret, answer: 'ok', status: 'ok' });
+    assert.ok(!/4111|Tr0ub4dor/.test(db.getDb().prepare("SELECT query FROM ai_answers WHERE id = 'scrubA1'").get().query));
+    const r = db.createForumReport({ thread_id: 'scrubT1', title: 'help', content: secret, category: 'account_billing' });
+    assert.ok(!/4111|Tr0ub4dor/.test(db.getForumReport(r.id).content));
+    db.recordToolExecution({ toolName: 'search_docs', args: { query: secret }, result: { ok: true } });
+    assert.ok(!/4111|Tr0ub4dor/.test(db.getDb().prepare("SELECT args FROM tool_executions ORDER BY created_at DESC LIMIT 1").get().args));
+  });
+
   /* --------------------------- security scan fixes --------------------------- */
   console.log('Security scan fixes');
 

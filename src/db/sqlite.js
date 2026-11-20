@@ -477,6 +477,9 @@ function isMessageArchived(id) {
   }
 }
 
+// Keys, passwords, card numbers and IBANs are never stored, whatever table (linkSafety.redactSecrets).
+const scrub = (v) => { try { return require('../services/linkSafety').redactSecrets(v); } catch (e) { return v; } };
+
 function archiveMessage(msg) {
   try {
     if (!msg?.id) return false;
@@ -497,7 +500,7 @@ function archiveMessage(msg) {
       String(msg.guildId || ''),
       String(msg.author?.id || msg.authorId || 'unknown'),
       msg.author?.tag || msg.author?.username || msg.authorTag || 'User',
-      msg.content || '',
+      scrub(msg.content || ''),
       msg.createdTimestamp || Date.now()
     );
     if (res.changes === 0) return false;
@@ -521,7 +524,7 @@ function archiveMessage(msg) {
 function updateArchivedMessage(msg) {
   try {
     if (!msg?.id || typeof msg.content !== 'string') return false;
-    return stmt('UPDATE messages SET content = ? WHERE id = ?').run(msg.content, String(msg.id)).changes > 0;
+    return stmt('UPDATE messages SET content = ? WHERE id = ?').run(scrub(msg.content), String(msg.id)).changes > 0;
   } catch (e) {
     return false;
   }
@@ -684,8 +687,8 @@ function recordAiAnswer(data) {
       id,
       String(data.userId || 'unknown'),
       String(data.channelId || ''),
-      String(data.query || '').slice(0, 4000),
-      String(data.answer || '').slice(0, 8000),
+      scrub(String(data.query || '')).slice(0, 4000),
+      scrub(String(data.answer || '')).slice(0, 8000),
       data.effort || 'low',
       data.provider || 'vertex',
       data.model || '',
@@ -726,11 +729,11 @@ function recordToolExecution(data) {
   try {
     getDb();
     const id = newId();
-    let result = json(data.result) || '';
+    let result = scrub(json(data.result) || '');
     if (result.length > 20000) result = result.slice(0, 20000);
     stmt(`INSERT INTO tool_executions (id, answer_id, tool_name, args, result, duration_ms, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(
-      id, data.answerId || null, data.toolName || 'unknown', json(data.args) || '{}', result,
+      id, data.answerId || null, data.toolName || 'unknown', scrub(json(data.args) || '{}'), result,
       data.durationMs || 0, data.status || 'success', Date.now()
     );
     return id;
@@ -1338,7 +1341,7 @@ function createForumReport(data) {
       summary, verdict, analysis, status, model, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     String(data.thread_id), data.forum_id || null, data.guild_id || null, data.author_id || null, data.author_name || null,
-    String(data.title || 'Untitled').slice(0, 300), String(data.content || '').slice(0, 8000), data.category || 'other',
+    scrub(String(data.title || 'Untitled')).slice(0, 300), scrub(String(data.content || '')).slice(0, 8000), data.category || 'other',
     data.severity || 'low', data.area || null, data.summary || null, data.verdict || null, json(data.analysis) || null,
     data.status || 'open', data.model || null, now, now
   );
