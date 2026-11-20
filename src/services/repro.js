@@ -862,11 +862,19 @@ async function runChecks(input, deps = {}) {
       // The fixed replay didn't show it (or couldn't be planned): the CLI agent tries step by step,
       // reading the screen after each key. Not on re-checks, which replay a known plan.
       if (['not_reproduced', 'unclear', 'skipped'].includes(t.verdict) && !input.tuiPlan && runner.session && (box.jobs || []).includes('tui') && cfg().tuiAgent?.enabled !== false) {
-        // Signed in (the staff account the sandbox saved with scripts/perch_login.sh) only when staff asked
-        // for it with "Try signed in" on the card: never on its own from a member's post.
-        const signedIn = input.signedIn === true && cfg().tuiAgent?.signedIn !== false;
-        const ag = await (deps.tuiAgent || require('./reproTuiAgent')).runTuiAgent(input, { runner, ai, models: aiModels(), version: cliVersion, node: t.node || 22, cols: t.plan?.cols || 120, rows: t.plan?.rows || 35, usage, signedIn })
-          .catch(e => ({ lines: [`⚠️ CLI agent${signedIn ? ' (signed in)' : ''}: ${mdSafe(e.message, 120)}`], reproduced: [], files: [], verdict: 'error' }));
+        // Signed out first. Signed in (the test account the sandbox saved with scripts/perch_login.sh) when
+        // staff press "Try signed in", or on its own when the signed-out try says it needs an account
+        // (tuiAgent.autoSignedIn: false keeps that to the button). The agent never types secrets or /login.
+        const allowSignedIn = cfg().tuiAgent?.signedIn !== false;
+        const runAgent = (si) => (deps.tuiAgent || require('./reproTuiAgent')).runTuiAgent(input, { runner, ai, models: aiModels(), version: cliVersion, node: t.node || 22, cols: t.plan?.cols || 120, rows: t.plan?.rows || 35, usage, signedIn: si })
+          .catch(e => ({ lines: [`⚠️ CLI agent${si ? ' (signed in)' : ''}: ${mdSafe(e.message, 120)}`], reproduced: [], files: [], verdict: 'error' }));
+        let signedIn = input.signedIn === true && allowSignedIn;
+        let ag = await runAgent(signedIn);
+        if (ag.verdict === 'needs_account' && !signedIn && allowSignedIn && cfg().tuiAgent?.autoSignedIn !== false) {
+          add({ lines: ['-# Signed out it needs an account, so I tried again with the test account.'], reproduced: [] });
+          signedIn = true;
+          ag = await runAgent(true);
+        }
         verdicts.tuiAgent = ag.verdict || 'error';
         if (ag.verdict === 'needs_account' && !signedIn) ag.lines = [...(ag.lines || []), '-# Staff can press **Try signed in** on the card to test it with the staff account.'];
         add(ag);
