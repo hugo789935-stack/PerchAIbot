@@ -176,6 +176,24 @@ async function main() {
     assert.ok(ref.automod.antiSpam, 'other sections untouched');
   });
 
+  await test('legacy keyword triggers migrate to trigger/matchType/replyEmbed', () => {
+    const r = config.migrateTriggerRule({ id: 'x', enabled: true, label: 'L', keywords: ['co-authored-by', 'made-with: perch', 'a.b'], title: 'T', body: 'B' });
+    assert.strictEqual(r.matchType, 'regex');
+    assert.strictEqual(r.trigger, 'co-authored-by|made-with: perch|a\\.b');
+    assert.ok(new RegExp(r.trigger, 'i').test('how do i remove made-with: Perch?'));
+    assert.ok(!new RegExp(r.trigger, 'i').test('axb'));
+    assert.deepStrictEqual(r.replyEmbed, { title: 'T', description: 'B', color: '#2f5e43' });
+    assert.ok(!('keywords' in r) && r.id === 'x' && r.enabled === true);
+    assert.deepStrictEqual(config.migrateTriggerRule({ id: 'y', keywords: ['promo'] }).matchType, 'contains');
+    const modern = { id: 'z', trigger: 'hi', matchType: 'exact' };
+    assert.strictEqual(config.migrateTriggerRule(modern), modern);
+  });
+
+  await test('seeded triggers in data/config.json all load with a trigger', () => {
+    const seeded = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'config.json'), 'utf8')).triggers.rules;
+    for (const r of seeded.map(config.migrateTriggerRule)) assert.ok(r.trigger && r.matchType && r.replyEmbed?.description, r.id);
+  });
+
   await test('secrets are never part of the public config', () => {
     config.saveConfig({ ai: { apiKey: 'AIzaSECRET' } });
     assert.ok(!JSON.stringify(config.publicConfig()).includes('AIzaSECRET'));
