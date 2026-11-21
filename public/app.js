@@ -2024,10 +2024,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const base = d.base || location.origin;
       document.getElementById('api-llms-link').href = `${base}/api/v1/llms.txt`;
       document.getElementById('api-base-note').textContent = /127\.0\.0\.1|localhost/.test(base) ? 'This dashboard is only reachable through the SSH tunnel, so these links work from this computer only until the API is published on a public HTTPS address.' : `Base address: ${base}`;
-      body.innerHTML = (d.keys || []).length ? d.keys.map(k => `<tr><td>${escapeHtml(k.name)}</td><td><code>${escapeHtml(k.prefix)}…</code></td><td>${escapeHtml(apiFmt(k.created))}</td><td>${escapeHtml(apiFmt(k.lastUsed))}</td><td><button class="btn btn-secondary btn-sm" data-revoke="${escapeHtml(k.id)}">Revoke</button></td></tr>`).join('') : '<tr><td colspan="5">No keys yet.</td></tr>';
+      body.innerHTML = (d.keys || []).length ? d.keys.map(k => `<tr><td>${escapeHtml(k.name)}</td><td><code>${escapeHtml(k.prefix)}…</code></td><td>${escapeHtml(apiFmt(k.created))}</td><td>${escapeHtml(apiFmt(k.lastUsed))}</td><td><button class="btn btn-secondary btn-sm" data-revoke="${escapeHtml(k.id)}" data-prefix="${escapeHtml(k.prefix)}">Revoke</button></td></tr>`).join('') : '<tr><td colspan="5">No keys yet.</td></tr>';
       body.querySelectorAll('[data-revoke]').forEach(b => b.addEventListener('click', async () => {
         if (!confirm('Revoke this key? Tools using it stop working right away.')) return;
         await fetch(`/api/api-keys/${encodeURIComponent(b.dataset.revoke)}`, { method: 'DELETE' });
+        if (b.dataset.prefix && document.getElementById('api-key-token').textContent.startsWith(b.dataset.prefix)) {
+          document.getElementById('api-key-new').hidden = true;
+          ['api-key-token', 'api-key-claude', 'api-key-curl'].forEach(id => { document.getElementById(id).textContent = ''; });
+        }
         loadApiKeys();
       }));
       return base;

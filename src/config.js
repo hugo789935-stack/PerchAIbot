@@ -328,8 +328,27 @@ function readFileConfig() {
   return null;
 }
 
+const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Early builds seeded triggers as { label, keywords[], title, body }; the bot and dashboard read
+// { trigger, matchType, replyEmbed }. Several keywords become one case-insensitive regex alternation.
+function migrateTriggerRule(rule) {
+  if (!isPlainObject(rule) || rule.trigger || !Array.isArray(rule.keywords)) return rule;
+  const { keywords, title, body, ...rest } = rule;
+  const words = keywords.map(k => String(k).trim()).filter(Boolean);
+  return {
+    ...rest,
+    trigger: words.length === 1 ? words[0] : words.map(escapeRegex).join('|'),
+    matchType: words.length === 1 ? 'contains' : 'regex',
+    replyText: '',
+    replyEmbed: { title: title || rule.label || '', description: body || '', color: '#2f5e43' }
+  };
+}
+
 function migrateLegacy(fileCfg) {
-  if (!fileCfg || !fileCfg.ai) return fileCfg;
+  if (!fileCfg) return fileCfg;
+  if (Array.isArray(fileCfg.triggers?.rules)) fileCfg.triggers.rules = fileCfg.triggers.rules.map(migrateTriggerRule);
+  if (!fileCfg.ai) return fileCfg;
   // Old builds stored a single `model` / `maxTokens` / `apiKey` and a fixed effort.
   const ai = fileCfg.ai;
   delete ai.apiKey;
@@ -402,6 +421,7 @@ const helpers = {
   saveConfig,
   publicConfig,
   deepMerge,
+  migrateTriggerRule,
   DEFAULT_CONFIG,
   CONFIG_PATH,
   DATA_DIR
