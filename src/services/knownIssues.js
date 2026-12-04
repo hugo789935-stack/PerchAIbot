@@ -25,7 +25,7 @@ const AREA = { cli: 'CLI', desktop: 'Desktop', web: 'Web', cloud: 'Cloud', accou
 /** The bugs worth listing: reproduced by the checks, reported by 2+ people, or marked "Seen" by staff. Most affected first. */
 function issues(forum = forumId()) {
   const all = db.listForumReports({ limit: 400 }).map(r => db.getForumReport(r.id)).filter(Boolean)
-    .filter(r => r.category === 'bug' && (!forum || r.forum_id === forum));
+    .filter(r => !db.isTestReport(r) && r.category === 'bug' && (!forum || r.forum_id === forum));
   const open = all.filter(r => !CLOSED.has(r.status))
     .map(r => ({ r, affected: (r.analysis?.affected_ids || []).length + 1, repro: r.analysis?.repro || {} }))
     .filter(x => x.repro.reproduced || x.affected >= 2 || x.r.status === 'acknowledged')
@@ -57,7 +57,7 @@ function render({ open, fixed }, { now = Date.now(), status = '' } = {}) {
   lines.push('', `-# Updated <t:${Math.floor(now / 1000)}:R>`);
   let text = lines.join('\n');
   while (text.length > 1990 && lines.length > 6) { lines.splice(lines.length - 3, 1); text = lines.join('\n'); }
-  return text.slice(0, 1990);
+  return require('../bot/formatter').fitMessage(text);
 }
 
 /** Create the board post (pinned, locked) or edit it when the content changed. */

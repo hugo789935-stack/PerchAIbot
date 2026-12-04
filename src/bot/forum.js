@@ -185,10 +185,19 @@ async function solveThread(client, threadId, resolvedBy = 'Perch Support', autoA
   const thread = await client.channels.fetch(threadId).catch(() => null);
   if (!thread || !thread.isThread()) throw new Error('Target thread not found');
 
+  // A suggestion is closed, not "solved": no Solved tag, and the idea stays logged for the team.
+  const report = db.getForumReportByThread?.(thread.id);
+  if (report?.category === 'feature_request') {
+    await require('../services/forumTriage').closeIdeaPost(client, report, { who: resolvedBy, thread });
+    return { ok: true, solved: false, closed: true, idea: true, threadId: thread.id, title: thread.name };
+  }
+
   const availableTags = thread.parent?.availableTags || [];
   const solvedKeyword = (config.helpForum?.solvedTagName || 'solved').toLowerCase();
   const solvedTag = availableTags.find(t => t.name.toLowerCase().includes(solvedKeyword) || t.name.toLowerCase().includes('resolved'));
 
+  // Our own Solved tag must not be followed as if staff had tagged it (a second closing note).
+  require('../services/forumTriage').markClosing(thread.id);
   // An archived post can't be edited: open it for the tag and the message, then close it again.
   const wasArchived = Boolean(thread.archived);
   if (wasArchived) await thread.setArchived(false, `Marked solved by ${resolvedBy}`).catch(() => {});
@@ -205,6 +214,7 @@ async function solveThread(client, threadId, resolvedBy = 'Perch Support', autoA
   }).catch(() => {});
 
   await require('../services/forumTriage').onSolved(client, thread.id, resolvedBy).catch(() => {});
+  if (report) await require('../services/closingSurvey').ask(db.getForumReport(report.id) || report, thread);
 
   if (autoArchive || wasArchived) {
     await thread.setArchived(true, `Resolved by ${resolvedBy}`).catch(() => {});

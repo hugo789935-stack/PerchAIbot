@@ -15,6 +15,9 @@ const crypto = require('crypto');
 const config = require('../config');
 
 const SCRYPT = { N: 16384, r: 8, p: 1 };
+const MAX_LENGTH = 512; // longer input is refused before any hashing
+// Async scrypt: hashing a password never blocks the bot.
+const scrypt = (password, salt, keylen, params) => new Promise((resolve, reject) => crypto.scrypt(password, salt, keylen, params, (err, key) => (err ? reject(err) : resolve(key))));
 const KEYLEN = 64;
 const WEAK = new Set(['perchadmin', 'password', 'password1', 'password123', '1234567890', '12345678910', 'qwertyuiop', 'perchbot123', 'perchai123']);
 
@@ -46,14 +49,14 @@ function source() {
 
 const isConfigured = () => source() !== 'none';
 
-function verify(password) {
-  if (typeof password !== 'string' || !password) return false;
+async function verify(password) {
+  if (typeof password !== 'string' || !password || password.length > MAX_LENGTH) return false;
   const stored = readStored();
   if (stored) {
     try {
       const params = { N: stored.N || SCRYPT.N, r: stored.r || SCRYPT.r, p: stored.p || SCRYPT.p };
       const want = Buffer.from(stored.hash, 'base64');
-      const got = crypto.scryptSync(password, Buffer.from(stored.salt, 'base64'), want.length || KEYLEN, params);
+      const got = await scrypt(password, Buffer.from(stored.salt, 'base64'), want.length || KEYLEN, params);
       return got.length === want.length && crypto.timingSafeEqual(got, want);
     } catch {
       return false;
@@ -68,19 +71,20 @@ function validateNew(password) {
   if (typeof password !== 'string') return 'Enter a new password.';
   if (password.length < 10) return 'Use at least 10 characters.';
   if (password.length > 200) return 'Use 200 characters or fewer.';
+  if (/[\u0000-\u001f\u007f]/.test(password)) return 'The password has a control character (a pasted line break?). Type it again.';
   if (/^(.)\1+$/.test(password) || WEAK.has(password.toLowerCase())) return 'That password is too easy to guess.';
   return null;
 }
 
-function setPassword(password) {
+async function setPassword(password) {
   const err = validateNew(password);
   if (err) throw new Error(err);
   const salt = crypto.randomBytes(16);
-  const hash = crypto.scryptSync(password, salt, KEYLEN, SCRYPT);
+  const hash = await scrypt(password, salt, KEYLEN, SCRYPT);
   const record = { algo: 'scrypt', ...SCRYPT, salt: salt.toString('base64'), hash: hash.toString('base64'), updatedAt: new Date().toISOString() };
   const file = authFile();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
+  const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(record, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmp, file);
   return { updatedAt: record.updatedAt };

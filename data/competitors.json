@@ -1,23 +1,61 @@
 {
-  "version": "2026-11-13",
+  "version": "2026-11-28a",
   "_comment": "Competitor profiles used by the compare_plans tool. Only entries with metadata.verified=true have pricing checked against the vendor's own docs (data/competitors/*.md). For the rest, the bot must NOT quote prices and should link to the vendor's pricing page. Bump `version` after editing so the DB re-seeds.",
   "tools": [
     {
       "id": "commandcode",
       "name": "Command Code",
       "category": "Coding agent (CLI, desktop app, IDE extensions)",
-      "pricing_model": "Monthly subscriptions with per-model credit allowances, plus BYOK",
+      "pricing_model": "Monthly subscriptions with per-model credit allowances at provider rates (no markup), plus a pay-as-you-go Provider plan and BYOK",
       "plans": [
-        { "name": "Go", "price": "$1/mo + processing fee", "limits": "$10 in credits (~9K requests on cheap open models), per-model allowances" },
-        { "name": "GOAT", "price": "$10/mo", "limits": "Larger credit pool with rolling 5-hour and weekly caps" },
-        { "name": "Pro", "price": "$20/mo", "limits": "Larger credit pool with rolling caps" },
-        { "name": "Max 10x / Max 20x", "price": "$100/mo / $200/mo", "limits": "Highest credit pools" }
+        {
+          "name": "Go",
+          "price": "$1/mo + processing fee",
+          "limits": "$10 pool. DeepSeek V4.1 Flash (latest): $10 a month (deal). Windows conflict between its own pages: $2/5h and $5/week, or $3 and $6"
+        },
+        {
+          "name": "GOAT",
+          "price": "$10/mo + processing fee",
+          "limits": "Up to $100. DeepSeek V4.1 Flash (latest): $100 a month (deal, 10x). $20 per 5 hours, $50 per week"
+        },
+        {
+          "name": "Pro",
+          "price": "$20/mo + processing fee",
+          "limits": "Up to $110 (adds Claude, GPT, Gemini). DeepSeek V4.1 Flash (latest): $110 a month (deal, 5.5x). $22 per 5 hours, $55 per week"
+        },
+        {
+          "name": "Max 10x / Max 20x",
+          "price": "$100/mo / $200/mo",
+          "limits": "Premium pool $100 / $200 and standard pool $150 / $300; DeepSeek V4.1 Flash uses the standard pool (1.5x). $45/$90 per 5 hours, $90/$180 per week"
+        },
+        {
+          "name": "Team Pro",
+          "price": "$40/mo",
+          "limits": "$40 pool at model rates (1x), $12 per 5 hours, $24 per week"
+        },
+        {
+          "name": "Provider (API)",
+          "price": "$15/mo + $1.01 card fee",
+          "limits": "Pay as you go at model rates, no usage windows"
+        }
       ],
-      "key_features": ["taste-1 model that learns your coding style", "Plan mode, permissions, hooks, MCP, skills", "Background tasks and git worktrees", "Desktop app and VS Code/Cursor extensions", "BYOK providers"],
-      "strengths": "Very cheap entry plan, strong focus on open-weight models, taste learning, token-efficient tools.",
-      "limitations": "Coding only. Frontier models draw down credit pools quickly. No citation verification, Writing Studio, financial forensics or verified deliverables.",
-      "comparison_vs_perch": "Command Code is a coding agent priced around open-model credits. Perch AI covers coding plus legal, finance and research with cited, verified output; Pro ($10/mo Early Access) includes Gemini 4 Hydrogen/Carbon/Argon, Claude Opus 5.5 and GPT-6.1 with a separate fair-use Roost lane, Flock multi-agent runs and CLI agents (Claude Code, Codex) in their own copy of your repo.",
-      "metadata": { "website": "https://commandcode.ai", "pricing_docs": "https://commandcode.ai/pricing", "docs": "https://commandcode.ai/docs", "verified": true, "checked": "2026-11-11" }
+      "key_features": [
+        "taste-1 model that learns your coding style",
+        "Plan mode, permissions, hooks, MCP, skills",
+        "Background tasks and git worktrees",
+        "Desktop app and VS Code/Cursor extensions",
+        "BYOK providers"
+      ],
+      "strengths": "Very cheap entry plan ($1), boosted DeepSeek V4.1 Flash allowances (10x on Go and GOAT), bills DeepSeek at half price outside peak hours (DeepSeek's peak hours are 01-04 and 06-10 UTC, Monday to Friday (35 of the week's 168 hours); every other hour, weekends included, is off-peak at half price), so the same dollars buy up to twice the tokens off-peak. Also Fast and Ultrafast DeepSeek variants.",
+      "limitations": "Never says it serves the 1017 build: its model is 'DeepSeek V4.1 Flash (latest)', dated Sep 10, 2026. Upstream provider not named (routes through Vercel, Cloudflare and OpenRouter gateways); no published speed or precision. Request content kept up to 30 days unless zero data retention is on; data from free models may be used for training. The DeepSeek deal has no published end date.",
+      "comparison_vs_perch": "On DeepSeek V4.1 Flash, in dollars of usage: Perch Pro $10 gives up to $150 a month (15x, with the 2x DeepSeek bonus through Dec 31, 2026) against Command Code GOAT $10 at $100 (10x). Command Code bills off-peak at half price, so in tokens it can match or beat Perch if you work off-peak; Perch charges the standard price at all hours. Perch is the only one that publishes how it serves the model (official 1017 weights, unmodified, on its own GPUs, 893 tok/s for one user) and offers an Unlimited DeepSeek pass ($99.99/30 days, no 5-hour or weekly limits).",
+      "metadata": {
+        "website": "https://commandcode.ai",
+        "pricing_docs": "https://commandcode.ai/docs/resources/pricing-limits",
+        "docs": "https://commandcode.ai/docs",
+        "verified": true,
+        "checked": "2026-11-23"
+      }
     },
     {
       "id": "opencode",
@@ -25,148 +63,657 @@
       "category": "Open-source terminal coding agent (TUI, desktop, web)",
       "pricing_model": "Free open-source CLI with BYOK; optional OpenCode Go subscriptions",
       "plans": [
-        { "name": "OpenCode CLI", "price": "Free (open source)", "limits": "Bring your own provider keys" },
-        { "name": "Go", "price": "$10/mo", "limits": "Lower-cost access to curated open coding models" },
-        { "name": "Go Plus", "price": "$40/mo", "limits": "Higher usage limits" },
-        { "name": "Go Teams", "price": "$20/member/mo", "limits": "Per-member limits" }
+        {
+          "name": "OpenCode CLI",
+          "price": "Free (open source)",
+          "limits": "Bring your own provider keys"
+        },
+        {
+          "name": "Pay as you go (Zen)",
+          "price": "Prepaid credit",
+          "limits": "60% off GLM 5.3 ($0.56 / $1.76 / $0.104 per 1M) and DeepSeek V4.1 Flash ($0.12 / $0.48 / $0.0024) since Nov 21, 2026, no end date given: 2.5x the list price per $1"
+        },
+        {
+          "name": "Go",
+          "price": "$10/mo",
+          "limits": "One shared pool across its models. DeepSeek V4.1 Flash 1017: $100 a month if used alone (10x), about 43,300 requests per 5 hours. 5-hour limit = 20% of the monthly allowance, weekly = 50% (resets Monday 00:00 UTC)"
+        },
+        {
+          "name": "Go Plus",
+          "price": "$40/mo",
+          "limits": "DeepSeek V4.1 Flash 1017: $200 a month (5x), about 86,700 requests per 5 hours"
+        },
+        {
+          "name": "Go Teams",
+          "price": "$20/member/mo (2-member minimum)",
+          "limits": "Each member has their own pool, $5 more than Go per model: DeepSeek V4.1 Flash 1017 $105 per member (5.25x)"
+        }
       ],
-      "key_features": ["Terminal-first TUI", "Desktop app and web UI", "Switch between many providers", "LSP integration", "Plugins and skills"],
-      "strengths": "Open source, no lock-in, huge provider choice, free if you already pay for API keys.",
-      "limitations": "Coding only; you bring and pay for models yourself (Go covers open models). No citation verification, verified deliverables, financial suites or built-in verifier agents.",
-      "comparison_vs_perch": "OpenCode is a great free coding CLI if you bring your own keys. Perch AI includes the frontier models in the plan (Pro $10/mo Early Access, up to $150 of usage a month), works across Web, Desktop and CLI with one memory, and adds verified citations, Flock and deliverables for non-coding work. Perch also supports BYOK on every plan.",
-      "metadata": { "website": "https://opencode.ai", "pricing_docs": "https://opencode.ai/docs/console/go", "docs": "https://opencode.ai/docs/", "verified": true, "checked": "2026-11-11" }
+      "key_features": [
+        "Terminal-first TUI",
+        "Desktop app and web UI",
+        "Switch between many providers",
+        "LSP integration",
+        "Plugins and skills"
+      ],
+      "strengths": "Open source CLI, huge provider choice. Go serves the DeepSeek V4.1 Flash 1017 build, says how it affords it ('bulk discounts and reserved GPU capacity') and bills DeepSeek at $0.15/$0.60 per 1M off-peak and double during peak (DeepSeek's peak hours are 01-04 and 06-10 UTC, Monday to Friday (35 of the week's 168 hours); every other hour, weekends included, is off-peak at half price), so dollars stretch further in tokens off-peak. DeepSeek endpoint is no-training and zero data retention. On Nov 19 it said 44% of its tokens that day (16T) were served by its own GPUs, with 10x the hardware coming. Since Nov 21, GLM 5.3 and DeepSeek V4.1 Flash are 60% off on pay-as-you-go (Go allowances unchanged).",
+      "limitations": "Coding only. The DeepSeek V4.1 Flash endpoint is blocked until an admin selects the 'Global' region (default regions are Europe and the US). No annual price; no published speed or precision; the rest of its traffic goes to providers it doesn't name.",
+      "comparison_vs_perch": "On DeepSeek V4.1 Flash: OpenCode Go $10 gives $100 a month (10x), Perch Pro $10 gives up to $150 (15x with the 2x bonus through Dec 31, 2026). Off-peak half-price billing can give OpenCode more tokens per dollar. Perch adds the Unlimited DeepSeek pass ($99.99/30 days, no 5-hour or weekly limits), publishes its serving setup and speed, and works across Web, Desktop and CLI with one memory. Perch also supports BYOK on every plan.",
+      "metadata": {
+        "website": "https://opencode.ai",
+        "pricing_docs": "https://opencode.ai/docs/console/go",
+        "docs": "https://opencode.ai/docs/",
+        "verified": true,
+        "checked": "2026-11-23"
+      }
     },
     {
       "id": "cursor",
       "name": "Cursor",
-      "category": "AI code editor (VS Code fork)",
-      "pricing_model": "Freemium subscriptions",
-      "plans": [],
-      "key_features": ["Tab completion and inline edits", "Agent mode inside the editor", "Codebase indexing", "Multiple model providers"],
-      "strengths": "Best-in-class in-editor experience for developers who live in an IDE.",
-      "limitations": "Editor-centric and coding only; no citation verification or legal/finance workflows.",
+      "category": "AI code editor and coding agent (IDE, CLI, cloud agents)",
+      "pricing_model": "Sold as part of The X Subscription (Grok, Cursor and X in one plan): flat monthly or annual tiers with a weekly pool of usage for Cursor's own models (Grok and Composer), with third-party models and extra usage paid from prepaid credit at API list price.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/mo",
+          "limits": "Limited AI usage: limited Agent and Chat requests plus Tab completions with Cursor models (Grok and Composer). No third-party models."
+        },
+        {
+          "name": "Plus",
+          "price": "$8/mo ($80/yr)",
+          "limits": "Base weekly usage pool for Cursor models (Grok 4.7, Grok 4.6, Grok 4.5, Composer 2.5), shared with Grok Chat, Voice, Imagine and Build; includes Grok API access (billed separately). Fixed settings: Fast off, medium effort, Grok 4.7 at 256k context. No Auto, Cloud Agents, Automations, Bugbot, Origin, third-party models or own API keys."
+        },
+        {
+          "name": "Premium",
+          "price": "$30/mo ($300/yr)",
+          "limits": "4x Plus usage in the weekly pool. Adds Cloud Agents and Automations, Origin code hosting, Bugbot AI code review, Grok Bot, and third-party models (Claude, GPT, Gemini) at API list price paid from prepaid credit."
+        },
+        {
+          "name": "Super",
+          "price": "$100/mo ($1,000/yr)",
+          "limits": "15x Plus usage in the weekly pool, everything in Premium, plus priority model access at peak times. Third-party models billed separately at API list price."
+        },
+        {
+          "name": "Ultra",
+          "price": "$200/mo ($2,000/yr)",
+          "limits": "50x Plus usage in the weekly pool, everything in Super, plus earliest access to new products and models. Third-party models billed separately at API list price."
+        },
+        {
+          "name": "Teams",
+          "price": "$30, $100 or $200 per seat/mo (Premium, Super or Ultra seat)",
+          "limits": "Each seat gets the same weekly usage as the matching individual plan; seat tiers can be mixed (Plus not available for teams). Adds centralized billing and admin, usage analytics, team-wide privacy mode, team marketplace for rules/skills/plugins, custom Chat data retention, SAML/OIDC SSO. Eligible third-party model requests (including BYOK) carry a Cursor Token Rate of $0.25 per million tokens."
+        },
+        {
+          "name": "Enterprise",
+          "price": "Custom (contact sales)",
+          "limits": "Pooled usage across Grok and Cursor, invoice/PO billing, SCIM, granular and group-level spend controls, audit logs, repository/model/MCP access controls, priority support."
+        },
+        {
+          "name": "Legacy Cursor plans (closed to new customers)",
+          "price": "Hobby free; Pro $20/mo; Pro+ $60/mo; Ultra $200/mo; Teams Standard $40/user/mo; Teams Premium $120/user/mo; Start (India) INR 649/mo",
+          "limits": "Two monthly usage pools (Cursor Models and Other Models) plus optional on-demand pay-as-you-go usage; existing subscribers keep them until they switch or cancel."
+        }
+      ],
+      "key_features": [
+        "Agent in editor, CLI and iOS app",
+        "Cloud Agents and Automations (Premium and above)",
+        "Bugbot AI code review and Origin code hosting (Premium and above)",
+        "Tab completions",
+        "Cursor Router Auto modes (Cost on individual plans; Balance and Intelligence on Teams/Enterprise)",
+        "Third-party models (Claude, GPT, Gemini) at API list price from prepaid credit",
+        "Prepaid credit top-ups and Auto Top-up with a monthly additional-usage cap",
+        "Bring your own API key (not on Plus)"
+      ],
+      "strengths": "Usage refreshes weekly and is shared with Grok apps, with a low $8 entry tier and clear per-token rates for overage (for example Composer 2.5 at $0.5 input / $2.5 output per million tokens). Premium and above bundle cloud agents, automations, code review and code hosting.",
+      "limitations": "Only Cursor's own models (Grok and Composer) are included in the plan; Claude, GPT and Gemini always cost extra at API list price, and Plus cannot use them at all. Included usage is expressed only as multiples of Plus (4x, 15x, 50x) rather than an exact request or dollar amount.",
       "comparison_vs_perch": "Cursor is an editor. Perch AI is a verifiable coworker across Web, Desktop and CLI that also handles research, legal and finance work with cited sources, and runs CLI agents and Flock multi-agent jobs.",
-      "metadata": { "website": "https://cursor.com", "pricing_docs": "https://cursor.com/pricing", "verified": false }
+      "metadata": {
+        "website": "https://cursor.com",
+        "pricing_docs": "https://cursor.com/pricing",
+        "verified": true,
+        "checked": "2026-11-24"
+      }
     },
     {
       "id": "claudecode",
-      "name": "Claude Code",
-      "category": "Anthropic's terminal coding agent",
-      "pricing_model": "Included with Claude subscriptions or billed via the Anthropic API",
-      "plans": [],
-      "key_features": ["Agentic coding in the terminal and IDEs", "Claude models"],
-      "strengths": "Excellent coding agent backed by Anthropic's models.",
-      "limitations": "Anthropic models only.",
+      "name": "Claude Code (Anthropic)",
+      "category": "Agentic coding tool (terminal CLI, IDE extensions, desktop, web and mobile)",
+      "pricing_model": "Included in paid Claude subscriptions (Pro, Max, Ultra, Team, Enterprise) with usage limits on a rolling 5-hour window plus a weekly cap shared with Claude chat, or pay per token via an Anthropic Console API key or cloud providers.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/mo",
+          "limits": "Limited usage every 5 hours and every week; Claude Code is not included (Claude Code: No on Free). Sonnet and Haiku only, no Opus."
+        },
+        {
+          "name": "Pro",
+          "price": "$20/mo monthly ($17/mo with annual, $200 billed up front)",
+          "limits": "Includes Claude Code. 1x baseline limit every 5 hours and every week (at least 5x Free per 5-hour session), shared across Claude chat, desktop, mobile and Claude Code. Opus, Sonnet and Haiku; Fable only via paid usage credits. Optional usage credits beyond the limit at standard API rates."
+        },
+        {
+          "name": "Max",
+          "price": "$100/mo (monthly billing only)",
+          "limits": "5x Pro usage every 5 hours and every week. Fable included for up to 50% of weekly limits. $100/month in Claude Platform API credits. Priority access at high traffic times; early access to advanced features."
+        },
+        {
+          "name": "Ultra",
+          "price": "$200/mo (monthly billing only)",
+          "limits": "No 5-hour limit for verified accounts; 10x Pro usage every week. Fable included for up to 50% of weekly limits. $200/month in Claude Platform API credits. Priority access at high traffic times."
+        },
+        {
+          "name": "Team, Standard seat",
+          "price": "$20/seat/mo billed annually ($25 monthly)",
+          "limits": "For teams of 2 to 150. More usage than Pro per seat (5-hour and weekly windows) including Claude Code and Cowork; SSO, central billing, admin controls, usage analytics, no training on content by default, mix and match seat types; up to $500/month in pooled API credits for the team; Code Review, PR Steward and Claude Approvals on Team plans."
+        },
+        {
+          "name": "Team, Premium seat",
+          "price": "$100/seat/mo billed annually ($125 monthly)",
+          "limits": "5x more usage than Standard seats; Fable for up to 50% of weekly limits on premium seats. Usage credits can be enabled with org, group or member spend limits."
+        },
+        {
+          "name": "Enterprise",
+          "price": "$20/seat/mo billed annually plus usage at API rates (20 seat minimum)",
+          "limits": "Usage billed at API rates and scales with model and task; admin user/org spend limits, RBAC, SCIM, audit logs, Compliance API, custom data retention, IP allowlisting, HIPAA-ready option. Self-serve or sales-assisted."
+        },
+        {
+          "name": "API pay-as-you-go (Console key or cloud providers)",
+          "price": "Per token, e.g. Opus 5.5 $4 input / $20 output per MTok; Sonnet 5.5 $2 / $10; Haiku 5.5 $0.10 / $0.50 (prompts up to 100K tokens); Fable 5.2 $8 / $40",
+          "limits": "No subscription caps, billed per token through the Anthropic Console, Amazon Bedrock, Google Cloud or Microsoft Foundry; batch saves 50%; fast mode for Opus 5.5 and Fable 5.2 at 2x standard pricing."
+        }
+      ],
+      "key_features": [
+        "Terminal CLI, VS Code and JetBrains extensions, desktop app, web and mobile cloud sessions",
+        "Subagents, agent teams, hooks, skills, plugins, MCP servers",
+        "Claude Code in Slack, Remote Control, scheduled cloud tasks, Ultrareview (subscription sign-in required)",
+        "Code Review, PR Steward and Claude Approvals for GitHub (Team and Enterprise)",
+        "Usage credits to continue past plan limits at standard API rates",
+        "Works with API keys via Anthropic Console, Amazon Bedrock, Google Cloud, Microsoft Foundry or LLM gateways"
+      ],
+      "strengths": "One subscription pool covers Claude chat and Claude Code, with Max and Ultra adding monthly API credits ($100 and $200) and Fable access. Same tool can run on a subscription or pure per-token API billing across several cloud providers.",
+      "limitations": "Limits are not published as fixed message or token counts; they are expressed as multiples of Pro on 5-hour and weekly windows and depend on model and context size. Only Anthropic Claude models are supported, and the Free plan does not include Claude Code.",
       "comparison_vs_perch": "Not either/or: Perch Desktop runs Claude Code (and Codex) as CLI agents on your own plan, each in its own copy of your repo, so several can work in parallel and you merge when done (Pro and Ultra).",
-      "metadata": { "website": "https://www.anthropic.com/claude-code", "pricing_docs": "https://www.anthropic.com/pricing", "verified": false }
+      "metadata": {
+        "website": "https://www.anthropic.com/claude-code",
+        "pricing_docs": "https://claude.com/pricing",
+        "verified": true,
+        "checked": "2026-11-24"
+      }
     },
     {
       "id": "copilot",
       "name": "GitHub Copilot",
-      "category": "AI coding assistant for IDEs and GitHub",
-      "pricing_model": "Per-user subscriptions",
-      "plans": [],
-      "key_features": ["Inline completions", "Chat and agent mode in IDEs", "GitHub pull request integration"],
-      "strengths": "Deep GitHub integration and broad IDE support.",
-      "limitations": "Focused on code inside GitHub/IDEs; no verified citations or non-code deliverables.",
-      "comparison_vs_perch": "Copilot assists inside your editor. Perch AI does whole tasks end to end, with sources attached, across code, research, legal and finance.",
-      "metadata": { "website": "https://github.com/features/copilot", "pricing_docs": "https://github.com/features/copilot/plans", "verified": false }
+      "category": "AI coding assistant and agent (IDE extensions, CLI, cloud agent, code review)",
+      "pricing_model": "Per-user monthly subscriptions that include a monthly allowance of GitHub AI Credits (1 credit = $0.01, consumed per token by model), with additional usage billed at $0.01 per credit against a user-set budget; premium requests have been replaced by AI Credits.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0",
+          "limits": "2,000 completions per month; limited chat and agent usage from an allowance of GitHub AI Credits; models via auto model selection only (pricing page cites Haiku 4.5, GPT-5 mini and more); Copilot CLI and agent mode included; Copilot Fusion Standard. No code review or Copilot in the cloud; cannot buy additional credits."
+        },
+        {
+          "name": "Student",
+          "price": "Free for verified students",
+          "limits": "Allowance of GitHub AI Credits, unlimited code completions, auto model selection only; excludes third-party agents."
+        },
+        {
+          "name": "Pro",
+          "price": "$10/user/mo",
+          "limits": "1,500 AI credits per month ($15 value): 1,000 base credits plus 500 flex allotment. Unlimited code completions and next edit suggestions (not billed in credits). Copilot in the cloud, code review, model selection, third-party agents (Claude Code and Codex). Can purchase additional credits."
+        },
+        {
+          "name": "Pro+",
+          "price": "$39/user/mo",
+          "limits": "7,000 AI credits per month ($70 value): 3,900 base plus 3,100 flex. Premium models including Opus, audit logs, delegation to third-party coding agents, Copilot Fusion Standard, High and Max."
+        },
+        {
+          "name": "Max",
+          "price": "$100/user/mo",
+          "limits": "20,000 AI credits per month ($200 value): 10,000 base plus 10,000 flex. Everything in Pro+ plus priority access to new models and features."
+        },
+        {
+          "name": "Business",
+          "price": "$19/granted seat/mo",
+          "limits": "1,900 AI credits per user per month contributed to an org-wide shared pool; usage beyond the pool charged at $0.01 per AI credit; centralized management, policy control and admin spending limits."
+        },
+        {
+          "name": "Enterprise",
+          "price": "$39/granted seat/mo",
+          "limits": "3,900 AI credits per user per month in a shared pool; usage beyond the pool at $0.01 per credit; requires GitHub Enterprise Cloud; priority access to premium models and enterprise-grade capabilities."
+        },
+        {
+          "name": "Copilot access (eligible enterprises)",
+          "price": "$0 seat for GitHub Enterprise Cloud users, or $10/user/mo as Copilot Standalone",
+          "limits": "Same features and models as Copilot Enterprise but no included credits; all metered usage billed from first use."
+        }
+      ],
+      "key_features": [
+        "Unlimited inline completions and next edit suggestions on paid plans (not billed in credits)",
+        "Agent mode in VS Code, Visual Studio, JetBrains, Eclipse and Xcode",
+        "Copilot in the cloud (assign issues, creates pull requests) and pull request code review",
+        "Copilot CLI and Copilot app on all plans",
+        "Third-party coding agents (Claude, Codex)",
+        "Multi-vendor models: Anthropic Claude, OpenAI GPT, Google Gemini, xAI Grok, Microsoft MAI, Kimi",
+        "BYOK in VS Code, JetBrains, Xcode, Copilot CLI, Copilot app and SDK; enterprise custom models (preview)"
+      ],
+      "strengths": "Low entry price ($10/mo) with exact published credit allowances (1,500 / 7,000 / 20,000 credits) and transparent $0.01-per-credit overage. Deep GitHub integration and a very broad multi-vendor model list.",
+      "limitations": "Usage is token-metered in AI Credits that vary by model, so the number of agent tasks per month is not fixed, and the flex allotment portion may change over time. Included credits reset on the first of each month and do not roll over; Free is limited to auto model selection.",
+      "comparison_vs_perch": "GitHub Copilot now meters with GitHub AI Credits (1 credit = $0.01): Pro $10 with 1,500, Pro+ $39 with 7,000. Perch AI Pro is $10 during Early Access with up to $150 of usage a month (DeepSeek V4.1 Flash up to $150 with the bonus through Dec 31, 2026), plus Roost, Flock, cloud agents and CLI agents.",
+      "metadata": {
+        "website": "https://github.com/features/copilot",
+        "pricing_docs": "https://github.com/features/copilot/plans",
+        "verified": true,
+        "checked": "2026-11-24"
+      }
     },
     {
       "id": "windsurf",
-      "name": "Windsurf",
-      "category": "Agentic IDE",
-      "pricing_model": "Freemium subscriptions",
-      "plans": [],
-      "key_features": ["Agentic coding flows in the editor", "Workspace indexing"],
-      "strengths": "Smooth agentic editing experience.",
-      "limitations": "Coding only, editor-centric.",
-      "comparison_vs_perch": "Windsurf is an agentic IDE. Perch AI is a multi-surface verifiable coworker for code and professional work, with cited outputs and multi-agent verification.",
-      "metadata": { "website": "https://windsurf.com", "pricing_docs": "https://windsurf.com/pricing", "verified": false }
+      "name": "Windsurf (now Devin Desktop, by Cognition)",
+      "category": "AI code editor (agentic IDE), rebranded as Devin Desktop",
+      "pricing_model": "Windsurf has been renamed Devin Desktop and windsurf.com/pricing redirects to devin.ai/pricing; it uses Devin's shared self-serve plans with token-based daily and weekly usage quotas (replacing prompt credits in March 2026) and extra usage at API list prices.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/mo",
+          "limits": "Light quota to code with agents, limited model availability, unlimited inline edits and unlimited Tab completions; when quota runs out, wait for the daily or weekly reset."
+        },
+        {
+          "name": "Pro",
+          "price": "$20/mo",
+          "limits": "Daily and weekly token-based quota (daily allowance is more than 1/7 of weekly) shared across Devin Desktop, Devin CLI and Devin cloud sessions; full model availability including frontier models from OpenAI, Claude, Gemini and SpaceXAI; free use of SWE-2; cloud agents (Devin Cloud); extra usage at API pricing; can use a ChatGPT plan to pay for GPT usage."
+        },
+        {
+          "name": "Max",
+          "price": "$200/mo",
+          "limits": "Everything in Pro with a significantly larger weekly quota and no daily cap; Devin Bots access."
+        },
+        {
+          "name": "Teams",
+          "price": "$80/mo flat (charged as prepaid on-demand credits)",
+          "limits": "Up to 100 members sharing one on-demand credit pool (no per-member allowance); SAML/OIDC SSO; cost controls with 3 usage tiers; centralized billing; Free mode (SWE-2) with 2 concurrent free cloud sessions per user."
+        },
+        {
+          "name": "Enterprise",
+          "price": "Custom (contact sales)",
+          "limits": "Billed in Agent Compute Units (ACUs) per contract; SCIM, RBAC, centralized admin, dedicated deployment/VPC option. Legacy Windsurf Enterprise plans keep their prompt-credit model (add-on credits $120 per 1,000 pooled credits)."
+        },
+        {
+          "name": "Grandfathered Windsurf plans",
+          "price": "Pro $15/mo; Teams $30/seat/mo (Developer seat)",
+          "limits": "Existing Windsurf subscribers keep their old price indefinitely but were moved to the quota system."
+        }
+      ],
+      "key_features": [
+        "Devin Desktop IDE (formerly Windsurf Editor) with Cascade agent",
+        "Agent Command Center: Spaces, Kanban view, multi-agent management",
+        "Agent Client Protocol (ACP) to run third-party agents",
+        "Unlimited Tab completions and inline edits on all plans",
+        "SWE-family in-house models (SWE-2 free on Pro)",
+        "Windsurf plugin for JetBrains IDEs still available",
+        "Use your ChatGPT plan for GPT model usage"
+      ],
+      "strengths": "Unlimited Tab and inline edits even on Free, and the in-house SWE-2 model is free on paid plans, with the editor now bundled with Devin cloud agents and CLI under one quota.",
+      "limitations": "Quotas are token-based and not published as exact numbers (only 'light' and 'significantly higher'), and the standalone Windsurf brand and plans no longer exist; pricing is now set on Devin's pages.",
+      "comparison_vs_perch": "Windsurf is now Devin Desktop and sells Devin's plans (Pro $20, Max $200, Teams $80 flat). Perch AI Pro is $10 a month during Early Access with up to $150 of usage, frontier models picked by hand, Roost over open models, Web, Desktop and CLI with one memory, and BYOK and local models on every plan.",
+      "metadata": {
+        "website": "https://windsurf.com",
+        "pricing_docs": "https://windsurf.com/pricing",
+        "verified": true,
+        "checked": "2026-11-24"
+      }
     },
     {
       "id": "devin",
-      "name": "Devin",
-      "category": "Autonomous cloud software engineer",
-      "pricing_model": "Usage-based (compute units) subscriptions",
-      "plans": [],
-      "key_features": ["Cloud VM with shell, editor and browser", "Ticket-to-PR automation"],
-      "strengths": "Long autonomous engineering tasks in the cloud.",
-      "limitations": "Coding only; cloud-only workspace.",
+      "name": "Devin (Cognition)",
+      "category": "Autonomous AI software engineer (cloud agents, CLI, desktop IDE, code review)",
+      "pricing_model": "Self-serve flat monthly plans with daily and/or weekly token-based usage quotas shared across Devin cloud sessions, Devin CLI and Devin Desktop, plus prepaid on-demand credits at API pricing; Enterprise is billed in Agent Compute Units (ACUs).",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/mo",
+          "limits": "Limited Devin usage (light quota), limited model availability, unlimited inline edits and Tab completions, Devin Review and DeepWiki. 1 member."
+        },
+        {
+          "name": "Pro",
+          "price": "$20/mo",
+          "limits": "Daily and weekly usage quota (daily more than 1/7 of weekly) covering Devin sessions, Devin CLI and Devin Desktop; frontier models from OpenAI, Claude, Gemini and SpaceXAI; free SWE-2; cloud agents; up to 10 concurrent sessions; Slack, Linear and MCP integrations; pay-as-you-go on-demand credits past quota. 1 member only."
+        },
+        {
+          "name": "Max",
+          "price": "$200/mo",
+          "limits": "Everything in Pro with a significantly larger weekly quota and no daily cap; Devin Bots; up to 10 concurrent sessions. 1 member only."
+        },
+        {
+          "name": "Teams",
+          "price": "$80/mo flat",
+          "limits": "The $80 is added each month as prepaid on-demand credits shared by up to 100 members (no per-member allowance); unlimited concurrent sessions; Free mode with SWE-2 at no cost, up to 2 concurrent free sessions per member; Devin Bots; multiplayer sessions; SAML/OIDC SSO; 3 usage tiers for cost control; Slack channel support."
+        },
+        {
+          "name": "Enterprise",
+          "price": "Custom (contact sales)",
+          "limits": "Billed in Agent Compute Units (ACUs) per contract; unlimited members; budgets and per-user limits; SCIM and RBAC; Jira and Microsoft Teams integrations; dedicated account team; VPC deployment option."
+        }
+      ],
+      "key_features": [
+        "Devin cloud agent sessions that open PRs",
+        "Devin CLI and Devin Desktop (formerly Windsurf) on the same quota",
+        "Devin Review (AI PR review; free for public PRs at devinreview.com)",
+        "DeepWiki and Ask Devin",
+        "Automations and Devin API",
+        "Slack, Linear, GitHub, GitLab, Bitbucket integrations",
+        "Use an eligible ChatGPT Go, Plus or Pro plan to pay for GPT usage"
+      ],
+      "strengths": "Single plan covers cloud agents, CLI and IDE, with on-demand credits that roll over and never expire. The Teams plan is a flat $80/month for up to 100 members with free SWE-2 sessions.",
+      "limitations": "Included quotas are not published as exact numbers, so the amount of agent work per plan is unclear. Pro and Max are single-user only, and Jira and Microsoft Teams integrations are Enterprise only.",
       "comparison_vs_perch": "Perch AI also runs cloud agents (beta for Pro) that work on your GitHub repos and push a branch, plus Remote Control on your own machine, at a fraction of the price, and covers research, legal and finance work.",
-      "metadata": { "website": "https://devin.ai", "pricing_docs": "https://devin.ai/pricing", "verified": false }
+      "metadata": {
+        "website": "https://devin.ai",
+        "pricing_docs": "https://devin.ai/pricing",
+        "verified": true,
+        "checked": "2026-11-24"
+      }
     },
     {
       "id": "cline",
       "name": "Cline",
-      "category": "Open-source coding agent for VS Code",
-      "pricing_model": "Free extension, you pay your model provider (BYOK)",
-      "plans": [],
-      "key_features": ["Autonomous edits and terminal commands with approvals", "MCP support"],
-      "strengths": "Open source and flexible inside VS Code.",
-      "limitations": "You pay per token to your provider; coding only.",
+      "category": "Open-source AI coding agent (VS Code/JetBrains extension, CLI, desktop app, cloud agents, SDK)",
+      "pricing_model": "Free and open source for individuals with bring-your-own-key or pay-as-you-go Cline credits at model cost; optional ClinePass subscription ($9.99/month) for open-weight models; Enterprise is custom.",
+      "plans": [
+        {
+          "name": "Open Source (individual)",
+          "price": "Free",
+          "limits": "No subscription or seat fees. VS Code extension, CLI, MCP Marketplace, multi-root workspaces, community support. Pay only for inference: bring your own API keys (Anthropic, OpenAI, Google, OpenRouter, AWS Bedrock, GCP Vertex, Groq, Cerebras, DeepSeek and more) or buy Cline credits at cost."
+        },
+        {
+          "name": "Cline (usage-billing) provider",
+          "price": "Pay-as-you-go at API rates",
+          "limits": "Prepaid Cline credits for frontier and open models with built-in authentication; no included quota. ClineFree free models available to try Cloud Agents."
+        },
+        {
+          "name": "ClinePass",
+          "price": "$9.99/mo (standard rate after a promotion period; processing fee may apply)",
+          "limits": "Curated open-weight models (Z.ai GLM, Moonshot Kimi, DeepSeek, MiniMax, MiMo, Qwen) with 2-5x the usage compared to standard API rate limits; usage measured against a rolling 5-hour window, a weekly limit and a monthly limit (exact amounts not published). Usable outside Cline via a ClinePass API key."
+        },
+        {
+          "name": "Enterprise",
+          "price": "Custom (contact sales)",
+          "limits": "All open source features plus JetBrains extension, SSO/OIDC, SCIM, SLA, dedicated support, centralized billing, team management dashboard, RBAC, limiting inference providers, audit/authentication logs, VPC deployments, OpenTelemetry."
+        }
+      ],
+      "key_features": [
+        "Open source, client-side architecture",
+        "Plan and Act modes",
+        "VS Code extension, CLI, desktop app, SDK, browser-based Cloud Agents",
+        "MCP Marketplace",
+        "BYOK across many providers, local models supported",
+        "ClinePass subscription for open-weight models"
+      ],
+      "strengths": "No subscription required and no vendor lock-in: any provider key or local model works, and inference via Cline is sold at cost. ClinePass offers a very low $9.99/month option for open-weight coding models.",
+      "limitations": "Individuals pay variable per-token costs unless they use ClinePass, which only covers open-weight models and does not publish exact quota numbers. Team features such as SSO and centralized billing require the custom-priced Enterprise plan.",
       "comparison_vs_perch": "Cline needs your own API keys. Perch AI includes frontier models in a flat plan and also supports BYOK, with citations, Flock and deliverables.",
-      "metadata": { "website": "https://cline.bot", "verified": false }
+      "metadata": {
+        "website": "https://cline.bot",
+        "verified": true,
+        "checked": "2026-11-24",
+        "pricing_docs": "https://cline.bot/pricing"
+      }
     },
     {
       "id": "roocode",
-      "name": "Roo Code",
-      "category": "Open-source multi-mode coding agent for VS Code",
-      "pricing_model": "Free extension, BYOK",
-      "plans": [],
-      "key_features": ["Custom modes (Architect, Code, Ask...)", "MCP support"],
-      "strengths": "Customizable personas and modes.",
-      "limitations": "BYOK costs; coding only.",
-      "comparison_vs_perch": "Roo Code is an editor extension. Perch AI is a full workspace across Web, Desktop and CLI with included models and verified output.",
-      "metadata": { "website": "https://roocode.com", "verified": false }
+      "name": "Roo Code (now Roomote)",
+      "category": "Open-source AI coding agent; VS Code extension archived, company now ships Roomote, a self-hosted cloud coding agent",
+      "pricing_model": "Free and open source (Apache 2.0) with bring-your-own-key inference; roocode.com now redirects to roomote.dev, where Roomote is free to self-host and users pay their own hosting, sandbox and inference providers. No paid plans are listed on the official site.",
+      "plans": [
+        {
+          "name": "Roo Code VS Code extension",
+          "price": "Free (open source, Apache 2.0)",
+          "limits": "BYOK; you pay your model provider directly. The official GitHub repository RooCodeInc/Roo-Code is marked archived (last push 2026-05-15), and roocode.com no longer has its own pricing page."
+        },
+        {
+          "name": "Roomote (self-hosted)",
+          "price": "Free to self-host",
+          "limits": "Unlimited parallel tasks; you pay your hosting, sandbox and inference providers directly, or connect a supported subscription (ChatGPT, OpenCode Go, xAI SuperGrok / X Premium+). Model-agnostic BYOK (Anthropic, Amazon Bedrock, OpenAI, open-weight and local models). Single-tenant, deploy on your own Linux server, Railway or Render."
+        }
+      ],
+      "key_features": [
+        "Roo Code modes: Code, Architect, Ask, Debug, Custom Modes; MCP servers",
+        "Roomote: cloud agent on your own infrastructure that opens PRs with live previews",
+        "Self-review with a different model and built-in review loops",
+        "Automations on schedules and event triggers",
+        "Works from Slack, Teams, Discord, Telegram; GitHub, GitLab, Azure DevOps, Gitea, Bitbucket",
+        "Usage and inference cost analytics"
+      ],
+      "strengths": "Completely free software with no seat fees, model-agnostic BYOK and a single-tenant, self-hosted deployment that keeps code private.",
+      "limitations": "The original Roo Code editor extension repository is archived and the roocode.com site now points to Roomote, so there is no actively marketed editor product or managed paid plan with published pricing. Users must run and pay for their own infrastructure and inference.",
+      "comparison_vs_perch": "Roo Code is free and open source (its repo is archived; Roomote is free to self-host) and you bring your own keys. Perch AI includes hosted models in the plan (free Starter with $20 a month, Pro $10 Early Access) across Web, Desktop and CLI, and also supports BYOK and local models.",
+      "metadata": {
+        "website": "https://roocode.com",
+        "verified": true,
+        "checked": "2026-11-24",
+        "pricing_docs": "https://roocode.com"
+      }
     },
     {
       "id": "aider",
       "name": "Aider",
-      "category": "Open-source terminal pair programmer",
-      "pricing_model": "Free CLI, BYOK",
-      "plans": [],
-      "key_features": ["Automatic git commits", "Repo map", "Multi-file edits"],
-      "strengths": "Simple, effective git-native pair programming.",
-      "limitations": "BYOK costs; single agent; coding only.",
+      "category": "Open-source AI pair programming tool for the terminal (CLI)",
+      "pricing_model": "Free and open source (Apache 2.0) with no subscription or paid plans; users bring their own API keys and pay model providers directly, or run local models.",
+      "plans": [
+        {
+          "name": "Aider (open source)",
+          "price": "Free",
+          "limits": "No plan limits, seats or usage caps from Aider itself; all cost is your LLM provider's token pricing via your own API key (for example --api-key anthropic=<key>, deepseek=<key>, openai=<key>) or free with local models. No paid cloud, team or enterprise plan is listed on aider.chat."
+        }
+      ],
+      "key_features": [
+        "Terminal-based pair programming",
+        "Repository map of the whole codebase",
+        "Automatic git commits with sensible messages",
+        "Works with almost any LLM, including local models (homepage cites Claude 3.7 Sonnet, DeepSeek R1 and V3, OpenAI o1, o3-mini, GPT-4o)",
+        "IDE use via code comments, images and web pages in chat, voice-to-code",
+        "Automatic linting and testing with fixes; copy/paste mode for web chat LLMs",
+        "Scriptable via command line or Python"
+      ],
+      "strengths": "Zero licence cost and full model freedom (BYOK or local), with tight git integration and a codebase map that suits large repositories.",
+      "limitations": "Terminal-only workflow with no hosted agents, team administration or included model usage, so all spend is variable provider token cost. The homepage still recommends older models (Claude 3.7 Sonnet, o3-mini, GPT-4o), and the GitHub repo's last push was 2026-05-22.",
       "comparison_vs_perch": "Aider is a focused git pair programmer. Perch AI adds included models, multi-agent Flock with verifiers, CLI agents in their own repo copies, and cited work beyond code.",
-      "metadata": { "website": "https://aider.chat", "verified": false }
+      "metadata": {
+        "website": "https://aider.chat",
+        "verified": true,
+        "checked": "2026-11-24",
+        "pricing_docs": "https://aider.chat/"
+      }
     },
     {
       "id": "chatgpt",
-      "name": "ChatGPT",
-      "category": "OpenAI's assistant",
-      "pricing_model": "Free and paid subscriptions",
-      "plans": [],
-      "key_features": ["OpenAI models", "Chat, search, voice, file analysis"],
-      "strengths": "Huge ecosystem and polished consumer app.",
-      "limitations": "OpenAI models only; answers are not tied claim-by-claim to your sources.",
+      "name": "ChatGPT (OpenAI)",
+      "category": "General AI assistant with coding agent (Codex) and agentic work (ChatGPT Work)",
+      "pricing_model": "Freemium monthly subscriptions per user (Go, Plus, three Pro tiers) plus per-seat Business plans billed monthly or annually, with purchasable credits for extra Codex and ChatGPT Work usage; Enterprise and Edu are sales-led.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/mo",
+          "limits": "Unlimited everyday text chats with GPT-6 (pricing page lists GPT-6 Luna for Free; help center says GPT-5.6 Luna powers Instant and Think for Free), subject to abuse guardrails; limited uploads, image creation, voice, deep research, memory; limited Codex and ChatGPT Work on desktop; GPT Instant context window 27K."
+        },
+        {
+          "name": "Go",
+          "price": "$8/mo (monthly only, may include ads)",
+          "limits": "Everything in Free plus more messages with tools, uploads, image creation, voice chats and longer memory; Think uses GPT-5.6 Luna (no GPT-5.6 Sol or GPT-6 Sol); limited Codex for lightweight tasks; GPT Instant context 54K, reasoning context 256K. Price shown on OpenAI's Codex pricing docs; the chatgpt.com pricing page loads prices dynamically by country."
+        },
+        {
+          "name": "Plus",
+          "price": "$20/mo (no annual option)",
+          "limits": "Everything in Go plus GPT-6 Sol thinking (Medium and High, not Extra High or Pro), GPT-6.2, GPT-6 Astra and GPT-6.1 Sol in Work and Codex, expanded messages, uploads, deep research and memory, projects, scheduled tasks, custom GPTs. Codex on web, CLI, IDE extension and iOS; estimated local Codex messages per 5-hour window: GPT-6.2 Sol 17-180, GPT-6.1 Sol 15-160, GPT-6 Luna 350-3,000, GPT-6.2 Astra 6-50; weekly limits may also apply. Extra usage via purchased credits."
+        },
+        {
+          "name": "Pro 100",
+          "price": "$100/mo",
+          "limits": "Everything in Plus plus GPT-6 Pro (powered by GPT-6 Astra) with a weekly message limit shared with GPT-5.6 Sol Pro, unlimited GPT-5.6 Sol/Terra/Luna chat (abuse guardrails), no 5-hour Codex limit (weekly allowance applies), 128K Instant and 400K reasoning context, Dots always-on agent, monthly API credits. No Ultrafast."
+        },
+        {
+          "name": "Pro 200",
+          "price": "$200/mo",
+          "limits": "More Work and Codex usage and higher GPT-6 Pro weekly limit than Pro 100; Ultrafast only for GPT-6.2 Sol in Codex; when the GPT-6 Pro weekly limit is reached ChatGPT switches to GPT-5.6 Thinking at Medium; monthly API credits."
+        },
+        {
+          "name": "Pro 500",
+          "price": "$500/mo",
+          "limits": "Highest included usage of the Pro tiers; includes Ultrafast for GPT-6 Astra and GPT-6.1 Sol (consumes included usage at 8x the Standard rate, credits at 6x); monthly API credits."
+        },
+        {
+          "name": "Business Standard seat",
+          "price": "$25/user/mo monthly or $20/user/mo billed annually",
+          "limits": "ChatGPT, ChatGPT Work and Codex with baseline limits (same Codex 5-hour estimates as Plus), GPTs, Projects, Company Knowledge, ChatGPT Agent, Deep Research, SAML SSO, MFA, no training on business data by default; workspace credits extend usage. Help center says a workspace can start with 1 paid seat (Codex docs still say 2+ users)."
+        },
+        {
+          "name": "Business Premium seat",
+          "price": "$125/user/mo monthly or $100/user/mo billed annually",
+          "limits": "Same access as Standard with higher ChatGPT Work and Codex usage and no five-hour usage limit; seats can be mixed and reassigned; workspace credits for overage."
+        },
+        {
+          "name": "Enterprise / Edu",
+          "price": "Contact sales",
+          "limits": "Everything in Business plus priority processing, SCIM, EKM, RBAC, Compliance API, data retention and residency controls; with flexible pricing there are no fixed rate limits and usage scales with credits."
+        }
+      ],
+      "key_features": [
+        "Codex coding agent included on every plan (desktop app, CLI, IDE extension, cloud, GitHub code review, Slack and Linear integrations)",
+        "ChatGPT Work agentic product sharing allowance and credits with Codex",
+        "Pay-as-you-go credits after included limits (for example GPT-6.2 Sol 50 credits per 1M input tokens, 250 per 1M output); USD billing for GPT-6.2 Sol $2 input / $10 output per 1M tokens",
+        "Fast (2x to 2.5x allowance) and Ultrafast (6x to 8x) speed modes",
+        "Deep research, image generation, voice with video, memory, projects, scheduled tasks, Sites, plugins and skills",
+        "Pro tiers include monthly API credits and Dots always-on agent",
+        "Sign in with ChatGPT lets third-party tools draw from a user's plan allowance"
+      ],
+      "strengths": "Broadest consumer tier ladder from $0 to $500 with a coding agent (Codex) bundled into every plan, and published per-5-hour Codex message estimates for Plus and Business. Usage beyond the plan can be extended with credits instead of forcing an upgrade.",
+      "limitations": "Exact chat message caps are not published for paid plans (limits described as Limited, Expanded or estimates), and GPT-6 Pro has weekly limits even on Pro. Go, Plus and Pro are monthly only with no annual discount, and Go may show ads.",
       "comparison_vs_perch": "Perch Pro includes OpenAI's GPT-6.1 Sol and Terra alongside Gemini 4, Claude Opus 5.5 and more in one workspace, with every claim tied to its source and real deliverables (XLSX, PPTX, DOCX, cited PDFs).",
-      "metadata": { "website": "https://chatgpt.com", "pricing_docs": "https://chatgpt.com/pricing", "verified": false }
+      "metadata": {
+        "website": "https://chatgpt.com",
+        "pricing_docs": "https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus",
+        "verified": true,
+        "checked": "2026-11-24"
+      }
     },
     {
       "id": "claude",
-      "name": "Claude",
-      "category": "Anthropic's assistant",
-      "pricing_model": "Free and paid subscriptions",
-      "plans": [],
-      "key_features": ["Claude models", "Projects", "Artifacts"],
-      "strengths": "Strong writing and coding models.",
-      "limitations": "Anthropic models only.",
+      "name": "Claude (Anthropic)",
+      "category": "General AI assistant with bundled coding agent (Claude Code) and agentic work (Claude Cowork)",
+      "pricing_model": "Freemium individual subscriptions (Pro, Max, Ultra) and per-seat Team plans with 5-hour and weekly usage limits shared across chat and Claude Code, optional usage credits at API rates after limits, and Enterprise at $20 per seat plus usage billed at API rates.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/mo",
+          "limits": "Limited usage every 5 hours and every week; Sonnet and Haiku (no Opus, no Fable); up to 5 Projects; chat, web search, file creation and code execution, memory, connectors, Artifacts, Claude Design, Slides and Docs. No Claude Code."
+        },
+        {
+          "name": "Pro",
+          "price": "$20/mo monthly, or $17/mo with annual billing ($200 billed up front)",
+          "limits": "Baseline paid usage (1x) every 5 hours and every week; at least 5x Free usage per 5-hour session; Opus, Sonnet, Haiku; Fable only paid with usage credits; Claude Code (terminal and IDE) shares the same limits as chat; Research, Projects, Claude in Chrome and Microsoft 365, scheduled tasks; context up to 1M tokens depending on model. Usage credits available after hitting limits."
+        },
+        {
+          "name": "Max",
+          "price": "$100/mo (monthly only)",
+          "limits": "5x Pro usage every 5 hours and every week; separate weekly Fable limit (Fable included up to 50% of weekly limits); priority access at high traffic and early access to features; $100/month in Claude API credits (cannot be used in Claude Code or the apps)."
+        },
+        {
+          "name": "Ultra",
+          "price": "$200/mo (monthly only)",
+          "limits": "10x Pro usage every week with no 5-hour limit for verified accounts (temporary 5-hour limit until verified); separate weekly Fable limit (up to 50% of weekly limits); $200/month in API credits. Replaces the former Max 20x plan at the same price."
+        },
+        {
+          "name": "Team Standard seat",
+          "price": "$25/seat/mo monthly, or $20/seat/mo billed annually",
+          "limits": "For teams of 2 to 150; more usage than Pro; Claude Code and Claude Cowork, Design, Data, Science, enterprise search, SSO, central billing, no model training on content by default; usage credits available; up to $500/month pooled API credits per team."
+        },
+        {
+          "name": "Team Premium seat",
+          "price": "$125/seat/mo monthly, or $100/seat/mo billed annually",
+          "limits": "5x the usage of Standard seats; Fable up to 50% of weekly limits on premium seats; seat types can be mixed."
+        },
+        {
+          "name": "Enterprise",
+          "price": "$20/seat/mo billed annually plus usage at API rates (20 seat minimum)",
+          "limits": "All Team features plus admin spend limits, RBAC, SCIM, audit logs, Compliance API, custom data retention, IP allowlisting, HIPAA-ready option, Claude Security (beta); usage cost scales with model and task. Self-serve or sales-assisted."
+        }
+      ],
+      "key_features": [
+        "Claude Code included in all paid plans (terminal, VS Code, Cursor, JetBrains) drawing from the same usage pool as chat",
+        "Usage limits are a 5-hour session window plus a weekly cap, with a separate weekly Fable cap on Max and Ultra",
+        "Usage credits let paid plans keep working at standard API rates after hitting limits; Claude Console API credits as an alternative",
+        "Monthly API credits included: $100 on Max, $200 on Ultra, up to $500 pooled on Team",
+        "Claude Cowork for long background tasks, Research, Projects, Artifacts, Claude Design, Slides, Docs, Data, Sheets and Whiteboards (beta)",
+        "Context window up to 1M tokens on newest models for paid plans",
+        "API pricing for reference: Opus 5.5 $4 input / $20 output per million tokens, Sonnet 5.5 $2 / $10, Fable 5.2 $8 / $40"
+      ],
+      "strengths": "Simple multiplier-based tiers (Max 5x Pro, Ultra 10x Pro weekly, Team Premium 5x Standard) with Claude Code bundled into every paid plan and a single shared usage pool. Ultra removes the 5-hour window for verified accounts and higher tiers include monthly API credits.",
+      "limitations": "Anthropic publishes no fixed message counts, only relative multipliers, and reserves the right to add weekly, monthly or model-specific caps. Max and Ultra are monthly only, Fable is not included in Pro except via paid usage credits, and included API credits cannot be spent in Claude Code or the apps.",
       "comparison_vs_perch": "Perch Pro includes Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5 next to Gemini 4 and GPT-6.1; Ultra adds Claude Fable 5.2. Perch adds citation verification, Flock and verified deliverables.",
-      "metadata": { "website": "https://claude.ai", "pricing_docs": "https://claude.com/pricing", "verified": false }
+      "metadata": {
+        "website": "https://claude.ai",
+        "pricing_docs": "https://claude.com/pricing",
+        "verified": true,
+        "checked": "2026-11-24"
+      }
     },
     {
       "id": "gemini",
-      "name": "Google Gemini app",
-      "category": "Google's assistant",
-      "pricing_model": "Free and Google AI subscriptions",
-      "plans": [],
-      "key_features": ["Gemini models", "Google Workspace integration"],
-      "strengths": "Native Google ecosystem integration.",
-      "limitations": "Google models only.",
+      "name": "Google Gemini (Google AI plans)",
+      "category": "General AI assistant bundled with Google One storage, Workspace apps and coding agents (Jules, Antigravity)",
+      "pricing_model": "Freemium monthly Google AI subscriptions (Plus, Pro, two Ultra tiers) sold through Google One with compute-based limits that refresh every 5 hours up to a weekly cap, optional AI credits on Pro and Ultra, and per-seat business editions via Google Workspace and Gemini Enterprise.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/mo",
+          "limits": "Standard compute-based limits refreshing every 5 hours up to a weekly limit; 32K token context window; auto model selection, image generation, Deep Research (may be unavailable at high demand), Gemini Live, Canvas, Skills, limited Google Flow; 15 GB storage. Jules free tier: 15 tasks per rolling 24 hours, 3 concurrent. Antigravity: baseline agent quota refreshed weekly."
+        },
+        {
+          "name": "Google AI Plus",
+          "price": "$4.99/mo (US)",
+          "limits": "2x Free usage limits; Gemini 4 Hydrogen; 128K token context window; video generation and Daily Brief; 200 Google Flow credits; Gemini in Gmail, Vids and more; Chrome auto browse; 400 GB storage; share with up to 5 family members."
+        },
+        {
+          "name": "Google AI Pro",
+          "price": "$19.99/mo (US)",
+          "limits": "4x Free usage limits; Gemini 4 Neon and Gemini 4 Hydrogen; 1M token context window (about 1,500 pages or 30,000 lines of code); 1,000 Flow credits; Antigravity agent quota refreshed every 5 hours with higher weekly limits; Jules in Pro: 100 tasks per rolling 24 hours, 15 concurrent; 200 Colab compute units per month; $10 monthly Google Cloud credits; YouTube Premium Lite; 5 TB storage; AI credits purchasable after limits."
+        },
+        {
+          "name": "Google AI Ultra (5x)",
+          "price": "$99.99/mo (US)",
+          "limits": "5x AI Pro usage limits; highest access to Gemini 4 Carbon, Neon and Hydrogen; 10,000 Flow credits; higher Antigravity rate limits; Jules in Ultra: 300 tasks per rolling 24 hours, 60 concurrent; Project Genie; Tasks in Gemini early access; 2,000 Colab compute units; $40 monthly Google Cloud credits; YouTube Premium family plan; storage from 20 TB."
+        },
+        {
+          "name": "Google AI Ultra (20x)",
+          "price": "$199.99/mo (US)",
+          "limits": "20x AI Pro usage limits; 25,000 Flow credits; highest Antigravity rate limits; otherwise same benefits as Ultra 5x."
+        },
+        {
+          "name": "Gemini with Google Workspace (business)",
+          "price": "From $14/seat/mo",
+          "limits": "Gemini app, Gemini Notebook, AI in Gmail, Docs, Sheets, Meet; data not used for training or ads; 2 TB pooled storage per user; up to 300 seats."
+        },
+        {
+          "name": "Gemini Enterprise",
+          "price": "From $30/seat/mo",
+          "limits": "Higher Gemini usage limits, enterprise connectors (Microsoft 365, Jira, HubSpot), agent builder and prebuilt agents, VPC-SC and CMEK, up to 75 GiB pooled storage per seat, unlimited seats; Business edition for up to 300 users; Antigravity available to eligible Standard/Plus customers."
+        }
+      ],
+      "key_features": [
+        "Limits refresh every 5 hours until a weekly cap is reached; multipliers are 2x (Plus), 4x (Pro), and 5x or 20x of Pro (Ultra)",
+        "After hitting a limit, subscribers continue on Flash-Lite; Pro and Ultra can buy AI credits charged at standard API pricing",
+        "Jules asynchronous coding agent with daily task caps (15 / 100 / 300) and concurrency caps (3 / 15 / 60)",
+        "Google Antigravity agentic development platform (app, CLI, IDE extensions, SDK) with 5-hour refreshed quotas on Pro and Ultra and access to Claude and GPT-OSS models",
+        "Bundled Google One storage (400 GB to 20 TB+), YouTube Premium, Google Home Premium and family sharing up to 5 people",
+        "Google Flow video studio credits, Deep Research, Gemini in Chrome auto browse, Gemini in Gmail and Docs"
+      ],
+      "strengths": "Cheapest paid entry point ($4.99 Plus) and strong bundle value with storage, YouTube Premium and Workspace app integration, plus published coding agent quotas for Jules. The 1M token context on Pro and Ultra is clearly documented.",
+      "limitations": "Exact message counts are not published, only multipliers of an unspecified standard limit, and Google states limits may change without notice. Business plans are separate products (Workspace and Gemini Enterprise), and paid Jules plans are only available on personal @gmail.com accounts.",
       "comparison_vs_perch": "Perch Pro gives you Gemini 4 Hydrogen, Carbon and Argon (and Carbon launched with 7.5x usage on day 0) plus Claude, GPT and open models in one place, with citations and multi-agent verification.",
-      "metadata": { "website": "https://gemini.google.com", "pricing_docs": "https://one.google.com/about/ai-premium", "verified": false }
+      "metadata": {
+        "website": "https://gemini.google.com",
+        "pricing_docs": "https://gemini.google/us/subscriptions/?hl=en",
+        "verified": true,
+        "checked": "2026-11-24"
+      }
     },
     {
       "id": "supergrok",
@@ -174,23 +721,681 @@
       "category": "xAI's assistant",
       "pricing_model": "X Premium tiers and SuperGrok subscription",
       "plans": [],
-      "key_features": ["Grok models", "Real-time X data"],
+      "key_features": [
+        "Grok models",
+        "Real-time X data"
+      ],
       "strengths": "Real-time awareness through X.",
       "limitations": "xAI models only.",
       "comparison_vs_perch": "Perch Pro includes Grok 4.7 and 4.6 alongside Gemini 4, Claude and GPT, in one verifiable workspace.",
-      "metadata": { "website": "https://grok.com", "verified": false }
+      "metadata": {
+        "website": "https://grok.com",
+        "verified": false,
+        "note": "Prices could not be read on an official page on 2026-11-24; link the official page instead."
+      }
     },
     {
       "id": "opendesign",
       "name": "OpenDesign",
-      "category": "AI design-to-code tool",
-      "pricing_model": "Unverified",
-      "plans": [],
-      "key_features": ["Design canvas", "UI component generation"],
-      "strengths": "Frontend and UI prototyping.",
-      "limitations": "Design/frontend focus.",
-      "comparison_vs_perch": "Different focus: OpenDesign is for UI design; Perch AI is a verifiable coworker for code and professional work. They can complement each other.",
-      "metadata": { "verified": false }
+      "category": "AI design agent (open-source desktop app) with OpenDesign Go model subscriptions and API",
+      "pricing_model": "OpenDesign Go plans with shared team credits (unlimited seats), credit multipliers per model, plus BYOK",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0",
+          "limits": "Local CLI agents and BYOK; new accounts get a one-time $0.50 credit for 3 days (DeepSeek V4.1 Flash only)"
+        },
+        {
+          "name": "Go",
+          "price": "$10/mo ($8 first month, $7/mo yearly)",
+          "limits": "DeepSeek V4.1 Flash 1017: $120 a month (12x) at 0.5x credits; Eco (batch, slower) up to $220 (22x) at 0.27x. Regular model windows: $10 per 5 hours, $30 per 7 days"
+        },
+        {
+          "name": "Go Plus",
+          "price": "$20/mo ($16 first month, $14/mo yearly)",
+          "limits": "DeepSeek V4.1 Flash: $160 + up to $20 Top Model Credits at full rate = $180 (9x); Eco $290. $40 per 7 days on the regular model"
+        },
+        {
+          "name": "Go Pro",
+          "price": "$100/mo ($80 first month, $70/mo yearly)",
+          "limits": "DeepSeek V4.1 Flash: $360 + up to $120 Top Model Credits (limited-time bonus) = $480 (4.8x). $90 per 7 days"
+        },
+        {
+          "name": "Go Max",
+          "price": "$200/mo ($160 first month, $140/mo yearly)",
+          "limits": "DeepSeek V4.1 Flash: $600 + up to $300 Top Model Credits (limited-time bonus) = $900 (4.5x). $150 per 7 days"
+        }
+      ],
+      "key_features": [
+        "Open-source design agent desktop app",
+        "OpenDesign Go: 33 models, shared team credits, unlimited seats",
+        "API access with the same credits",
+        "Skills and design systems",
+        "Publishing and share links"
+      ],
+      "strengths": "Generous DeepSeek V4.1 Flash allowances for the price on Go (12x, 22x on Eco batch), unlimited seats sharing one pool, says 'No content retention or training'. Black Friday until Dec 5: Go Pro yearly $60/mo, Go Max yearly $100/mo.",
+      "limitations": "'Full-power models' is not defined (no precision stated); upstream provider not named; the 2.2 s time-to-first-token claim is site-wide, no tok/s. Windows on the regular DeepSeek model are tighter than the headline ($30/7 days on Go vs $55 for Eco). Eco is for batch tasks.",
+      "comparison_vs_perch": "On DeepSeek V4.1 Flash: OpenDesign Go $10 gives $120 a month (12x, 22x on the batch Eco tier) against Perch Pro $10 at up to $150 (15x with the bonus through Dec 31, 2026). Perch adds the Unlimited DeepSeek pass, publishes how it serves the model and its speed, and is a full coding agent across Web, Desktop and CLI; OpenDesign is mainly a design agent plus a model subscription.",
+      "metadata": {
+        "website": "https://open-design.ai",
+        "pricing_docs": "https://go.open-design.ai/pricing/",
+        "docs": "https://open-design.ai/help/billing/",
+        "verified": true,
+        "checked": "2026-11-23"
+      }
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral (Vibe and API)",
+      "category": "AI lab: Vibe (formerly Le Chat) for chat, work and coding, plus the Mistral API (Studio)",
+      "pricing_model": "Vibe plans with included monthly usage shared with the API (Pro: €250 a month), plus pay-as-you-go API at list prices",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0",
+          "limits": "Limited messages and coding sessions; a monthly usage budget for Vibe and Studio, no API access"
+        },
+        {
+          "name": "Pro",
+          "price": "€14.99 / $14.99 a month (Education €5.99; annual 20% off)",
+          "limits": "€250 of included usage a month (16.7x the fee), shared across Vibe Code, Studio and the API at API rates; DeepSeek V4.1 Flash can be used through the API ($0.30 / $1.20 per 1M, all hours). Figure from Mistral's account panel (given by the Perch team), not on the public pricing page. 5-hour and weekly windows not published ('fair usage limits')"
+        },
+        {
+          "name": "Team",
+          "price": "$24.99/user/mo ($50/mo minimum)",
+          "limits": "Higher limits; included usage not published"
+        },
+        {
+          "name": "API (pay as you go)",
+          "price": "DeepSeek V4.1 Flash 1017: $0.30 in / $0.007 cached / $1.20 out per 1M, no off-peak",
+          "limits": "1x: $1 buys $1 of usage. Batch API 50% off (batch jobs only). Max output 128K (DeepSeek's own API: 384K)"
+        }
+      ],
+      "key_features": [
+        "Hosts DeepSeek V4.1 Flash 1017 itself, 'served without Mistral modifications' (Public Preview since Oct 28, 2026)",
+        "Vibe Code CLI, VS Code, web and desktop",
+        "Regional endpoints (EU or US)",
+        "Batch API"
+      ],
+      "strengths": "Pro's €250 of included usage for €14.99 (16.7x) is the biggest raw allowance per euro among these, and it can be spent on DeepSeek V4.1 Flash through the API. European host, serves the model unmodified, regional endpoints, batch discount.",
+      "limitations": "Billed at list price at every hour (no off-peak), max output 128K on DeepSeek V4.1 Flash, fair-usage windows not published, Team's figure not published, Vibe Code's own model list doesn't include DeepSeek (API use only). No published speed (only a '5/5' label).",
+      "comparison_vs_perch": "On DeepSeek V4.1 Flash: Mistral Pro €14.99 includes €250 of usage (16.7x) against Perch Pro $10 at up to $150 (15x with the bonus through Dec 31, 2026), so in raw allowance per unit of fee Mistral Pro is slightly ahead, and Perch Pro is cheaper in absolute terms. Perch adds the free Starter ($20 a month), the Unlimited DeepSeek pass (no 5-hour or weekly limits), the full 1M context with up to 384K output (Mistral: 128K), DeepSeek in its own coding agent across Web, Desktop and CLI, and published serving details and speed.",
+      "metadata": {
+        "website": "https://mistral.ai",
+        "pricing_docs": "https://mistral.ai/pricing",
+        "docs": "https://docs.mistral.ai/models/deepseek-v4-flash-1017",
+        "verified": true,
+        "checked": "2026-11-23"
+      }
+    },
+    {
+      "id": "zed",
+      "name": "Zed",
+      "category": "Open-source code editor with built-in AI (hosted models, edit predictions, external agents)",
+      "pricing_model": "Free editor (own API keys or external agents); Pro $10/month with $5 of tokens included and usage billed at API list price +10% beyond it; Business $30/seat/month.",
+      "plans": [
+        {
+          "name": "Personal",
+          "price": "$0 forever",
+          "limits": "Unlimited use with your own API keys or external agents (Claude Agent, Codex CLI and more). No Zed-hosted models."
+        },
+        {
+          "name": "Pro",
+          "price": "$10/month (14-day free trial: $5 of GPT-6 Luna usage, no card)",
+          "limits": "Unlimited edit predictions, $5 of tokens included a month, then usage-based billing at API list price +10%, charged at month end or every additional $10; spending cap available."
+        },
+        {
+          "name": "Business",
+          "price": "$30/seat/month",
+          "limits": "Org-wide AI model policies, data governance, unified spend, RBAC. No bundled AI credits (hosted AI at standard usage rates or own keys). SSO/SAML/SCIM planned, not available yet. Order forms at 25+ seats."
+        }
+      ],
+      "key_features": [
+        "Fast native editor with multiplayer collaboration",
+        "Edit predictions",
+        "Runs external agents (Claude Agent, Codex CLI) and ACP agents",
+        "BYOK: Bedrock, Anthropic, Copilot, DeepSeek, Google, LM Studio, Mistral, Ollama, OpenAI, OpenRouter, Vercel"
+      ],
+      "strengths": "Very cheap entry ($10) for a fast editor with AI, free forever with your own keys.",
+      "limitations": "Only $5 of hosted tokens on Pro; everything beyond is pay-as-you-go at list +10%. No SSO yet on Business.",
+      "comparison_vs_perch": "Zed is an editor; Perch runs inside it through ACP (perch acp). Perch Pro $10 includes up to $150 of usage a month versus Zed Pro's $5 of tokens.",
+      "metadata": {
+        "website": "https://zed.dev",
+        "verified": true,
+        "checked": "2026-11-28",
+        "pricing_docs": "https://zed.dev/pricing"
+      }
+    },
+    {
+      "id": "warp",
+      "name": "Warp",
+      "category": "Agentic terminal, Warp Agent CLI and cloud agents (\"Warp Factories\")",
+      "pricing_model": "Free terminal with pay-as-you-go agent usage or BYOK; Build $20/month ($18 billed annually) with $20 of agent usage at API rates; Max $200/month; Business from $50/user/month.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/month",
+          "limits": "Terminal, Warp Agent CLI, pay-as-you-go agent usage, bring your own keys or sign in with ChatGPT (individuals and orgs of 10 or fewer), limited cloud agents, up to 30 cloud-stored conversations."
+        },
+        {
+          "name": "Build",
+          "price": "$20/month ($18/month billed annually)",
+          "limits": "$20 of agent usage included each month at API rates; full Warp Agent model access; add-on usage rolls over and is valid 12 months; unlimited Drive and conversation storage."
+        },
+        {
+          "name": "Max",
+          "price": "$200/month",
+          "limits": "$200 of agent usage included each month (10x Build), metered at API rates."
+        },
+        {
+          "name": "Business",
+          "price": "From $50/user/month (up to 25 seats)",
+          "limits": "$20 of agent usage per seat a month, team metrics, admin data controls, BYOK and custom endpoints, SAML SSO."
+        },
+        {
+          "name": "Enterprise",
+          "price": "Custom",
+          "limits": "Unlimited seats, custom usage pools, BYOLLM through your cloud, self-hosted cloud agents."
+        }
+      ],
+      "key_features": [
+        "Modern terminal built for agents",
+        "Warp Agent CLI usable from any terminal",
+        "Cloud agents on schedules, CI and webhooks",
+        "Runs Claude Code and Codex in its cloud environments (beta)"
+      ],
+      "strengths": "Strong terminal experience; usage is plain API-rate dollars, so it is easy to predict.",
+      "limitations": "Included usage equals the plan fee ($20 for $20), with no multiplier.",
+      "comparison_vs_perch": "Warp Build $20 includes $20 of usage at API rates (1x); Perch Pro $10 includes up to $150 a month (15x with the DeepSeek bonus), and Perch runs in any terminal through its CLI.",
+      "metadata": {
+        "website": "https://www.warp.dev",
+        "verified": true,
+        "checked": "2026-11-28",
+        "pricing_docs": "https://www.warp.dev/pricing"
+      }
+    },
+    {
+      "id": "kiro",
+      "name": "Kiro (AWS)",
+      "category": "Spec-driven AI IDE, CLI, web and mobile apps by AWS",
+      "pricing_model": "Credit plans: Free 50 credits/month; Pro $20 (1,000 credits), Pro+ $40 (2,000), Pro Max $100 (5,000), Power $200 (10,000); add-on credits $0.04 each; teams $20/seat with 500 pooled credits.",
+      "plans": [
+        {
+          "name": "Kiro Free",
+          "price": "$0/month",
+          "limits": "50 credits a month; open-weight models and Claude Sonnet 4.5."
+        },
+        {
+          "name": "Kiro Pro",
+          "price": "$20/user/month",
+          "limits": "1,000 credits, premium models, add-on credits at $0.04. First upgrade: rest of the month free plus 500 trial credits valid 12 months."
+        },
+        {
+          "name": "Kiro Pro+",
+          "price": "$40/user/month",
+          "limits": "2,000 credits, premium models, add-ons at $0.04."
+        },
+        {
+          "name": "Kiro Pro Max",
+          "price": "$100/user/month",
+          "limits": "5,000 credits, premium models, add-ons at $0.04."
+        },
+        {
+          "name": "Kiro Power",
+          "price": "$200/user/month",
+          "limits": "10,000 credits, premium models, add-ons at $0.04."
+        },
+        {
+          "name": "Teams (credit pooling)",
+          "price": "$20/seat/month",
+          "limits": "500 included credits per seat pooled across 2+ seats; add-ons $0.04; SSO and admin dashboards."
+        }
+      ],
+      "key_features": [
+        "Spec mode and vibe mode",
+        "Auto model routing, or pick GPT-5.6, Claude Opus 5.5/Sonnet 5.5, Grok 4.7 and open-weight models",
+        "IDE, CLI, web, iOS and Android apps, ACP",
+        "Agent hooks and workflows"
+      ],
+      "strengths": "Predictable credit tiers from AWS, free tier, and many surfaces.",
+      "limitations": "A credit is a unit of work whose size varies by task and model (Sonnet costs 1.3x Auto); unused credits do not roll over; third-party harnesses not allowed.",
+      "comparison_vs_perch": "Kiro counts opaque credits; Perch shows usage in Perch Tokens (1 PT = $0.001) with a free Starter of $20 a month and Pro at $10.",
+      "metadata": {
+        "website": "https://kiro.dev",
+        "verified": true,
+        "checked": "2026-11-28",
+        "pricing_docs": "https://kiro.dev/pricing/"
+      }
+    },
+    {
+      "id": "kilocode",
+      "name": "Kilo Code",
+      "category": "Open-source AI coding agent (VS Code, JetBrains, CLI, Kilo Desktop, cloud agents)",
+      "pricing_model": "Free platform for individuals; inference via free models, BYOK, local models, Kilo Gateway at exact provider rates (5% credit processing fee) or Kilo Pass from $19/month with up to 50% bonus credits; Teams $15/user/month.",
+      "plans": [
+        {
+          "name": "Free & Open Source",
+          "price": "Free (usage billed separately)",
+          "limits": "Extensions for VS Code, JetBrains and CLI, works with any model; Auto Free routes to free models."
+        },
+        {
+          "name": "Kilo Gateway",
+          "price": "$0/month + usage",
+          "limits": "500+ models across 60+ providers at exact provider rates, no markup (5% processing fee on credit purchases)."
+        },
+        {
+          "name": "Kilo Pass",
+          "price": "$19 / $49 / $199 a month",
+          "limits": "Monthly credit subscription with bonus credits growing to up to 50% (Starter $19 up to $26.60 in credits, Pro $49 up to $68.60, Expert $199 up to $278.60)."
+        },
+        {
+          "name": "Teams",
+          "price": "$15/user/month",
+          "limits": "Usage analytics, shared agents, centralized billing, shared BYOK, data privacy controls."
+        },
+        {
+          "name": "Enterprise",
+          "price": "Custom",
+          "limits": "SSO/OIDC/SCIM, audit logs, model/provider limits, SLA."
+        }
+      ],
+      "key_features": [
+        "Open source",
+        "Auto Model routing (Frontier, Efficient, Free)",
+        "Cloud agents billed per second ($0.60-$1.20/hour)",
+        "Local models via Ollama or LM Studio"
+      ],
+      "strengths": "No markup on inference, free tier with free models, flexible payment options.",
+      "limitations": "Even with Kilo Pass the bonus tops out around 1.4-1.5x the money paid; cloud compute is billed separately.",
+      "comparison_vs_perch": "Kilo Pass $19 buys up to about $26.60 of credits; Perch Pro $10 includes up to $150 of usage a month, plus Flock, cloud agents and Routines.",
+      "metadata": {
+        "website": "https://kilo.ai",
+        "verified": true,
+        "checked": "2026-11-28",
+        "pricing_docs": "https://kilo.ai/pricing"
+      }
+    },
+    {
+      "id": "factory",
+      "name": "Factory (Droid)",
+      "category": "Software development agents (Desktop, CLI, SDK) for individuals and enterprises",
+      "pricing_model": "Free with your own inference; Pro $20/month, Plus $100 (~5x Pro usage), Max $200 (~10x); Teams $60/month plus $40 per individual.",
+      "plans": [
+        {
+          "name": "Free",
+          "price": "$0/month",
+          "limits": "Bring your own inference: sign in with ChatGPT, GitHub Copilot, OpenRouter or Vercel AI Gateway, or your own API keys."
+        },
+        {
+          "name": "Pro",
+          "price": "$20/month",
+          "limits": "Desktop, CLI and SDK with full model availability (usage amount not published)."
+        },
+        {
+          "name": "Plus",
+          "price": "$100/month",
+          "limits": "About 5x the usage of Pro."
+        },
+        {
+          "name": "Max",
+          "price": "$200/month",
+          "limits": "About 10x the usage of Pro."
+        },
+        {
+          "name": "Teams",
+          "price": "$60/month per team + $40/month per individual",
+          "limits": "Everything in Pro for up to 10 seats with centralized billing."
+        },
+        {
+          "name": "Business / Enterprise",
+          "price": "Custom",
+          "limits": "SSO, SAML/SCIM, zero data retention, audit logs, on-prem options, data residency."
+        }
+      ],
+      "key_features": [
+        "Droid agents in desktop app, CLI and SDK",
+        "Frontier and open-weight models",
+        "Sign in with existing ChatGPT or Copilot plans"
+      ],
+      "strengths": "Strong enterprise story and a free BYO-inference tier.",
+      "limitations": "Pro's included usage is not published, only relative multipliers for Plus and Max.",
+      "comparison_vs_perch": "Factory Pro is $20 with unpublished usage; Perch Pro is $10 with published limits (up to $150 a month) and a free Starter with $20 of usage.",
+      "metadata": {
+        "website": "https://factory.ai",
+        "verified": true,
+        "checked": "2026-11-28",
+        "pricing_docs": "https://factory.ai/pricing"
+      }
+    },
+    {
+      "id": "augment",
+      "name": "Augment Code (Cosmos)",
+      "category": "AI coding agent platform with Context Engine, CLI and cloud agents (by Harness)",
+      "pricing_model": "Flat team plans: Standard $20/month with $20 of usage and Business $100/month with $100 of usage, each for up to 50 seats; LLM usage at list price plus a 40% service fee; Enterprise custom.",
+      "plans": [
+        {
+          "name": "Standard",
+          "price": "$20/month flat (up to 50 seats)",
+          "limits": "$20 of usage a month across LLM, Context Engine and compute; top-ups pay as you go (valid 12 months)."
+        },
+        {
+          "name": "Business",
+          "price": "$100/month flat (up to 50 seats)",
+          "limits": "$100 of usage a month; same features as Standard."
+        },
+        {
+          "name": "Enterprise",
+          "price": "Custom",
+          "limits": "Unlimited users, custom usage, SSO/OIDC/SCIM, CMEK, ISO 42001, dedicated support."
+        }
+      ],
+      "key_features": [
+        "Context Engine for large codebases",
+        "Cosmos agents, CLI, MCP and native tools",
+        "Code review for GitHub PRs",
+        "Usage pooled across the team"
+      ],
+      "strengths": "One flat price for up to 50 seats with pooled usage.",
+      "limitations": "LLM usage carries a flat 40% service fee on top of list price, so $20 of usage buys less than $20 of model time.",
+      "comparison_vs_perch": "Augment Standard $20 gives $20 of usage with a 40% fee on model spend; Perch Pro $10 gives up to $150 of usage with no markup on rates.",
+      "metadata": {
+        "website": "https://www.augmentcode.com",
+        "verified": true,
+        "checked": "2026-11-28",
+        "pricing_docs": "https://www.augmentcode.com/pricing"
+      }
     }
-  ]
+  ],
+  "value_charts": {
+    "deepseek-v4.1-flash": {
+      "title": "How much usage your money gets you on DeepSeek V4.1 Flash",
+      "subtitle": "Included monthly usage per $1 of plan price, at each provider's own rates (Mistral's usage in euros)",
+      "checked": "2026-11-24",
+      "groups": [
+        {
+          "id": "opencode",
+          "name": "OpenCode",
+          "sub": "V4.1 Flash 1017",
+          "bars": [
+            {
+              "label": "2.5x",
+              "value": 2.5,
+              "price": "PAYG",
+              "tier": "60% off"
+            },
+            {
+              "label": "10x",
+              "value": 10,
+              "price": "$10",
+              "tier": "Go",
+              "highlight": true
+            },
+            {
+              "label": "5.3x",
+              "value": 5.25,
+              "price": "$20",
+              "tier": "Go Teams (seat)"
+            },
+            {
+              "label": "5.0x",
+              "value": 5,
+              "price": "$40",
+              "tier": "Go Plus"
+            }
+          ]
+        },
+        {
+          "id": "commandcode",
+          "name": "Command Code",
+          "sub": "V4.1 Flash (latest)",
+          "bars": [
+            {
+              "label": "10x",
+              "value": 10,
+              "price": "$1",
+              "tier": "Go",
+              "highlight": true
+            },
+            {
+              "label": "10x",
+              "value": 10,
+              "price": "$10",
+              "tier": "GOAT",
+              "highlight": true
+            },
+            {
+              "label": "5.5x",
+              "value": 5.5,
+              "price": "$20",
+              "tier": "Pro"
+            },
+            {
+              "label": "1.5x",
+              "value": 1.5,
+              "price": "$100",
+              "tier": "Max 10x"
+            },
+            {
+              "label": "1.5x",
+              "value": 1.5,
+              "price": "$200",
+              "tier": "Max 20x"
+            }
+          ]
+        },
+        {
+          "id": "opendesign",
+          "name": "OpenDesign",
+          "sub": "V4.1 Flash 1017",
+          "bars": [
+            {
+              "label": "12x",
+              "value": 12,
+              "price": "$10",
+              "tier": "Go",
+              "highlight": true
+            },
+            {
+              "label": "9.0x",
+              "value": 9,
+              "price": "$20",
+              "tier": "Go Plus"
+            },
+            {
+              "label": "4.8x",
+              "value": 4.8,
+              "price": "$100",
+              "tier": "Go Pro"
+            },
+            {
+              "label": "4.5x",
+              "value": 4.5,
+              "price": "$200",
+              "tier": "Go Max"
+            }
+          ]
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "sub": "V4.1 Flash 1017",
+          "bars": [
+            {
+              "label": "1x",
+              "value": 1,
+              "price": "PAYG",
+              "tier": "API"
+            },
+            {
+              "label": "16.7x",
+              "value": 16.7,
+              "price": "$14.99",
+              "tier": "Pro",
+              "highlight": true
+            }
+          ]
+        },
+        {
+          "id": "perch",
+          "name": "Perch AI",
+          "sub": "V4.1 Flash 1017",
+          "highlight": false,
+          "bars": [
+            {
+              "label": "$20 free",
+              "value": 0,
+              "price": "$0",
+              "tier": "Starter",
+              "highlight": true
+            },
+            {
+              "label": "15x",
+              "value": 15,
+              "price": "$10",
+              "tier": "Pro",
+              "highlight": true
+            },
+            {
+              "label": "15x",
+              "value": 15,
+              "price": "$30",
+              "tier": "Ultra",
+              "highlight": true
+            },
+            {
+              "label": "∞x",
+              "value": 0,
+              "price": "$99.99",
+              "tier": "Unlimited pass",
+              "highlight": true,
+              "infinite": true
+            }
+          ]
+        }
+      ],
+      "notes": [
+        "OpenCode and Command Code bill DeepSeek at half price off-peak, so there the same $ can buy up to 2x the tokens.",
+        "OpenCode pay-as-you-go: 60% off since Nov 21 ($0.12 / $0.48 per 1M), no end date given.",
+        "Command Code: its V4.1 Flash deal; it does not say it serves the 1017 build. Max plans use the standard-model pool.",
+        "OpenDesign: Plus, Pro and Max include spillover into Top Model Credits at full rate. Eco (batch) on Go: 22x.",
+        "Mistral: Pro includes €250 a month (from its account panel, not public), usable on V4.1 Flash through the API.",
+        "Perch AI: picked by hand, 2x DeepSeek bonus through Dec 31, 2026. Pro at its $10 Early Access price.",
+        "Unlimited DeepSeek pass: $99.99 for 30 days, a one-time add-on on any plan, no 5-hour or weekly limits. Black Friday: $69.99 for 30 days, $19.99 for 7, $9.99 for 3 (first 25 passes, one per account, until Nov 30, 11:59 PM ET)."
+      ]
+    },
+    "glm-5.3": {
+      "title": "How much usage your money gets you on GLM-5.3",
+      "subtitle": "Included monthly usage per $1 of plan price, at each provider's own rates (Mistral's usage in euros)",
+      "checked": "2026-11-24",
+      "groups": [
+        {
+          "id": "opencode",
+          "name": "OpenCode",
+          "sub": "GLM-5.3",
+          "bars": [
+            {
+              "label": "2.5x",
+              "value": 2.5,
+              "price": "PAYG",
+              "tier": "60% off"
+            },
+            {
+              "label": "20x",
+              "value": 20,
+              "price": "$10",
+              "tier": "Go",
+              "highlight": true
+            },
+            {
+              "label": "10.3x",
+              "value": 10.25,
+              "price": "$20",
+              "tier": "Go Teams (seat)"
+            },
+            {
+              "label": "10x",
+              "value": 10,
+              "price": "$40",
+              "tier": "Go Plus"
+            }
+          ]
+        },
+        {
+          "id": "commandcode",
+          "name": "Command Code",
+          "sub": "GLM-5.3",
+          "bars": [
+            {
+              "label": "10x",
+              "value": 10,
+              "price": "$1",
+              "tier": "Go",
+              "highlight": true
+            },
+            {
+              "label": "7.0x",
+              "value": 7,
+              "price": "$10",
+              "tier": "GOAT"
+            },
+            {
+              "label": "4.0x",
+              "value": 4,
+              "price": "$20",
+              "tier": "Pro"
+            }
+          ]
+        },
+        {
+          "id": "mistral",
+          "name": "Mistral",
+          "sub": "GLM 5.3",
+          "bars": [
+            {
+              "label": "1x",
+              "value": 1,
+              "price": "PAYG",
+              "tier": "API"
+            },
+            {
+              "label": "16.7x",
+              "value": 16.7,
+              "price": "$14.99",
+              "tier": "Pro",
+              "highlight": true
+            }
+          ]
+        },
+        {
+          "id": "perch",
+          "name": "Perch AI",
+          "sub": "GLM 5.3",
+          "bars": [
+            {
+              "label": "7.5x",
+              "value": 7.5,
+              "price": "$10",
+              "tier": "Pro",
+              "highlight": true
+            },
+            {
+              "label": "7.5x",
+              "value": 7.5,
+              "price": "$30",
+              "tier": "Ultra",
+              "highlight": true
+            }
+          ]
+        }
+      ],
+      "notes": [
+        "OpenCode, Command Code and Mistral meter GLM-5.3 at $1.40 / $4.40 per 1M; Perch AI at $1.75 / $5.50.",
+        "OpenCode pay-as-you-go: 60% off since Nov 21 ($0.56 / $1.76 per 1M), no end date given.",
+        "OpenCode: its Operation GLM promo ($500 on Go, 50x) ended Nov 22, 2026; it is $200 again. One pool shared by its models.",
+        "Command Code: its GLM-5.3 deal ($10 Go, $70 GOAT, $80 Pro).",
+        "Mistral: Pro includes €250 a month (from its account panel, not public); GLM 5.3 is in Vibe Code's model list.",
+        "Perch AI: GLM 5.3 picked by hand on Pro and Ultra (manual lane $75 / $225, shared with other pins). Starter has GLM 5.3 Flash instead. OpenDesign's plans include GLM-5.3 Flash, not GLM-5.3."
+      ]
+    }
+  }
 }

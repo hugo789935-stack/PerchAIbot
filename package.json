@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "test": "node tests/tools.js",
+    "test": "node tests/tools.js && node tests/dashboard.js",
     "sync-docs": "node scripts/sync_docs.js",
     "dashboard": "DISCORD_TOKEN= node src/index.js"
   },
@@ -20,5 +20,8 @@
   },
   "engines": {
     "node": ">=22.5.0"
+  },
+  "overrides": {
+    "ws": "8.23.0"
   }
 }

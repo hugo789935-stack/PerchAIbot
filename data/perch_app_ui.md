@@ -1,6 +1,6 @@
 # Perch Terminal app
 
-> Where everything is in the Perch Terminal desktop app (macOS), screen by screen, with the exact click path. Mapped by hand from desktop app v2.5.8 (stable channel) in November 2026. Names can change in later versions.
+> Where everything is in the Perch Terminal desktop app (macOS), screen by screen, with the exact click path. Mapped by hand from desktop app v2.5.8 (stable channel) in November 2026; the chat screen, composer, model picker, modes, side panel and Artifacts were re-checked by PerchBot itself on its own test computer (current Linux build, signed in with a Starter test account) on November 28, 2026. On Windows and Linux the run location reads "This computer" instead of "This Mac". Names can change in later versions.
 
 <!--
 Source for PerchBot's "where is X?" answers. Indexed into the knowledge base with
@@ -45,50 +45,49 @@ Docs: https://www.perchai.app/docs/using-perch/workspace
 
 Docs: https://www.perchai.app/docs/using-perch/workspace
 
-Path: Chat tab → left sidebar.
+Path: Chat tab → left sidebar (collapse it with the **‹** button).
 
-- Folder icon at the top: **Add a project folder** (gives Perch a local folder to work in). Also File → Add Folder….
-- **+ New chat**: opens a fresh composer. Also File → New Chat.
-- **Artifacts**: the library of everything Perch produced (see the Artifacts section).
-- **Routines**: scheduled or API-triggered runs; the badge counts new routine results.
-- Below: your chats, newest first. A chat that ran sub-agents shows a row like "3 agents" with status dots; click it to expand the list of agents (each shows done, failed or running).
-- Hover a chat to see **…** (options, currently **Rename**) and **×** (**Close chat**). File → Close Chat does the same for the open chat.
+- **Add a project folder** at the top (gives Perch a local folder to work in). Also File → Add Folder….
+- **Search chats by title** box.
+- Your chats, newest first, numbered. Hover one for **Options** (rename and more) and **Archive**. A chat that ran sub-agents shows a row like "3 agents" with status dots; click it to see each agent (done, failed or running).
+- At the bottom: **New chat**, **Artifacts** (everything Perch produced), **Routines** (scheduled or API runs; shows a **Pro** badge on Starter) and **Archived** (archived chats, to bring one back).
+- The top bar also has a **Menu** button, the **Chat** / **Account** tabs, a light/dark switch and **Open panel**.
 
 ## Chat composer (new chat screen)
 
 Docs: https://www.perchai.app/docs/getting-started/quickstart
 
-Path: Chat tab → + New chat. The same composer sits at the bottom of every open chat.
+Path: Chat tab → New chat. The same composer sits at the bottom of every open chat.
 
-Above the box:
-- **Run location pill** (shows "This Mac" or "Cloud"): where the message runs. Also holds the **Remote control** switch. See "Run location, cloud agents and remote control".
-- **Repository pill** ("No repository" by default): pick one of your GitHub repositories for the chat, or **Reconnect GitHub…**.
+Pills above the box, left to right:
+- **Run location** ("This computer" / "This Mac", or "Cloud"): where the message runs, plus **Remote control**. See "Run location, cloud agents and remote control".
+- **Workspace folder** ("Choose folder"): the folder Perch works in for this chat.
+- **Skills** ("13 of 13 skills are on"): the skills on in this folder. The built-in ones are about-perch, browser-operator, data-quality, diagrams, documents, github, pdf, presentations, research, skill-creator, spreadsheets, wait-operator and workspace. From here you can also create a skill or add one from a folder.
+- **Connectors** ("0 connectors"): the MCP connectors this chat can use.
 
-The box ("Describe a task") and its bottom row, left to right:
-- **Upload file** (paperclip/upload icon): attach files or images.
-- **Model pill** ("model name · effort"): opens the model picker with the effort and context sliders.
-- **Flock**: Perch's experimental multi-agent mode (a planned team of workers plus checkers). Also started with `/flock` at the start of a message.
-- **Mode pill**: Ask, Plan or Agents.
-- **Permission pill**: Default, Auto Review or Take the Wheel for this chat.
-- **Microphone**: voice dictation (press to start, press again to stop).
-- **Send** arrow.
+The box ("Describe a task") and its bottom row:
+- **Upload file**: attach files or images.
+- **Model pill** ("Standard · High" = Roost tier or model, and effort): opens the model picker.
+- **Mode pill** (shows the permission mode, e.g. "Auto Review"): one menu with the chat mode (Ask, Plan, Agents) and the permission mode (Default, Auto Review, Take the Wheel).
+- **5-hour limits** (e.g. "Roost 1%"): how much of the current 5-hour block is used.
+- **Start dictation** (microphone) and **Send message**.
 
-Under the composer on the home screen: an **Activity** heatmap (turns, tokens and active days over the last year) and a plan bar ("Manual this month · N% used · resets <date>"); its arrow opens Account → Plan & usage.
+Under the composer on the home screen: an **Activity** card (turns, tokens and active days this year) and the plan bar, e.g. "Starter · Weekly limit · 6% used · resets Wed 12:25 AM" (on Pro and Ultra it shows the manual-model lane); it opens Account → Plan & usage.
 
 ## Model picker, effort and context
 
 Docs: https://www.perchai.app/docs/concepts/models
 
-Path: composer → model pill (e.g. "DeepSeek V4.1 Flash (1017) · Max").
+Path: composer → model pill (e.g. "Standard · High").
 
 - **Search models** box at the top.
-- **On this computer**: CLI agents Claude, Codex and Droid. They show "Not installed" until the tool is on your PATH (install it, then quit and reopen Perch).
-- **Roost**: automatic routing tiers, e.g. Roost Standard ("everyday") and Roost Pro ("premium").
-- **Unlimited**: DeepSeek V4.1 Flash 1017 with the Pass badge (locked until you buy the Unlimited DeepSeek pass).
-- **Recent**, then models grouped by maker: Gemini, Claude, GPT, Kimi, Hy, DeepSeek, Grok, GLM, Qwen, MiniMax, Nemotron, Inkling, Beam.
-- **Ultra models** (marked "Ultra plan"): Claude Fable 5.2, Claude Fable 5.1, GPT-6 Astra.
-- **Starter models**: the models available on the free plan.
-- Footer: **Agents [Inherit]**, the model that sub-agents use (Inherit = same as the chat).
+- **On this computer**: the CLI agents Claude, Codex and Droid (Pro). They show "Not installed" until the tool is on your PATH (install it, then quit and reopen Perch).
+- **Roost**: automatic routing tiers, Roost Standard ("everyday", 200K context, "Everyday models, auto-route") and Roost Pro ("premium"; shows **Upgrade** on Starter).
+- **Unlimited**: DeepSeek V4.1 Flash 1017 with the **Pass** badge ("No 5-hour or weekly limits"), which opens the pass page until you buy it; and **DeepSeek V4.1 Flash Unfiltered** ("Approval needed", needs the pass and an approved application: **Apply for access**).
+- **Promo**: the model under promotion right now, e.g. "Kimi K3.1 Pro (Promo)".
+- **Pro models** (33 on Pro; a collapsed group with a Pro badge on Starter), then **Ultra models** (marked "Ultra plan"): Gemini 4 Neon, Claude Fable 5.2, Claude Fable 5.1, GPT-6.2 Astra, GPT-6 Astra.
+- **Starter models**: DeepSeek V4.1 Flash 1017 (Starter), ERNIE 5.5 Flash (Starter), Hy4 Flash (Starter), GLM 5.3 Flash (Starter).
+- Footer: **Agents [Inherit]**, the model sub-agents use (Inherit = same as the chat; pick another to run helpers on a cheaper or faster model), and a **1M context** switch.
 
 The card beside the list shows the highlighted model, its context size, "Pins this exact model for the chat", an **Effort** slider (Off, Low, High, Max; Max = maximum reasoning for quality-first tasks) and a **Context** slider. Models added with your own key appear in this picker too.
 
@@ -96,14 +95,19 @@ The card beside the list shows the highlighted model, its context size, "Pins th
 
 Docs: https://www.perchai.app/docs/using-perch/cli
 
-Mode pill (composer): **Ask** (answer only), **Plan** (plan first), **Agents** (do the work with tools and sub-agents; the default).
+Both live in one menu: composer → the **Mode** pill (it shows the current permission mode, e.g. "Auto Review").
 
-Permission pill (composer, per chat):
+Chat mode:
+- **Ask**: questions and quick answers.
+- **Plan**: inspects, drafts a plan and waits for your approval.
+- **Agents**: runs the task (the default).
+
+Permissions (per chat):
 - **Default**: asks before any write, command, send or delete.
 - **Auto Review** (recommended): runs reversible work on its own; a reviewer checks risky steps and asks only when unsure.
 - **Take the Wheel**: never asks; can send, delete and change files on its own.
 
-For a Cloud run the pill offers Auto Review and Take the Wheel. The default for new chats is set in **Account → Permissions**.
+For a Cloud run the menu offers Auto Review and Take the Wheel. The default for new chats is set in **Account → Permissions**.
 
 ## Run location, cloud agents and remote control
 
@@ -111,9 +115,9 @@ Docs: https://www.perchai.app/docs/using-perch/cloud-agents
 
 Path: composer → first pill above the box ("This Mac" / "Cloud").
 
-- **This Mac**: runs with this computer's files and tools.
-- **Cloud** (beta): a private cloud workspace that keeps going if you close Perch. This is how you start a cloud agent. Pick a repository with the pill next to it.
-- **Remote control** (beta) switch at the bottom of the same menu: "Messages you send from the web can run on this computer." Turn it on here, keep the computer awake with Perch open, then send messages from Perch Terminal on the web or your phone.
+- **This computer** ("This Mac" on macOS): runs with this computer's files and tools.
+- **Cloud** (beta, Pro): a private cloud workspace that keeps going if you close Perch. This is how you start a cloud agent. Pick a repository with the pill next to it.
+- **Remote control** (beta, Pro) at the bottom of the same menu: "Messages you send from the web can run on this computer." Turn it on here, keep the computer awake with Perch open, then send messages from Perch Terminal on the web or your phone.
 
 Cloud agent hours used this billing period are in **Account → Plan & usage → Cloud agents**.
 

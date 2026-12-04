@@ -1,5 +1,7 @@
 'use strict';
 
+const { MessageFlags } = require('discord.js');
+
 /**
  * "Draft reply" on a staff card: the AI writes the reply a staff member would post in the member's
  * thread, using the docs, solved posts and everything the bot knows about the report (likely cause,
@@ -43,14 +45,15 @@ ${profile ? `\nABOUT THE MEMBER (from their public messages; use it to skip ques
 
 async function handle(interaction, action, report, { isStaff = false, who = 'staff', deps = {} } = {}) {
   const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-  if (!isStaff) { await interaction.reply({ content: 'Only staff can do that.', ephemeral: true }); return true; }
+  if (!isStaff) { await interaction.reply({ content: 'Only staff can do that.', flags: MessageFlags.Ephemeral }); return true; }
   if (action === 'postdraft') {
     const id = String(interaction.customId || '').split(':')[3];
     const d = drafts.get(id);
+    drafts.delete(id);
     if (!d) { await interaction.update({ content: 'That draft expired (30 minutes). Press Draft reply again.', components: [] }).catch(() => {}); return true; }
-    const thread = await interaction.client.channels.fetch(report.thread_id).catch(() => null);
+    const thread = await interaction.client.channels.fetch(report.analysis?.private_thread_id || report.thread_id).catch(() => null);
     if (thread?.archived) await thread.setArchived(false, 'Staff reply').catch(() => {});
-    const sent = thread?.send ? await thread.send({ content: d.text.slice(0, 1990), allowedMentions: { parse: [] } }).catch(() => null) : null;
+    const sent = thread?.send ? await thread.send({ content: require('../bot/formatter').fitMessage(d.text), allowedMentions: { parse: [] } }).catch(() => null) : null;
     drafts.delete(id);
     await interaction.update({ content: sent ? `✅ Posted in the thread: ${sent.url}` : "⚠️ I couldn't post it (thread gone or locked). Copy it from above.", components: [] }).catch(() => {});
     if (sent) {
@@ -62,7 +65,7 @@ async function handle(interaction, action, report, { isStaff = false, who = 'sta
     }
     return true;
   }
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   let text = '';
   try {
     const router = deps.router || require('../ai/router');
@@ -74,7 +77,7 @@ async function handle(interaction, action, report, { isStaff = false, who = 'sta
   drafts.set(id, { reportId: report.id, text, at: Date.now() });
   for (const [k, v] of drafts) if (Date.now() - v.at > 30 * 60000) drafts.delete(k);
   await interaction.editReply({
-    content: `**Draft reply for #${report.id}** (only you see this)\n\n${text}`.slice(0, 1990),
+    content: require('../bot/formatter').fitMessage(`**Draft reply for #${report.id}** (only you see this)\n\n${text}`),
     components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`tr:postdraft:${report.id}:${id}`).setLabel('Post as PerchBot').setEmoji('📨').setStyle(ButtonStyle.Primary))]
   });
   return true;

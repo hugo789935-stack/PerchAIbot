@@ -56,9 +56,11 @@ async function releaseNotes({ version = '' } = {}, { fetchImpl = fetch } = {}) {
   // Help posts: fixed in this version, and open ones still seen in it.
   const reports = db.listForumReports({ limit: 300 }).map(r => db.getForumReport(r.id)).filter(r => r && !/^\[TEST\]/i.test(r.title || ''));
   const url = (r) => (r.guild_id && r.thread_id ? `https://discord.com/channels/${r.guild_id}/${r.thread_id}` : null);
-  const fixedIn = reports.filter(r => String(r.analysis?.repro?.fixedIn || '').includes(want))
+  // Whole versions only: "2.4.1" must not match a build labelled 2.4.10 or 2.4.142.
+  const versionOf = (x) => (String(x || '').match(/\d+\.\d+\.\d+(?:-[\w.]+)?/) || [null])[0];
+  const fixedIn = reports.filter(r => versionOf(r.analysis?.repro?.fixedIn) === want)
     .map(r => ({ id: r.id, title: clip(r.analysis?.headline || r.title, 90), link: url(r) })).slice(0, 6);
-  const stillIn = reports.filter(r => !['fixed', 'solved', 'shipped', 'not_planned', 'moved'].includes(r.status) && String(r.analysis?.repro?.stillIn || '').includes(want))
+  const stillIn = reports.filter(r => !['fixed', 'solved', 'shipped', 'not_planned', 'moved'].includes(r.status) && versionOf(r.analysis?.repro?.stillIn) === want)
     .map(r => ({ id: r.id, title: clip(r.analysis?.headline || r.title, 90), link: url(r) })).slice(0, 6);
 
   // Perch's own news from the days around the release.

@@ -18,8 +18,10 @@
         <span class="wordmark wordmark-lg">Perch<span class="wordmark-sep">|</span><span class="wordmark-ai">AI</span></span>
       </div>
       <h2>Staff Authentication</h2>
-      <p class="modal-subtitle">Enter your master password to access the Discord Control Center.</p>
-      <form id="login-form">
+      <p class="modal-subtitle">Sign in to open the PerchBot admin. Only the bot's owners can.</p>
+      <a id="discord-login" class="btn btn-primary btn-block btn-discord hidden" href="/auth/discord">Sign in with Discord</a>
+      <p id="login-note" class="small-desc hidden" role="status"></p>
+      <form id="login-form" class="hidden">
         <div class="input-group">
           <label for="password-input">Master Password</label>
           <input type="password" id="password-input" placeholder="••••••••••••" required autofocus autocomplete="current-password">
@@ -90,6 +92,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
           <span>API access</span>
         </button>
+        <button class="nav-item" data-tab="settings">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+          <span>Settings</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
@@ -101,6 +107,7 @@
           <span class="sync-dot"></span>
           <span id="sync-status-text">Live Sync</span>
         </div>
+        <span id="signed-in-as" class="signed-in-as"></span>
         <button id="logout-btn" class="btn-logout" title="Sign Out">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         </button>
@@ -1141,10 +1148,6 @@
               <input type="checkbox" id="forum-reply-ai" checked>
               <label for="forum-reply-ai">Generate grounded answers with Gemini AI</label>
             </div>
-            <div class="input-group checkbox-group mb-3">
-              <input type="checkbox" id="forum-auto-solved" checked>
-              <label for="forum-auto-solved">Auto-apply 'Solved' tag when user expresses gratitude ('thanks', 'fixed', 'it worked')</label>
-            </div>
 
             <hr class="divider">
 
@@ -1420,6 +1423,16 @@
         </div>
       </section>
 
+      <section id="tab-settings" class="tab-pane">
+        <div class="pane-header">
+          <div class="pane-header-title">
+            <h1>Settings</h1>
+            <p class="subtitle">Everything else PerchBot can be told to do differently. Each group saves on its own, and the page says when a change only applies after a restart.</p>
+          </div>
+        </div>
+        <div id="settings-groups" class="settings-groups"><p class="small-desc">Loading…</p></div>
+      </section>
+
       <section id="tab-api" class="tab-pane">
         <div class="pane-header">
           <div class="pane-header-title">
@@ -1446,8 +1459,8 @@
         <div class="card">
           <h3>Keys</h3>
           <table class="data-table">
-            <thead><tr><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th></th></tr></thead>
-            <tbody id="api-keys-body"><tr><td colspan="5">Loading…</td></tr></tbody>
+            <thead><tr><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th>Expires</th><th></th></tr></thead>
+            <tbody id="api-keys-body"><tr><td colspan="6">Loading…</td></tr></tbody>
           </table>
         </div>
         <div class="card">

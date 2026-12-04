@@ -267,11 +267,17 @@ const DEFAULT_CONFIG = {
   roles: {
     panels: {},
     definitions: {
-      windows: { key: 'windows', label: 'Windows', emoji: '🪟', roleId: '' },
-      macos: { key: 'macos', label: 'macOS', emoji: '🍎', roleId: '' },
-      linux: { key: 'linux', label: 'Linux', emoji: '🐧', roleId: '' },
-      cli: { key: 'cli', label: 'CLI', emoji: '⌨️', roleId: '' },
-      mobile: { key: 'mobile', label: 'Mobile', emoji: '📱', roleId: '' }
+      // Platform roles tell the team what a member runs when they report a bug.
+      windows: { key: 'windows', label: 'Windows', emoji: '🪟', roleId: '', group: 'platform' },
+      macos: { key: 'macos', label: 'macOS', emoji: '🍎', roleId: '', group: 'platform' },
+      linux: { key: 'linux', label: 'Linux', emoji: '🐧', roleId: '', group: 'platform' },
+      cli: { key: 'cli', label: 'CLI', emoji: '⌨️', roleId: '', group: 'platform' },
+      mobile: { key: 'mobile', label: 'Mobile', emoji: '📱', roleId: '', group: 'platform' },
+      // Ping roles: what the member wants to be notified about. Created mentionable so the
+      // team (and the bot's release notes) can ping just the people who asked for it.
+      news: { key: 'news', label: 'News', emoji: '📣', roleId: '', group: 'ping', mentionable: true },
+      releases: { key: 'releases', label: 'Releases', emoji: '🆕', roleId: '', group: 'ping', mentionable: true },
+      promos: { key: 'promos', label: 'Promos & free weekends', emoji: '🎉', roleId: '', group: 'ping', mentionable: true }
     }
   },
   triggers: { enabled: true, rules: [] },

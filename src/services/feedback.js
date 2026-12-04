@@ -51,6 +51,25 @@ function onReaction(message, { botId } = {}) {
   return next;
 }
 
+// The asker's next message often says it: "thanks, that worked" or "that's wrong". Short and plain only,
+// so "thanks, but it still doesn't work" is a 👎 and a long new question is neither.
+const THANKS = /^(?:(?:ok(?:ay)?|great|perfect|nice|awesome|cool|oh|ah|yes|yep)[,!. ]+)*(?:thanks?(?: you| a lot| so much)?|thank u|thx|tysm|ty|that (?:worked|works|fixed it|did it|helped)|it (?:works|worked)(?: now)?|(?:that )?fixed it|solved|got it(?:,? thanks?)?)\b/i;
+const WRONG = /\b(?:that'?s (?:wrong|not (?:right|true|correct|what i asked))|(?:still|it) (?:doesn'?t|does not|didn'?t|did not) work|didn'?t (?:work|help)|not helpful|wrong answer|you'?re wrong|that'?s incorrect|doesn'?t answer my question)\b/i;
+
+/** Implicit vote from the asker's reply to a recent answer: +1, -1 or 0. Counted once per answer. */
+function onReply(message) {
+  if (!message || message.author?.bot || !message.channelId) return null;
+  const text = String(message.content || '').trim();
+  if (!text || text.length > 280) return null;
+  const vote = WRONG.test(text) ? -1 : THANKS.test(text) ? 1 : 0;
+  if (!vote) return null;
+  const row = db.lastAnswerTo(message.channelId, message.author.id);
+  if (!row || row.implicit) return null;
+  const next = db.setAnswerFeedback(row.message_id, { implicit: vote });
+  learn({ ...next, down: next.down + (vote < 0 ? 1 : 0), up: next.up + (vote > 0 ? 1 : 0) }, row);
+  return next;
+}
+
 /** The asker removed the answer with ❌: a 👎. */
 function onRemoved(messageId) {
   const row = db.getAnswerFeedback(messageId);
@@ -67,8 +86,7 @@ function learn(now, before) {
   const cache = require('./answerCache');
   let tools = [];
   try { tools = JSON.parse(ans.tools || '[]'); } catch (e) { tools = []; }
-  const personal = ['read_conversation', 'about_me', 'forget_me', 'summarize_thread', 'get_recent_chats'];
-  const general = require('../tools').isPublicChannel(ans.channel_id) && !tools.some(t => personal.includes(t));
+  const general = require('../tools').isPublicChannel(ans.channel_id) && tools.length > 0 && tools.every(t => cache.PUBLIC_TOOLS.has(t));
   if (now.down > (before?.down || 0) && now.down >= now.up) cache.markBad(ans.query, ans.answer, { general });
   else if (now.up > (before?.up || 0) && now.up > now.down) cache.markGood(ans.query);
 }
@@ -76,12 +94,15 @@ function learn(now, before) {
 /** The week's numbers and the worst answers. */
 function weekly(since = Date.now() - 7 * 86400e3) {
   const rows = db.feedbackSince(since);
-  const up = rows.reduce((a, r) => a + (r.up || 0), 0);
-  const down = rows.reduce((a, r) => a + (r.down || 0), 0);
+  // A "thanks, that worked" / "that's wrong" reply from the asker counts like a reaction.
+  for (const r of rows) { r.up = (r.up || 0) + (r.implicit > 0 ? 1 : 0); r.down = (r.down || 0) + (r.implicit < 0 ? 1 : 0); }
+  const up = rows.reduce((a, r) => a + r.up, 0);
+  const down = rows.reduce((a, r) => a + r.down, 0);
   const rated = rows.filter(r => r.up || r.down).length;
+  const fromReplies = rows.filter(r => r.implicit).length;
   const worst = rows.filter(r => r.down > r.up).sort((a, b) => (b.down - b.up) - (a.down - a.up) || b.created_at - a.created_at).slice(0, 5);
   const best = rows.filter(r => r.up > r.down).sort((a, b) => (b.up - b.down) - (a.up - a.down)).slice(0, 3);
-  return { answers: rows.length, rated, up, down, worst, best };
+  return { answers: rows.length, rated, up, down, fromReplies, worst, best };
 }
 
 const link = (r) => (r.guild_id && r.channel_id ? `https://discord.com/channels/${r.guild_id}/${r.channel_id}/${r.message_id}` : '');
@@ -122,10 +143,17 @@ function speed(since = Date.now() - 7 * 86400e3) {
 async function report(deps = {}) {
   const w = weekly(deps.since);
   const why = await reasons(w.worst, deps);
-  const lines = [`📊 **PerchBot answers this week** · ${w.answers} answers · 👍 ${w.up} · 👎 ${w.down}${w.rated ? ` · ${w.rated} rated` : ''}`];
+  const lines = [`📊 **PerchBot answers this week** · ${w.answers} answers · 👍 ${w.up} · 👎 ${w.down}${w.rated ? ` · ${w.rated} rated` : ''}${w.fromReplies ? ` (${w.fromReplies} from replies like "thanks, that worked")` : ''}`];
   const sp = speed(deps.since);
   if (sp) lines.push(`-# ${sp}`);
-  if (!w.rated) lines.push('-# Nobody reacted to an answer this week.');
+  if (!w.rated) lines.push('-# Nobody reacted to or replied about an answer this week.');
+  // The closing survey on resolved help posts (services/closingSurvey.js).
+  const sv = require('./closingSurvey').stats(deps.since);
+  if (sv.asked) {
+    const fmt = (x) => (x ? `${x.avg.toFixed(1)}/4 (${x.n})` : 'no ratings');
+    lines.push('', `**Closed help posts** · ${sv.answered}/${sv.asked} authors answered · Perch team ${fmt(sv.team)} · PerchBot ${fmt(sv.bot)}`);
+    for (const c of sv.comments.slice(-3)) lines.push(`> ${clip(c, 160)}`);
+  }
   if (w.worst.length) {
     lines.push('', '**Marked unhelpful**');
     w.worst.forEach((r, i) => {
@@ -138,7 +166,7 @@ async function report(deps = {}) {
     lines.push('', '**Liked most**');
     for (const r of w.best) lines.push(`• "${clip(r.query, 110)}" · 👍 ${r.up}${link(r) ? ` · <${link(r)}>` : ''}`);
   }
-  return lines.join('\n').slice(0, 1990);
+  return require('../bot/formatter').fitMessage(lines.join('\n'));
 }
 
 async function sendReport(client, deps = {}) {
@@ -162,4 +190,4 @@ function start(client) {
   timer.unref?.();
 }
 
-module.exports = { speed, track, onReaction, onRemoved, count, weekly, report, sendReport, start, UP, DOWN };
+module.exports = { speed, track, onReaction, onRemoved, onReply, count, weekly, report, sendReport, start, UP, DOWN, THANKS, WRONG };

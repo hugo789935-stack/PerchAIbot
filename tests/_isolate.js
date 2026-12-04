@@ -13,7 +13,7 @@ const fs = require('fs');
 const REAL_DATA = path.resolve(__dirname, '..', 'data');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'perch-test-'));
 
-for (const f of ['perch_facts.json', 'competitors.json', 'perch_docs.md', 'perch_app_ui.md', 'x_posts.json']) {
+for (const f of ['perch_facts.json', 'competitors.json', 'perch_docs.md', 'perch_app_ui.md', 'perch_cli_ui.md', 'x_posts.json']) {
   const src = path.join(REAL_DATA, f);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(TMP, f));
 }

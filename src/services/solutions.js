@@ -106,6 +106,7 @@ Only use what the thread says: never invent a fix. If the thread ends without a 
 /** Write down a solved report (idempotent). `transcript` overrides reading the thread (tests). */
 async function learn(client, report, deps = {}) {
   if (cfg().enabled === false || !report?.id) return null;
+  if (report.category === 'account_billing' || report.status === 'moved' || report.analysis?.private_thread_id) return null;
   table();
   if (db.getDb().prepare('SELECT 1 FROM solutions WHERE report_id = ?').get(report.id)) return null;
   let transcript = deps.transcript;
@@ -116,7 +117,10 @@ async function learn(client, report, deps = {}) {
       .map(m => `${m.author?.id === report.author_id ? 'AUTHOR' : m.author?.bot ? 'BOT' : 'OTHER'}: ${clip(m.content, 600)}`).join('\n') : '';
   }
   const fixedIn = report.analysis?.repro?.fixedIn || report.analysis?.repro?.autoFixed;
-  const text = `TITLE: ${report.title}\nPOST: ${clip(report.content, 1500)}\nSTATUS: ${report.status}${fixedIn ? ` (a re-check found it fixed in ${fixedIn})` : ''}\n\nTHREAD:\n${clip(transcript || '(not available)', 9000)}`;
+  const { redactSecrets } = require('./linkSafety');
+  const stripEmails = (t) => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, 'an email address');
+  const clean = (t) => stripEmails(redactSecrets(String(t || '')));
+  const text = `TITLE: ${clean(report.title)}\nPOST: ${clip(clean(report.content), 1500)}\nSTATUS: ${report.status}${fixedIn ? ` (a re-check found it fixed in ${fixedIn})` : ''}\n\nTHREAD:\n${clip(clean(transcript || '(not available)'), 9000)}`;
   const ai = deps.ai || require('../ai/gemini');
   if (!ai.isConfigured()) return null;
   let d;
@@ -147,7 +151,13 @@ const queryCache = new Map();
 async function search(query, { limit = 3, min = 0.5, exclude = null, fetchImpl } = {}) {
   if (cfg().enabled === false || !String(query || '').trim()) return [];
   table();
-  const rows = db.getDb().prepare("SELECT * FROM solutions WHERE solution != ''").all();
+  // A note is only as fresh as its report: a reopened or deleted post is nobody's answer any more.
+  const rows = db.getDb().prepare(`SELECT s.* FROM solutions s JOIN forum_reports f ON f.id = s.report_id
+    WHERE s.solution != '' AND f.status IN ('fixed', 'solved', 'shipped')`).all().filter(r => {
+    const rep = db.getForumReport(r.report_id);
+    if (rep && (rep.category === 'account_billing' || rep.analysis?.private_thread_id)) return false;
+    return true;
+  });
   if (!rows.length) return [];
   const out = (r, score) => ({ id: r.report_id, title: r.title, problem: r.problem, solution: r.solution, url: r.url, score: Math.round(score * 100) / 100 });
   // A member is waiting: the query embedding gets 4 s (NVIDIA's embeddings sometimes take 20 s), then

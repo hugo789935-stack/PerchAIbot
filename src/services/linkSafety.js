@@ -23,7 +23,7 @@ const config = require('../config');
 const PROTECTED_BRANDS = {
   discord: ['discord.com', 'discord.gg', 'discordapp.com', 'discord.media', 'discordapp.net', 'discord.new', 'discord.gift', 'discordstatus.com', 'dis.gd', 'discord.dev', 'discord.design', 'discordmerch.com'],
   steam: ['steampowered.com', 'steamcommunity.com', 'steamstatic.com', 's.team'],
-  perch: ['perchai.app'],
+  perch: ['perchai.app', 'perchaibot.com'],
   github: ['github.com', 'githubusercontent.com', 'github.io', 'github.blog', 'githubstatus.com', 'github.dev', 'githubcopilot.com', 'githubassets.com', 'githubapp.com'],
   google: ['google.com', 'youtube.com', 'youtu.be', 'gmail.com'],
   paypal: ['paypal.com', 'paypal.me', 'paypal-community.com', 'paypalobjects.com'],
@@ -189,9 +189,10 @@ function foldConfusables(s) {
   return out;
 }
 
-/** NFKC + strip zero-width + fold look-alike letters. Keeps case. */
+/** NFKC + strip zero-width + lowercase + fold look-alike letters (the fold table is lowercase-only,
+so case must go first or Cyrillic capitals pass through). */
 function normalizeText(s) {
-  return foldConfusables(String(s || '').normalize('NFKC').replace(ZERO_WIDTH, ''));
+  return foldConfusables(String(s || '').normalize('NFKC').replace(ZERO_WIDTH, '').toLowerCase());
 }
 
 /** Undo common "defanging": hxxp, [.], (dot), " . " between domain parts. */
@@ -323,9 +324,13 @@ function lookalikeBrand(host) {
     }
   }
   const domain = registrableDomain(h);
+  const flat = h.replace(/[^a-z0-9]/g, '');
+  // "perchai" as a host token is an impersonation even on publish-anything domains (perchai-login.github.io),
+  // which the brand list below would otherwise wave through. Tokens, not substrings: hyperchain.io is a word.
+  const perchToken = h.split(/[.-]/).some(t => t.startsWith('perchai') || t.endsWith('perchai'));
+  if (!PROTECTED_BRANDS.perch.includes(domain) && perchToken) return 'perch';
   if (ALL_BRAND_DOMAINS.has(domain) || SAFE_DOMAINS.has(domain) || domainMatches(h, DOC_HOSTS)) return '';
   const label = domain.split('.')[0];
-  const flat = h.replace(/[^a-z0-9]/g, '');
   const brandLabels = {
     discord: ['discord', 'discordapp', 'discordgift', 'discordnitro'],
     steam: ['steamcommunity', 'steampowered'],
@@ -343,11 +348,13 @@ function lookalikeBrand(host) {
   for (const [brand, labels] of Object.entries(brandLabels)) {
     for (const b of labels) {
       if (b.length < 5) continue;
+      // "perch" alone is a common word (perch.co, porch.com, merch.com are not attacks);
+      // the distinctive "perchai" label is checked like every other brand.
+      if (brand === 'perch' && b === 'perch') continue;
       // brand word inside a foreign domain/subdomain: discord.com.login-verify.ru, steam-gift.xyz
-      if (flat.includes(b) && brand !== 'perch') return brand;
+      if (brand === 'perch' ? perchToken : flat.includes(b)) return brand;
       // typo-squats of the main label: dlscord, discorcl, steamcommunlty
-      // ("perch" is a common word, handled below: perch.co, porch.com, merch.com are not attacks)
-      if (brand !== 'perch' && label.length >= 5 && levenshtein(label, b) <= (b.length >= 10 ? 2 : 1)) return brand;
+      if (label.length >= 5 && levenshtein(label, b) <= (b.length >= 10 ? 2 : 1)) return brand;
     }
   }
   // "perch" is a common word: only flag close variants of the product domain.
@@ -489,9 +496,13 @@ const SECRET_PATTERNS = [
   { type: 'xai', label: 'xAI API key', re: /\bxai-[A-Za-z0-9]{40,}/g, rotate: 'https://console.x.ai' },
   { type: 'huggingface', label: 'Hugging Face token', re: /\bhf_[A-Za-z0-9]{30,}/g, rotate: 'https://huggingface.co/settings/tokens' },
   { type: 'nvidia', label: 'NVIDIA API key', re: /\bnvapi-[A-Za-z0-9_-]{40,}/g, rotate: 'https://build.nvidia.com/settings/api-keys' },
+  { type: 'gitlab', label: 'GitLab token', re: /\bglpat-[A-Za-z0-9_-]{20,}/g, rotate: 'https://gitlab.com/-/user_settings/personal_access_tokens' },
+  { type: 'npm', label: 'npm token', re: /\bnpm_[A-Za-z0-9]{36,}/g, rotate: 'https://www.npmjs.com/settings/~/tokens' },
+  { type: 'google_oauth', label: 'Google login token', re: /\bya29\.[A-Za-z0-9_-]{30,}/g, rotate: '', advice: 'sign out and back in to end that session' },
+  { type: 'webhook', label: 'Discord webhook link', re: /https?:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d{15,22}\/[A-Za-z0-9_-]{50,}/g, rotate: '', advice: 'delete that webhook in the channel settings and make a new one' },
   { type: 'perchbot', label: 'PerchBot API key', re: /\bpbk_[A-Za-z0-9_-]{24,}/g, rotate: '' },
   { type: 'jwt', label: 'login token', re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, rotate: '', advice: 'sign out and back in to end that session' },
-  { type: 'private_key', label: 'private key', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----/g, rotate: '' }
+  { type: 'private_key', label: 'private key', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----[\s\S]{0,8000}?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)/g, rotate: '' }
 ];
 
 /** Real keys look random; "sk-xxxxxxxx…" or "sk-your-key-here" placeholders don't. */
@@ -535,7 +546,8 @@ const FINDERS = [
     find: (t) => [...t.matchAll(/(?<![\d-])(?:\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{1,7}|\d{4}[ -]\d{6}[ -]\d{5}|(?:4\d{15}|5[1-5]\d{14}|2[2-7]\d{14}|3[47]\d{13}|6(?:011|5\d\d)\d{12}))(?![\d-])/g)]
       .filter(m => { const d = m[0].replace(/\D/g, ''); return d.length >= 13 && d.length <= 19 && /^[2-6]/.test(d) && !/^(\d)\1+$/.test(d) && luhn(d); }) },
   { type: 'iban', label: 'bank account number (IBAN)', advice: 'keep bank details for email with support',
-    find: (t) => [...t.matchAll(/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g)].filter(m => ibanOk(m[0])) },
+    // Upper or lower case ("es91 2100 …"); the checksum and enough digits keep ordinary words out.
+    find: (t) => [...t.matchAll(/\b[A-Za-z]{2}\d{2}(?: ?[A-Za-z0-9]{4}){2,7}(?: ?[A-Za-z0-9]{1,4})?\b/g)].filter(m => (m[0].match(/\d/g) || []).length >= 10 && ibanOk(m[0])) },
   { type: 'password', label: 'password', advice: 'change that password now',
     // "password: hunter22", "my pass is Tr0ub4dor", "contraseña = …": the value after the word.
     find: (t) => [...t.matchAll(/\b(?:password|passwd|passcode|contrase[ñn]a|clave)\b\s*(?:is|es|was|:|=)\s*["'`]?([^\s"'`]{6,64})/gi)]

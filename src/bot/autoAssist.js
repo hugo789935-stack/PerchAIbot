@@ -32,10 +32,14 @@ const NAME_START = new RegExp(`^\\W*${LEAD}perch ?bot\\b`, 'i');
 const NAME_END = /\bperch ?bot\W*$/i;
 const NAME_QUESTION = /\bperch ?bot\b[^.!?\n]{0,120}\?/i;
 
-/** "perchbot, how do I…" / "thanks perchbot" / "is perchbot able to…?" */
-function namesBot(text) {
+/**
+ * "perchbot, how do I…" / "thanks perchbot" / "is perchbot able to…?". toOther: the message mentions or
+ * replies to someone else, so only "perchbot, …" at the start counts ("@founder, these perchbot channels…?" doesn't).
+ */
+function namesBot(text, { toOther = false } = {}) {
   if (cfg().nameTrigger === false) return false;
   const t = String(text || '');
+  if (toOther) return NAME_START.test(t.replace(/^\s*(<@[!&]?\d+>[\s,]*)+/, ''));
   return NAME_START.test(t) || NAME_END.test(t) || NAME_QUESTION.test(t);
 }
 
@@ -46,18 +50,33 @@ function stripName(text) {
 }
 
 const QUESTION_START = /^(how|what|whats|what's|where|why|when|which|who|can|could|does|do|did|is|are|will|would|should|has|have|any ?one|anybody|someone|is there|are there|como|cómo|que|qué|donde|dónde|por ?qu[eé]|cu[aá]l|cu[aá]nto|alguien|se puede|hay)\b/i;
-const PERCH_TERMS = /\b(perch|perchai|roost|flock|byok|pt|perch tokens?|cli|desktop( app)?|terminal|starter|pro|ultra|deepseek|pass|plans?|subscription|models?|agents?|artifacts?|mcp|skills?|routines?|memory|remote control|workspace|personas?|sub-?agents?|api ?key|install(ed|ing)?|login|log ?in|sign ?in|usage|limits?|quota|credits?|billing|refund|windows|macos|mac|linux|npm|update)\b/i;
+const UI_TERMS = /\b(buttons?|side ?bar|panel|menu|tab|toggle|shortcut|model picker|chat list|dark mode|theme|composer|input box)\b/i;
+const PERCH_TERMS = /\b(perch|perchai|roost|flock|byok|pt|perch tokens?|cli|desktop( app)?|terminal|starter|pro|ultra|deepseek|pass|plans?|subscription|models?|agents?|artifacts?|mcp|skills?|routines?|memory|remote control|workspace|personas?|sub-?agents?|api ?key|install(ed|ing)?|login|log ?in|sign ?in|usage|limits?|quota|credits?|billing|refund|windows|macos|mac|linux|npm|update|website|web ?site|web ?app|settings|guidance|custom instructions|feature)\b/i;
+// "I can't find it", "I don't see it", "where is…", "no lo encuentro": asking for help without a question mark.
+const CANT_FIND = /\b(can['’´]?t|cannot|couldn['’´]?t|don['’´]?t|doesn['’´]?t|do not|does not)\s+(find|see|locate|get to|figure out|open)\b|\b(not|isn['’´]?t|aren['’´]?t)\s+(there|showing|visible|appearing)\b|\bwhere(['’´]?s| is| are| do i| can i)\b|\bno (lo |la )?(veo|encuentro|aparece|sale)\b|\bd[oó]nde (est[aá]|lo|la|se)\b/i;
 const NOT_A_QUESTION = /^(lol|lmao|haha|ok|okay|yes|no|nah|yep|nope|same|true|this|\+1|gg)\b/i;
 
 /** A real question (not chat), roughly about Perch AI. */
 function looksLikePerchQuestion(text) {
   const t = String(text || '').trim();
-  if (t.length < 12 || t.length > 700 || NOT_A_QUESTION.test(t)) return false;
+  if (t.length < 12 || t.length > 700 || (NOT_A_QUESTION.test(t) && !CANT_FIND.test(t))) return false;
   if (/^```[\s\S]*```$/.test(t)) return false;
   const words = t.split(/\s+/).length;
   if (words < 3) return false;
-  const question = /\?\s*$/.test(t) || /\?\s/.test(t) || QUESTION_START.test(t);
-  return question && PERCH_TERMS.test(t);
+  const question = /\?\s*$/.test(t) || /\?\s/.test(t) || QUESTION_START.test(t) || CANT_FIND.test(t);
+  // In Perch's own server, a question about a button or panel is about Perch's app.
+  return question && (PERCH_TERMS.test(t) || UI_TERMS.test(t));
+}
+
+// "it keeps crashing", "the sidebar is broken for me", "3gb of ram??": a bug report, not a question.
+// Needs the same Perch or UI context as a question, so random venting in chat doesn't count.
+const BUG_TERMS = /\b(bugs?|broken|doesn[''']?t work|not working|isn[''']?t working|crash(es|ed|ing)?|freez(e|es|ing)|stuck|white screen|black screen|blank screen|keeps? (failing|crashing|freezing|asking)|fails? (every time|each time|for me)|glitch(y|ed|es)?|memory leak|ram usage|hogging)\b/i;
+/** A bug report in chat (not a question: those go through the question path). */
+function looksLikeBugReport(text) {
+  const t = String(text || '').trim();
+  if (t.length < 15 || t.length > 700 || /\?/.test(t)) return false;
+  if (/^(lol|lmao|haha)\b/i.test(t)) return false;
+  return BUG_TERMS.test(t) && (PERCH_TERMS.test(t) || UI_TERMS.test(t));
 }
 
 /** A follow-up that asks something (the topic is already set by the post, so no Perch terms needed). */
@@ -123,17 +142,27 @@ function rateOk(channelId, userId, now = Date.now()) {
   return u.length < (c.maxPerUserPer10Min ?? 3);
 }
 
+/** Counts an answer; returns its mark, so taking it back removes this one and never another answer's. */
 function markAnswered(channelId, userId, now = Date.now()) {
+  const mark = { t: now };
   channelLast.set(channelId, now);
-  hourly.push(now);
-  perUser.set(userId, [...(perUser.get(userId) || []), now]);
+  hourly.push(mark.t);
+  perUser.set(userId, [...(perUser.get(userId) || []).filter(t => now - t < 10 * 60 * 1000), now]);
+  // Members who stopped asking don't stay in memory for good.
+  if (perUser.size > 5000) for (const [id, list] of perUser) if (!list.some(t => now - t < 10 * 60 * 1000)) perUser.delete(id);
+  if (lastAnswer.size > 2000) lastAnswer.delete(lastAnswer.keys().next().value);
+  return mark;
 }
 
-function unmark(channelId, userId, prevChannelTs) {
-  if (prevChannelTs) channelLast.set(channelId, prevChannelTs); else channelLast.delete(channelId);
-  hourly.pop();
+function unmark(channelId, userId, prevChannelTs, mark = null) {
+  const t = mark ? mark.t : hourly[hourly.length - 1];
+  // Only roll the channel back when no later answer there has been counted since.
+  if (channelLast.get(channelId) === t) { if (prevChannelTs) channelLast.set(channelId, prevChannelTs); else channelLast.delete(channelId); }
+  const h = hourly.lastIndexOf(t);
+  if (h >= 0) hourly.splice(h, 1);
   const u = perUser.get(userId) || [];
-  u.pop();
+  const i = u.lastIndexOf(t);
+  if (i >= 0) u.splice(i, 1);
 }
 
 /** Remember who the bot last answered in a channel (so a plain "thanks" can get a 💚). */
@@ -155,14 +184,20 @@ function recentlyAnswered(channelId, userId, withinMs = 10 * 60 * 1000) {
  * and resolves to the router result ({ skipped } when the model chose not to reply).
  * Returns true when the question was queued.
  */
-function maybeQueue(message, { isStaff = false, answer, delayMs = null } = {}) {
+/**
+ * Answer a member's message after a short wait unless someone else does first. kind 'idea': a suggestion
+ * services/chatIdeas.js logged (not a question, so the question check is skipped; it replaces a pending
+ * question answer for the same message, so the member gets one reply).
+ */
+function maybeQueue(message, { isStaff = false, answer, delayMs = null, kind = 'question' } = {}) {
   const c = cfg();
   if (c.enabled === false || c.answerUnanswered === false || typeof answer !== 'function') return false;
   if (!message?.guild || !message.channel || message.webhookId) return false;
   if (isStaff && c.answerStaff !== true) return false;
   if (!channelAllowed(message.channel)) return false;
   const text = String(message.content || '');
-  if (!looksLikePerchQuestion(text)) return false;
+  if (kind === 'idea') cancel(message.id);
+  else if (kind !== 'bugnudge' && !looksLikePerchQuestion(text)) return false;
   // Aimed at someone else, or part of a conversation between members.
   const meId = message.client?.user?.id;
   const others = [...(message.mentions?.users?.keys?.() || [])].filter(id => id !== meId);
@@ -206,19 +241,33 @@ async function fire(message, answer, { askedFounder = false, founder = '' } = {}
   if (!rateOk(channel.id, asker)) return 'rate-limited';
   if (askedFounder && later.some(m => m.author.id === founder)) return 'founder-answered';
 
+  // A question sent in a few messages in a row (a screenshot, the question, "it doesn't work"): the
+  // asker's own messages from the 3 minutes before go with it, so the answer sees the whole thing.
+  const before = await channel.messages.fetch({ before: message.id, limit: 6 }).catch(() => null);
+  const qTs = message.createdTimestamp;
+  const earlier = [];
+  for (const m of (before ? [...before.values()] : []).sort((a, b) => b.createdTimestamp - a.createdTimestamp)) {
+    if (m.author?.id !== asker || !(qTs - m.createdTimestamp <= 180000 && m.createdTimestamp <= qTs) || earlier.length >= 3) break;
+    earlier.unshift(m);
+  }
+  const noSecrets = (t) => { try { return require('../services/linkSafety').redactSecrets(t); } catch (e) { return t; } };
   const afterText = later
     .filter(m => (m.content || '').trim())
     .slice(0, 15)
-    .map(m => `[${m.member?.displayName || m.author.username}${m.author.id === asker ? ' (asker)' : ''}${m.author.id === meId ? ' (you)' : ''}]: ${String(m.content).replace(/\s+/g, ' ').slice(0, 300)}`)
+    .map(m => `[${m.member?.displayName || m.author.username}${m.author.id === asker ? ' (asker)' : ''}${m.author.id === meId ? ' (you)' : ''}]: ${noSecrets(String(m.content).replace(/\s+/g, ' ').slice(0, 300))}`)
     .join('\n');
 
   const prev = channelLast.get(channel.id);
-  markAnswered(channel.id, asker);
+  const mark = markAnswered(channel.id, asker);
   // Without the founder's mention, so the model treats it as the open question it is.
-  const query = askedFounder ? String(still.content || message.content || '').replace(/<@!?\d+>/g, '').trim() : undefined;
-  const result = await answer(still, { after: afterText, ...(query ? { query } : {}) });
+  const own = askedFounder ? String(still.content || message.content || '').replace(/<@!?\d+>/g, '').trim() : String(still.content || message.content || '');
+  const burst = earlier.map(m => String(m.content || '').trim() || (m.attachments?.size ? '(a screenshot)' : '')).filter(Boolean);
+  const query = burst.length ? `${burst.join('\n')}\n${own}` : askedFounder ? own : undefined;
+  // An answer that throws (a provider, a timeout) gives the member's slot back too.
+  const result = await answer(still, { after: afterText, earlier, ...(query ? { query } : {}) })
+    .catch((err) => { unmark(channel.id, asker, prev, mark); throw err; });
   if (!result || result.skipped) {
-    unmark(channel.id, asker, prev);
+    unmark(channel.id, asker, prev, mark);
     db.recordBotEvent?.({ type: 'auto_answer_skipped', userId: asker, channelId: channel.id, title: String(message.content || '').slice(0, 120) });
     return 'skipped';
   }
@@ -260,6 +309,7 @@ module.exports = {
   namesBot,
   stripName,
   looksLikePerchQuestion,
+  looksLikeBugReport,
   looksLikeFollowUpQuestion,
   isCourtesy,
   saysSolved,

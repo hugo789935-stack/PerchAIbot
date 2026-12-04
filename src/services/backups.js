@@ -38,8 +38,9 @@ async function backupNow({ now = new Date() } = {}) {
     if (Object.values(ok || {})[0] !== 'ok') throw new Error(`integrity check: ${JSON.stringify(ok)}`);
     await require('stream/promises').pipeline(fs.createReadStream(tmp), zlib.createGzip({ level: 6 }), fs.createWriteStream(`${file}.part`));
     fs.renameSync(`${file}.part`, file);
+    fs.chmodSync(file, 0o600);
     const conf = path.join(config.DATA_DIR, 'config.json');
-    if (fs.existsSync(conf)) fs.copyFileSync(conf, path.join(dir(), `config-${day}.json`));
+    if (fs.existsSync(conf)) { const copy = path.join(dir(), `config-${day}.json`); fs.copyFileSync(conf, copy); fs.chmodSync(copy, 0o600); }
     const bytes = fs.statSync(file).size;
     prune(now);
     // `at` is the backup's own time (the `now` it was taken for), so due() reasons about the same clock.
@@ -53,7 +54,7 @@ async function backupNow({ now = new Date() } = {}) {
   }
 }
 
-/** Remove copies older than keepDays (the newest is always kept). */
+/** Remove copies older than keepDays (the newest is always kept), and old hand-made snapshots. */
 function prune(now = new Date()) {
   const keep = Math.max(1, Number(cfg().keepDays ?? 14));
   const cut = now.getTime() - keep * 86400e3;
@@ -62,6 +63,15 @@ function prune(now = new Date()) {
   // Leftovers of a run that died half-way (a full disk, a restart): temp copies and .part files.
   for (const n of fs.existsSync(dir()) ? fs.readdirSync(dir()) : []) {
     if (/^\.perch-.*\.db$|\.part$/.test(n) && fs.statSync(path.join(dir(), n)).mtimeMs < now.getTime() - 3600e3) fs.rmSync(path.join(dir(), n), { force: true });
+  }
+  // Snapshots taken by hand or by a deploy (perch_facts.<stamp>.json, perch_before_<what>.db): 30 days,
+  // always keeping the newest 5 facts snapshots.
+  const odd = (fs.existsSync(dir()) ? fs.readdirSync(dir()) : [])
+    .filter(n => /^perch_facts\.\d{8}-\d{6}\.json$|^perch_before_.+\.db(\.gz)?$/.test(n))
+    .map(n => ({ n, t: fs.statSync(path.join(dir(), n)).mtimeMs })).sort((a, b) => b.t - a.t);
+  const facts = odd.filter(f => f.n.startsWith('perch_facts.'));
+  for (const f of odd) {
+    if (f.t < now.getTime() - 30 * 86400e3 && !facts.slice(0, 5).includes(f)) { fs.rmSync(path.join(dir(), f.n), { force: true }); removed += 1; }
   }
   for (const f of files.slice(1)) {
     if (f.day.getTime() < cut) {

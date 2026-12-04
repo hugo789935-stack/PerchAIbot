@@ -477,16 +477,17 @@ function evaluateContent(content, ctx = {}) {
 
 async function allowedInvites(guild, codes) {
   const allowed = [];
-  for (const code of codes) {
-    const key = code.toLowerCase();
-    const cached = inviteCache.get(key);
+  // At most 5 lookups a message (they are one API call each); more distinct invites is spam-shaped anyway.
+  for (const code of [...new Set(codes)].slice(0, 5)) {
+    // Invite codes are case-sensitive: the cache key is the exact code.
+    const cached = inviteCache.get(code);
     if (cached) { if (cached.guildId === guild.id) allowed.push(code); continue; }
     try {
       const invite = await guild.client.fetchInvite(code);
-      inviteCache.set(key, { guildId: invite.guild?.id || '', ts: Date.now() });
+      inviteCache.set(code, { guildId: invite.guild?.id || '', ts: Date.now() });
       if (invite.guild?.id === guild.id) allowed.push(code);
     } catch (e) {
-      inviteCache.set(key, { guildId: '', ts: Date.now() });
+      inviteCache.set(code, { guildId: '', ts: Date.now() });
     }
   }
   return allowed;
@@ -685,7 +686,13 @@ async function processMessage(message, opts = {}) {
 
   // A forum post's title is part of the post: scam titles with an innocent body are common.
   const isStarter = Boolean(message.channel?.isThread?.() && message.id === message.channel.id);
-  const content = isStarter && message.channel.name ? `${message.channel.name}\n${message.content || ''}` : (message.content || '');
+  let content = isStarter && message.channel.name ? `${message.channel.name}\n${message.content || ''}` : (message.content || '');
+  // Forwarded messages and native polls carry text AutoMod must see too.
+  for (const snap of (message.messageSnapshots?.values?.() || [])) if (snap?.content) content += `\n${snap.content}`;
+  if (message.poll?.question?.text) {
+    content += `\n${message.poll.question.text}`;
+    for (const a of (message.poll.answers?.values?.() || [])) if (a?.text) content += `\n${a.text}`;
+  }
   const risk = memberRisk(message.member);
   const codes = inviteCodes(content);
   const ctx = {
@@ -744,8 +751,17 @@ async function deleteRelated(guild, related) {
     const list = [...ids];
     try {
       if (list.length > 1 && typeof ch.bulkDelete === 'function') {
-        const res = await ch.bulkDelete(list, true);
-        removed += res?.size || 0;
+        // Discord's bulk delete takes at most 100 ids at a time.
+        for (let i = 0; i < list.length; i += 100) {
+          const chunk = list.slice(i, i + 100);
+          if (chunk.length > 1) {
+            const res = await ch.bulkDelete(chunk, true);
+            removed += res?.size || 0;
+          } else {
+            await ch.messages.delete(chunk[0]).catch(() => {});
+            removed++;
+          }
+        }
       } else {
         await ch.messages.delete(list[0]);
         removed++;
@@ -977,7 +993,7 @@ async function executeAction(message, violation) {
   let dmStatus = '';
   const important = protective || violation.action !== 'delete' || violation.compromised || fullAttached;
   if (!selfTest && cfg.notifyUser !== false && (important || Date.now() - (lastDm.get(uid) || 0) > 10 * 60 * 1000)) {
-    const payload = { content: dmBody.slice(0, 2000), allowedMentions: { parse: [] } };
+    const payload = { content: require('./formatter').fitMessage(dmBody, 2000), allowedMentions: { parse: [] } };
     if (caseNo && !protective) payload.components = [modLog.appealRow(caseNo)];
     if (fullAttached) payload.files = [new AttachmentBuilder(Buffer.from(fullText, 'utf8'), { name: 'your-message.txt' })];
     dmStatus = await message.author.send(payload).then(() => 'sent').catch(() => 'closed');
@@ -1019,7 +1035,7 @@ async function executeAction(message, violation) {
   if (logMsg && caseNo) db.updateAutoModCase(caseNo, { log_channel_id: logMsg.channelId, log_message_id: logMsg.id });
   // Live tests can't DM the bot itself: show the member's DM in the log instead.
   if (selfTest && process.env.PERCHBOT_LIVE_TEST === '1') {
-    await modLog.send(guild, `-# DM the member would get (case #${caseNo || '?'}):\n${dmBody}`.slice(0, 2000), { buttons: [] });
+    await modLog.send(guild, require('./formatter').fitMessage(`-# DM the member would get (case #${caseNo || '?'}):\n${dmBody}`, 2000), { buttons: [] });
   }
   console.log(`[AutoMod] case #${caseNo || '?'} ${violation.rule}/${violation.severity} ${message.author.tag}: ${outcome}${dmStatus ? ` · DM ${dmStatus}` : ''}`);
   return { outcome, removed, strikes, caseNo, dmStatus, dm: dmBody };
@@ -1044,7 +1060,7 @@ const scanTimes = [];
 
 function shouldScanImages(message) {
   const mode = am().nsfw?.scanImages ?? 'new';
-  if (mode === 'off' || am().nsfw?.enabled === false) return false;
+  if (am().enabled === false || mode === 'off' || am().nsfw?.enabled === false) return false;
   if (message.channel?.nsfw || message.channel?.parent?.nsfw) return false;
   const imgs = [...(message.attachments?.values?.() || [])].filter(a => /^image\//.test(a.contentType || '') || /\.(png|jpe?g|webp|gif)$/i.test(a.name || ''));
   if (!imgs.length) return false;
@@ -1063,8 +1079,8 @@ async function scanImages(message, { force = false } = {}) {
   scanTimes.push(now);
 
   const parts = [{ text: 'Classify these images posted in a public, all-ages Discord server for an AI product. Return JSON only.' }];
-  for (const att of [...message.attachments.values()].slice(0, 3)) {
-    if (!(/^image\//.test(att.contentType || '') || /\.(png|jpe?g|webp|gif)$/i.test(att.name || '')) || att.size > 8 * 1024 * 1024) continue;
+  for (const att of [...message.attachments.values()].filter(a => /^image\//.test(a.contentType || '') || /\.(png|jpe?g|webp|gif)$/i.test(a.name || '')).slice(0, 3)) {
+    if (att.size > 8 * 1024 * 1024) continue;
     try {
       const res = await fetch(att.url, { signal: AbortSignal.timeout(15000) });
       if (!res.ok) continue;
@@ -1081,7 +1097,9 @@ async function scanImages(message, { force = false } = {}) {
       safetySettings: ['HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT', 'HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH']
         .map(category => ({ category, threshold: 'BLOCK_ONLY_HIGH' }))
     }, { timeoutMs: 25000, hedgeMs: 12000 });
-    if (res.blocked || /SAFETY|PROHIBITED|BLOCKLIST|SPII/i.test(res.finishReason || '')) {
+    if (!res.blocked && /SPII/i.test(res.finishReason || '')) {
+      // The model refused because the picture holds personal data (a receipt, an id): not a violation.
+    } else if (res.blocked || /SAFETY|PROHIBITED|BLOCKLIST/i.test(res.finishReason || '')) {
       verdict = { sexual: true, gore: false, scam: false, confidence: 0.9, reason: 'blocked by the model safety filter' };
     } else {
       verdict = gemini.parseJsonReply(res.text || '{}');
@@ -1105,10 +1123,35 @@ async function scanImages(message, { force = false } = {}) {
   return { scanned: true, violated: false, verdict };
 }
 
+/**
+ * Text a member typed into a modal or form, before the bot posts or stores it (the bot's own posts
+ * skip AutoMod): the content rules of processMessage without any Discord action. Returns
+ * { ok, text, findings } — text with secrets redacted; ok false when a rule that deletes messages fires.
+ */
+function checkText(text, { member = null, channel = null } = {}) {
+  const risk = member ? memberRisk(member) : {};
+  // Redact first: a key pasted inside a log is not a secret leak, and the member keeps what they typed.
+  const clean = require('../services/linkSafety').redactSecrets(String(text || ''));
+  const findings = evaluateContent(clean, {
+    attachments: [],
+    nsfwChannel: Boolean(channel?.nsfw || channel?.parent?.nsfw),
+    newAccount: risk.newAccount,
+    newMember: risk.newMember,
+    accountDays: risk.accountDays,
+    mentionCount: 0,
+    everyoneAttempt: false,
+    allowedInviteCodes: [],
+    skipNoise: true
+  });
+  const bad = findings.filter(f => f.action === 'delete' || f.severity === 'critical');
+  return { ok: bad.length === 0, text: clean, findings };
+}
+
 module.exports = {
   processMessage,
   executeAction,
   evaluateContent,
+  checkText,
   scanImages,
   shouldScanImages,
   inviteCodes,

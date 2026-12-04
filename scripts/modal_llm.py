@@ -8,10 +8,14 @@ a quiet spell waits for a cold start (about 6 minutes the first time, faster onc
   .modal-venv/bin/modal secret create perchbot-llm-key API_KEY=<random>   # once
   .modal-venv/bin/modal deploy scripts/modal_llm.py
 
+  .modal-venv/bin/modal workspace proxy-tokens create --name perchbot-llm --json   # once: wk-… / ws-…
+
 Then on the bot's server (.env):
   TEXT_AI_BASE_URL=https://<workspace>--perchbot-llm-serve.modal.run/v1
   TEXT_AI_MODEL=gemma-4-26b
   TEXT_AI_API_KEY=<the same random key>
+  TEXT_AI_MODAL_KEY=<wk-… from the proxy token>
+  TEXT_AI_MODAL_SECRET=<ws-… from the proxy token>
   TEXT_AI_VISION=true
   TEXT_AI_LABEL=Gemma 4 26B
 """
@@ -47,7 +51,9 @@ app = modal.App("perchbot-llm")
     max_containers=1,  # never more than one GPU at a time
 )
 @modal.concurrent(max_inputs=8)
-@modal.web_server(port=PORT, startup_timeout=20 * 60)
+# requires_proxy_auth: Modal turns away requests without the proxy token (Modal-Key / Modal-Secret) at
+# its edge, so a stranger who finds the URL can't wake the GPU. vLLM still checks API_KEY behind it.
+@modal.web_server(port=PORT, startup_timeout=20 * 60, requires_proxy_auth=True)
 def serve():
     cmd = [
         "vllm", "serve", MODEL,

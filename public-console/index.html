@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>PerchBot Reports · Perch AI staff</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preload" href="/assets/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/console.css">
+<script src="/console.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><img src="/assets/perch-mark.png" alt="" width="28" height="28">PerchBot Reports</a>
+  <nav id="tabs" hidden>
+    <button data-tab="reports" aria-current="page">Reports</button>
+    <button data-tab="known">Known issues</button>
+    <button data-tab="digest">Digest</button>
+    <button data-tab="health">Status</button>
+    <button data-tab="connect">Connect Claude</button>
+    <button id="signout" class="quiet">Sign out</button>
+  </nav>
+</header>
+
+<main>
+  <section id="gate" class="gate">
+    <p class="tag">Perch AI staff only</p>
+    <h1>Help-forum reports and bug reproductions</h1>
+    <p>Everything PerchBot knows about each report: the post, its analysis, and what the sandbox saw when it replayed the bug, with screenshots and videos.</p>
+    <form id="keyform" autocomplete="off">
+      <label for="key">Access key</label>
+      <input id="key" type="password" placeholder="pbk_..." spellcheck="false" required>
+      <button type="submit" class="primary">Open reports</button>
+      <p id="keyerr" class="error" role="alert"></p>
+    </form>
+    <p class="hint">The key stays in this tab only and is forgotten when you close it. No key? Ask the PerchBot operator.</p>
+  </section>
+
+  <section id="reports" class="view" hidden>
+    <form id="filters" class="filters">
+      <input id="q" type="search" placeholder="Search reports" aria-label="Search reports">
+      <select id="status" aria-label="Status"><option value="open">Open</option><option value="closed">Closed</option><option value="">All</option></select>
+      <select id="category" aria-label="Category"><option value="">Any category</option><option value="bug">Bug</option><option value="question">Question</option><option value="feature_request">Idea</option><option value="account_billing">Account or billing</option><option value="feedback">Feedback</option><option value="other">Other</option></select>
+      <select id="severity" aria-label="Severity"><option value="">Any severity</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+      <select id="area" aria-label="Product area"><option value="">Any area</option><option value="cli">CLI</option><option value="desktop">Perch Terminal</option><option value="web">Web</option><option value="mobile">Mobile</option><option value="cloud_agents">Cloud agents</option><option value="remote_control">Remote control</option><option value="models_roost">Models and Roost</option><option value="flock">Flock</option><option value="citations_writing">Citations and writing</option><option value="byok">Own keys (BYOK)</option><option value="billing_plans">Billing and plans</option><option value="account_login">Account and login</option><option value="discord">Discord</option><option value="other">Other</option></select>
+      <label class="check"><input id="reproduced" type="checkbox"> Reproduced only</label>
+    </form>
+    <p id="statsstrip" class="statsstrip" hidden></p>
+    <div class="split">
+      <ol id="list" class="list" aria-label="Reports"></ol>
+      <article id="detail" class="detail" aria-live="polite"><p class="empty">Pick a report to see the bot's analysis and the reproduction.</p></article>
+    </div>
+  </section>
+
+  <section id="known" class="view" hidden></section>
+  <section id="digest" class="view" hidden></section>
+  <section id="health" class="view" hidden></section>
+  <section id="connect" class="view" hidden></section>
+</main>
+</body>
+</html>

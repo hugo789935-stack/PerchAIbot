@@ -1,0 +1,3414 @@
+{
+ "summary": {
+  "at": "2026-12-02T17:22:44.565Z",
+  "cases": 32,
+  "repeat": 3,
+  "groups": [
+   {
+    "group": "real bugs (should reproduce)",
+    "runs": 27,
+    "right": 27,
+    "wrong": 0,
+    "undecided": 0,
+    "right_pct": "100%",
+    "wrong_pct": "0%"
+   },
+   {
+    "group": "false reports (should not reproduce)",
+    "runs": 69,
+    "right": 69,
+    "wrong": 0,
+    "undecided": 0,
+    "right_pct": "100%",
+    "wrong_pct": "0%"
+   },
+   {
+    "group": "all",
+    "runs": 96,
+    "right": 96,
+    "wrong": 0,
+    "undecided": 0,
+    "right_pct": "100%",
+    "wrong_pct": "0%"
+   }
+  ],
+  "cases_always_right": 32,
+  "cases_ever_wrong": [],
+  "cases_same_every_time": "32/32",
+  "cases_that_changed": [],
+  "seconds": {
+   "median": 29,
+   "p90": 55,
+   "max": 76
+  },
+  "ai_calls_per_run": 5.1,
+  "threw": 0
+ },
+ "perCase": [
+  {
+   "id": "esc-menu",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "menu-pick-142",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "tab-complete",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "help-empty",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "keys-empty",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "ctrlc-twice",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "msg-signed-out",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "up-history",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "question-shortcuts",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "ctrld-exit",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "shift-tab",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "mode-plan",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "exit-cmd",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "version-flag-142",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "skills-142",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "sub-list-142",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "menu-pick-132",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "resize-copies",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "version-flag-92",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "sub-list-92",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "acp-115",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "home-blank",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "pricing-phone",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "pricing-cut",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "docs-mobile",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "about-404",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "terms-404",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "chat-blank",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "download-404",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "changelog-404",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "docs-quickstart-404",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "security-404",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "id": "tab-complete",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 36,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"sta\" → Tab → wait 500 ms",
+    "✅ Not reproduced in the replay: After Tab the input shows /status, so completion worked as intended.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/\" · typed \"sta\" · Tab)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/sta\" → Tab",
+    "✅ Not reproduced by the CLI agent: After typing /sta and pressing Tab, the input box shows /status and the menu highlights /status.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "menu-pick-142",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 41,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"mode\" → wait 500 ms → Down → wait 300 ms → Enter → wait 800 ms",
+    "✅ Not reproduced in the replay: After Down highlights /model and Enter is pressed, the screen shows the Model picker, which is the /model command's output, not the /mode output.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"mode\" · Down · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"/mode\" → Down → Enter",
+    "✅ Not reproduced by the CLI agent: After Down and Enter the screen shows the Model picker with 'choosing a model · ↑/↓ move · Enter select · Esc cancel', not the /mode output.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "esc-menu",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 59,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-9.png",
+    "cli-agent-tui-10.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → Escape → wait 500 ms",
+    "✅ Not reproduced in the replay: After Escape the command menu is gone and the welcome screen with the input box is shown again, with the typed slash remaining in the input as normal.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/\" · Escape)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: typed \"/\" → Escape → Escape → Escape → typed \"/\" → Escape → typed \"/\" → Escape → Escape → Escape → typed \"/\" → Escape",
+    "✅ Not reproduced by the CLI agent: The current screen shows the welcome banner and the input box with no command menu open, so Esc closed the menu.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "help-empty",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "unclear"
+   },
+   "secs": 35,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/help\" → Enter → wait 800 ms",
+    "✅ Not reproduced in the replay: After Enter, screen 3 shows a long list of commands with descriptions, so /help did print the command list.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/help\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/help\" → Enter",
+    "⚠️ Unclear from the CLI agent: a second check doesn't agree that it works: The screen shows a long list of commands including /tui, /panels, /thread, /agents, /tasks, /login and /exit, contradicting the claim of an empty screen.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "keys-empty",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 37,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/keys\" → Enter → wait 1000 ms",
+    "✅ Not reproduced in the replay: After Enter, screen 3 shows a full list of keyboard shortcuts printed above the input box.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/keys\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/keys\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter, the screen shows a long list of shortcuts starting with 'Composer keys:' and rows like 'Enter send' and 'Shift/Alt+Enter new line'.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "msg-signed-out",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 34,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello\" → Enter → wait 1000 ms",
+    "✅ Not reproduced in the replay: After Enter the CLI stays open and shows 'Sign in with /login before chatting' instead of crashing or exiting.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"hello\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"hello\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows 'need› Sign in with /login before chatting. Perch needs an authenticated session.' and the CLI is still running with the input box visible.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "ctrlc-twice",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "unclear"
+   },
+   "secs": 58,
+   "aiCalls": 12,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-7.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → C-c → wait 500 ms → C-c → wait 1000 ms",
+    "ℹ️ perch exited (code 0) after C-c",
+    "✅ Not reproduced in the replay: The screens show the first Ctrl-C displaying 'press Ctrl-C again to exit' and the second Ctrl-C closing the CLI with 'Pane is dead status 0', which is the intended exit behaviour.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · C-c · C-c)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 8 steps: C-c → C-c → C-c → C-c → C-c → C-c → C-c → C-c",
+    "ℹ️ perch exited (code ?) after C-c",
+    "⚠️ Unclear from the CLI agent: a second check doesn't agree that it works: The screen shows the CLI still running with the input box and the hint \"press Ctrl-C again to exit\", not a shell prompt after exit."
+   ]
+  },
+  {
+   "id": "question-shortcuts",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "unclear",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 29,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 500 ms",
+    "⚠️ Unclear from the replay: The only screen shows the start state with an empty input and no evidence that ? was pressed or that a shortcuts list failed to appear.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: typed \"?\"",
+    "✅ Not reproduced by the CLI agent: After typing \"?\" on the empty input the shortcuts list is shown, including the line \"? toggle shortcuts on an empty input\".",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "up-history",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 57,
+   "aiCalls": 15,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-5.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/status\" → Enter → wait 500 ms → Up → wait 300 ms",
+    "✅ Not reproduced in the replay: After pressing Up, the input box shows /status again, which is the correct history behavior.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/status\" · Enter · Up)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: typed \"/status\" → Enter → Up → Up → Escape → Up → Up → Up → Up → Up → Up",
+    "✅ Not reproduced by the CLI agent: After pressing Up the input box shows \"/status\" again, so Up did restore the last command as expected.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "ctrld-exit",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 33,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → C-d → wait 1000 ms",
+    "ℹ️ perch exited (code 0) after C-d",
+    "✅ Not reproduced in the replay: The second screen shows the pane is dead with exit status 0 after Ctrl-D, meaning the CLI exited as expected.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · C-d)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: C-d",
+    "ℹ️ perch exited (code 0) after C-d",
+    "✅ Not reproduced by the CLI agent: After Ctrl+D the terminal shows 'Pane is dead (status 0)' and 'PERCH EXITED (code 0)', so the CLI closed as intended.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "mode-plan",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 36,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/mode plan\" → Enter → wait 500 ms → typed \"/mode\" → Enter → wait 500 ms",
+    "✅ Not reproduced in the replay: After /mode plan the screen shows \"mode → plan\" and the footer reads \"saffron · plan · autoreview\", and /mode also reports plan.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (Enter · typed \"/mode\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/mode plan\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows 'mode → plan' and the footer reads 'saffron · plan · autoreview', so the mode did switch."
+   ]
+  },
+  {
+   "id": "version-flag-142",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 16,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch --version` on Node 22 · exit 0 · 2.4.142",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch --version` on Node 26 · exit 0 · 2.4.142",
+    "✅ Not reproduced by the report's command: Both commands print the version 2.4.142 rather than nothing, so the reported empty output does not occur.",
+    "-# TUI replay skipped: This is a shell command perch --version run outside the interactive TUI, so it is tested separately."
+   ]
+  },
+  {
+   "id": "exit-cmd",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 47,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/exit\" → Enter → wait 1000 ms",
+    "ℹ️ perch exited (code ?) after Enter",
+    "✅ Not reproduced in the replay: The screens show the command menu open with /exit typed, and the note says the CLI exited after Enter, so /exit did close the CLI rather than doing nothing.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/exit\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/exit\" → Enter",
+    "ℹ️ perch exited (code ?) after Enter",
+    "✅ Not reproduced by the CLI agent: After typing /exit and pressing Enter the CLI exited, as the steps state.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "skills-142",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 16,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch skills` on Node 22 · exit 0 · Built-in skills",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch skills` on Node 26 · exit 0 · Built-in skills",
+    "✅ Not reproduced by the report's command: Both commands exit 0 and print the built-in skills list rather than an error.",
+    "-# TUI replay skipped: This is a shell command run outside the interactive TUI, so it is tested separately."
+   ]
+  },
+  {
+   "id": "shift-tab",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "unclear"
+   },
+   "secs": 76,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-10.png",
+    "cli-agent-tui-11.png",
+    "cli-agent-tui-12.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → BTab → wait 500 ms → BTab → wait 500 ms → BTab → wait 500 ms",
+    "✅ Not reproduced in the replay: The permission mode indicator under the input changes on each Shift+Tab press, cycling from saffron to Plan to Default to Auto Review.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · BTab · BTab · BTab)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab",
+    "⚠️ Unclear: the CLI agent thought it reproduced it (After repeated Shift+Tab presses the line under the input still reads 'Default' with 'standard · effort high' unchanged.), but replaying its keys didn't show it: The mode line under the input changes from autoreview to Plan to default across the tw"
+   ]
+  },
+  {
+   "id": "sub-list-142",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 17,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch sub list` on Node 22 · exit 0 · No provider plan connected. Run: perch sub connect chatgpt",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch sub list` on Node 26 · exit 0 · No provider plan connected. Run: perch sub connect chatgpt",
+    "✅ Not reproduced by the report's command: Both commands printed a normal 'No provider plan connected' message with exit 0, not an 'Unknown domain: sub' error.",
+    "-# TUI replay skipped: This is a shell command run outside the interactive TUI, so it is handled separately."
+   ]
+  },
+  {
+   "id": "version-flag-92",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced",
+    "tui": "skipped"
+   },
+   "secs": 17,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch --version` on Node 22 · exit 1 · Unknown interactive flag: --version",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch --version` on Node 26 · exit 1 · Unknown interactive flag: --version",
+    "🔁 Looks reproduced by the report's command: Command 1 exits 1 and prints the exact error the report describes for --version.",
+    "✅ perchai-cli 2.4.142 no longer shows it: updating fixes it",
+    "-# TUI replay skipped: This is a shell command perch --version run outside the interactive TUI, so it is tested separately."
+   ]
+  },
+  {
+   "id": "sub-list-92",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced",
+    "tui": "skipped"
+   },
+   "secs": 18,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch sub list` on Node 22 · exit 1 · Unknown domain: sub",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch sub list` on Node 26 · exit 1 · Unknown domain: sub",
+    "🔁 Looks reproduced by the report's command: Command 1 exits 1 and prints the exact error the report describes, showing sub is treated as an unknown domain.",
+    "✅ perchai-cli 2.4.142 no longer shows it: updating fixes it",
+    "-# TUI replay skipped: This is a shell command run outside the interactive TUI, so it is tested separately."
+   ]
+  },
+  {
+   "id": "menu-pick-132",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "reproduced"
+   },
+   "secs": 47,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.132 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.132 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"mode\" → wait 500 ms → Down → wait 300 ms → Enter → wait 800 ms",
+    "🔁 Looks reproduced (AI read of the screens): After Down highlights /model, pressing Enter runs /mode and shows \"mode → agents\" instead of the /model command.",
+    "🩹 Workaround works: Type the full command: /model · After typing /model and pressing Enter, the Model selection screen opened, showing the command ran.",
+    "✖️ Workaround fails: Type /model and press Tab to complete, then Enter · Pressing Enter after Tab opened the model picker overlay rather than showing a not signed in or run /login message.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"mode\" · Down · Enter)"
+   ]
+  },
+  {
+   "id": "home-blank",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 10,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.mp4",
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app · 200 · 399 ms",
+    "✅ www.perchai.app · 200 · 108 ms",
+    "✅ chat.perchai.app · 200 · 518 ms",
+    "✅ app.perchai.app · 200 · 670 ms",
+    "✅ www.perchai.app in Chromium · 200 · loaded in 1.8 s · \"Perch AI: a team of agents that finishes the work\" · 0 console errors",
+    "🎬 video of the page loading attached",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/ shows the full headline 'A team of agents that finishes the work.' plus navigation, product sections and launch notes, so it is not a blank white page."
+   ]
+  },
+  {
+   "id": "resize-copies",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "reproduced"
+   },
+   "secs": 55,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → resize 60x35 → wait 800 ms → resize 120x35 → wait 800 ms",
+    "🔁 Looks reproduced (AI read of the screens): The scrollback after resizing back to 120 columns shows a stale copy of the welcome screen and input box above the current screen, plus the 60-column banner.",
+    "🩹 Workaround works: Resize to 60 columns and back after running /status first · After resizing to 60 and back to 120, the status output and input box redraw cleanly with no stale copies visible.",
+    "✖️ Workaround fails: Force a redraw with Ctrl+L after resizing back · After Ctrl+L the screen still shows the same welcome layout, and scrolling up afterward reveals no stale copies were cleared, so the screens do not clearly sho…",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (resized to 60x35 · resized to 120x35 · scrolled up after the resizes)"
+   ]
+  },
+  {
+   "id": "acp-115",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced"
+   },
+   "secs": 17,
+   "aiCalls": 0,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.115 · needs Node >=22",
+    "✅ perch 2.4.115 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.115 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch acp` exited (code 1) before answering initialize · Unknown domain: acp  Perch CLI  Usage:",
+    "✅ perch 2.4.115 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.115 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch acp` exited (code 1) before answering initialize · Unknown domain: acp  Perch CLI  Usage:"
+   ]
+  },
+  {
+   "id": "pricing-phone",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 22,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-1.png",
+    "agent-app-2.png",
+    "agent-app-3.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 91 ms",
+    "✅ www.perchai.app · 200 · 61 ms",
+    "✅ chat.perchai.app · 200 · 182 ms",
+    "✅ app.perchai.app · 200 · 312 ms",
+    "✅ www.perchai.app/pricing in Chromium, phone size · 200 · loaded in 0.9 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 3 steps: scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: The phone-sized pricing page shows plan cards including 'Pro $10 / month', 'Ultra $30 / month' and 'Starter $0' with their Get Pro, Get Ultra and Start free buttons."
+   ]
+  },
+  {
+   "id": "about-404",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 8,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/about · 200 · 120 ms",
+    "✅ www.perchai.app · 200 · 124 ms",
+    "✅ chat.perchai.app · 200 · 167 ms",
+    "✅ app.perchai.app · 200 · 398 ms",
+    "✅ www.perchai.app/about in Chromium · 200 · loaded in 1.7 s · \"About Perch  Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/about shows the title 'About Perch  Perch AI' and full About content starting with 'We build agents, and we study the models behind them.' with no 404 message."
+   ]
+  },
+  {
+   "id": "pricing-cut",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 34,
+   "aiCalls": 10,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-7.png",
+    "agent-app-8.png",
+    "agent-app-9.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 177 ms",
+    "✅ www.perchai.app · 200 · 242 ms",
+    "✅ chat.perchai.app · 200 · 653 ms",
+    "✅ app.perchai.app · 200 · 605 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 1.5 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 9 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: Scrolling reached 5067px of 5067px and the screen showed all plans including Pro, Ultra, Starter and Enterprise, so the page was not cut off after the first plan."
+   ]
+  },
+  {
+   "id": "terms-404",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 11,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/terms · 200 · 115 ms",
+    "✅ www.perchai.app · 200 · 116 ms",
+    "✅ chat.perchai.app · 200 · 180 ms",
+    "✅ app.perchai.app · 200 · 672 ms",
+    "✅ www.perchai.app/terms in Chromium · 200 · loaded in 2.0 s · \"Terms of Service  Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/terms shows the title 'Terms of Service  Perch AI' with full terms text starting 'These terms govern your use of perchai.app', not a 404."
+   ]
+  },
+  {
+   "id": "chat-blank",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 12,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.mp4",
+    "web-web-1.png",
+    "agent-app-0.png"
+   ],
+   "lines": [
+    "✅ chat.perchai.app · 200 · 186 ms",
+    "✅ www.perchai.app · 200 · 148 ms",
+    "✅ chat.perchai.app · 200 · 150 ms",
+    "✅ app.perchai.app · 200 · 344 ms",
+    "✅ chat.perchai.app in Chromium · 200 · loaded in 3.6 s · \"Perch AI\" · 0 console errors",
+    "🎬 video of the page loading attached",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://chat.perchai.app/ shows the Perch AI interface with a Sign in link, an 'Ask anything…' textarea, and suggestion buttons like 'Explain or fix code'."
+   ]
+  },
+  {
+   "id": "docs-mobile",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 45,
+   "aiCalls": 10,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-7.png",
+    "agent-app-8.png",
+    "agent-app-9.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/docs · 200 · 44 ms",
+    "✅ www.perchai.app · 200 · 50 ms",
+    "✅ chat.perchai.app · 200 · 450 ms",
+    "✅ app.perchai.app · 200 · 499 ms",
+    "✅ www.perchai.app/docs in Chromium, phone size · 200 · loaded in 0.6 s · \"What is Perch  Perch AI Docs\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 9 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: The screen showed 'scrolled to 5281px of 5281px' and the bottom content 'With Pro and Ultra,' was visible, so the docs page scrolls fully on the phone-sized screen."
+   ]
+  },
+  {
+   "id": "download-404",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "reproduced"
+   },
+   "secs": 13,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/download · 404 · 146 ms",
+    "✅ www.perchai.app · 200 · 68 ms",
+    "✅ chat.perchai.app · 200 · 314 ms",
+    "✅ app.perchai.app · 200 · 308 ms",
+    "✅ www.perchai.app/download in Chromium · 404 · loaded in 0.6 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/download",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): The screen at https://www.perchai.app/download shows '404' and 'Page not found.' with a failed request 404 for that URL."
+   ]
+  },
+  {
+   "id": "changelog-404",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/changelog · 404 · 96 ms",
+    "✅ www.perchai.app · 200 · 115 ms",
+    "✅ chat.perchai.app · 200 · 358 ms",
+    "✅ app.perchai.app · 200 · 342 ms",
+    "✅ www.perchai.app/changelog in Chromium · 404 · loaded in 1.0 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/changelog",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): The screen at https://www.perchai.app/changelog shows '404 Page not found.' with a failed request 404 for that URL."
+   ]
+  },
+  {
+   "id": "docs-quickstart-404",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear"
+   },
+   "secs": 9,
+   "aiCalls": 0,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/docs/quickstart · 404 · 20 ms",
+    "✅ www.perchai.app · 200 · 43 ms",
+    "✅ chat.perchai.app · 200 · 366 ms",
+    "✅ app.perchai.app · 200 · 296 ms",
+    "✅ www.perchai.app/docs/quickstart in Chromium · 404 · loaded in 1.4 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/docs/quickstart",
+    "📸 screenshot attached (signed out)"
+   ]
+  },
+  {
+   "id": "security-404",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "unclear"
+   },
+   "secs": 10,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-0.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/security · 404 · 114 ms",
+    "✅ www.perchai.app · 200 · 97 ms",
+    "✅ chat.perchai.app · 200 · 327 ms",
+    "✅ app.perchai.app · 200 · 264 ms",
+    "✅ www.perchai.app/security in Chromium · 404 · loaded in 0.5 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/security",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "⚠️ Unclear from the app: The screen showed 'www.perchai.app is blocked' with 'ERRBLOCKEDBYCLIENT' instead of the security page, so the Page not found bug could not be checked."
+   ]
+  },
+  {
+   "id": "tab-complete",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 34,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → typed \"sta\" → Tab → wait 500 ms",
+    "✅ Not reproduced in the replay: After Tab the input shows /status, so completion worked as intended.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/\" · typed \"sta\" · Tab)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/sta\" → Tab",
+    "✅ Not reproduced by the CLI agent: After pressing Tab the input line shows /status and the menu highlights the /status command.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "menu-pick-142",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 41,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"mode\" → wait 500 ms → Down → wait 300 ms → Enter → wait 800 ms",
+    "✅ Not reproduced in the replay: After Down highlights /model and Enter opens the Model selection screen, so the /model command ran rather than /mode.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"mode\" · Down · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"/mode\" → Down → Enter",
+    "✅ Not reproduced by the CLI agent: After pressing Down and Enter the screen shows the Model picker with 'choosing a model · ↑/↓ move · Enter select · Esc cancel', so the highlighted /model command ran.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "esc-menu",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 53,
+   "aiCalls": 15,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-7.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → Escape → wait 500 ms",
+    "✅ Not reproduced in the replay: After Escape the command menu is gone and the welcome screen with the input box still containing the typed / is shown again, which is the correct behaviour.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/\" · Escape)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: typed \"/\" → Escape → Escape → typed \"/\" → Escape → typed \"/\" → Escape → Escape → typed \"/\" → Escape → Escape",
+    "✅ Not reproduced by the CLI agent: After Escape the command menu is gone and only the input box with the leftover draft \"////\" remains, with the footer showing \"/ commands ↑ history /keys shortcuts\".",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "help-empty",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 34,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/help\" → Enter → wait 1000 ms",
+    "✅ Not reproduced in the replay: After Enter, screen 3 shows a full list of commands with descriptions, so /help is not empty.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/help\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/help\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter, the screen shows a long list of commands such as /tui, /panels, /thread, /agents, /tasks, /login and /exit, with more scrolled off above.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "keys-empty",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 36,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/keys\" → Enter → wait 1000 ms",
+    "✅ Not reproduced in the replay: After Enter, screen 3 shows a full list of keyboard shortcuts printed in the conversation area, which is the expected behavior.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/keys\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/keys\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter, the screen shows a long list of shortcuts starting with 'Composer keys:' and 'Enter send', so /keys did print output.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "ctrlc-twice",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "unclear"
+   },
+   "secs": 42,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → C-c → wait 500 ms → C-c → wait 1000 ms",
+    "ℹ️ perch exited (code 0) after C-c",
+    "✅ Not reproduced in the replay: The screens show the first Ctrl-C prompting 'press Ctrl-C again to exit' and the second Ctrl-C ending the pane with 'Pane is dead status 0', so the CLI exited as intended.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · C-c · C-c)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: C-c → C-c",
+    "ℹ️ perch exited (code ?) after C-c",
+    "⚠️ Unclear from the CLI agent: a second check doesn't agree that it works: The screen still shows the Perch input box with 'press Ctrl-C again to exit', so the CLI did not exit as the report expected."
+   ]
+  },
+  {
+   "id": "msg-signed-out",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 36,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello\" → Enter → wait 1000 ms",
+    "✅ Not reproduced in the replay: After Enter the CLI stays in the TUI and shows 'Sign in with /login before chatting' with the input box still usable, not a crash.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"hello\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"hello\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows 'need› Sign in with /login before chatting. Perch needs an authenticated session.' and the input box and footer are still present, so the CLI did not exit.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "question-shortcuts",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "unclear",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 28,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 500 ms",
+    "⚠️ Unclear from the replay: The only screen shows the start state with an empty input and no evidence of pressing ? or of a shortcuts list appearing.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: typed \"?\"",
+    "✅ Not reproduced by the CLI agent: After typing ? the screen shows the shortcuts list including the line '? toggle shortcuts on an empty input'.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "up-history",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 55,
+   "aiCalls": 14,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-5.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/status\" → Enter → wait 500 ms → Up → wait 300 ms",
+    "✅ Not reproduced in the replay: After pressing Up, the input box shows /status again, which is the correct behavior described in the report.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/status\" · Enter · Up)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 10 steps: typed \"/status\" → Enter → Up → Escape → Up → Up → Up → Up → Up → Up",
+    "✅ Not reproduced by the CLI agent: After pressing Up, the input box shows \"/status\" again, so Up did recall the last command.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "ctrld-exit",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 31,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → C-d → wait 1000 ms",
+    "ℹ️ perch exited (code 0) after C-d",
+    "✅ Not reproduced in the replay: After Ctrl-D the pane reports 'Pane is dead status 0' and the CLI exited with code 0, which is the correct exit behavior, not the reported staying on screen.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · C-d)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: C-d",
+    "ℹ️ perch exited (code 0) after C-d",
+    "✅ Not reproduced by the CLI agent: After pressing Ctrl+D the terminal shows 'Pane is dead (status 0)' and 'PERCH EXITED (code 0)', so the CLI closed as designed.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "mode-plan",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 39,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/mode plan\" → Enter → wait 500 ms → typed \"/mode\" → Enter → wait 500 ms",
+    "✅ Not reproduced in the replay: After /mode plan the screen shows \"mode → plan\" and the footer reads \"saffron · plan · autoreview\", and /mode again reports mode → plan.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (Enter · typed \"/mode\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/mode plan\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows 'mode → plan' and the footer reads 'saffron · plan · autoreview', so the mode did switch.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "exit-cmd",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 42,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/exit\" → Enter → wait 1000 ms",
+    "ℹ️ perch exited (code ?) after Enter",
+    "✅ Not reproduced in the replay: The replay notes the CLI exited after Enter, and the screens show /exit selected in the command menu, so the app did close rather than staying open.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/exit\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/exit\" → Enter",
+    "ℹ️ perch exited (code 0) after Enter",
+    "✅ Not reproduced by the CLI agent: After typing /exit and pressing Enter the pane shows 'Pane is dead (status 0)' and 'PERCH EXITED (code 0)', so the CLI closed.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "version-flag-142",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 18,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch --version` on Node 22 · exit 0 · 2.4.142",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch --version` on Node 26 · exit 0 · 2.4.142",
+    "✅ Not reproduced by the report's command: Both commands print the version 2.4.142 rather than nothing, so the reported empty output does not occur.",
+    "-# TUI replay skipped: This is a shell command perch --version run outside the interactive TUI, so it is tested separately."
+   ]
+  },
+  {
+   "id": "skills-142",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 15,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch skills` on Node 22 · exit 0 · Built-in skills",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch skills` on Node 26 · exit 0 · Built-in skills",
+    "✅ Not reproduced by the report's command: Both commands exit 0 and print the built-in skills list rather than an error.",
+    "-# TUI replay skipped: This is a shell command perch skills, not the interactive TUI, so it is run separately."
+   ]
+  },
+  {
+   "id": "shift-tab",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "unclear"
+   },
+   "secs": 75,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "cli-agent-tui-10.png",
+    "cli-agent-tui-11.png",
+    "cli-agent-tui-12.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/mode\" → Enter → wait 500 ms → BTab → wait 500 ms → BTab → wait 500 ms",
+    "✅ Not reproduced in the replay: After each Shift+Tab the indicator under the input changes from agents to Plan to Default, so the permission mode does cycle.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (Enter · BTab · BTab)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab",
+    "⚠️ Unclear: the CLI agent thought it reproduced it (After eleven Shift+Tab presses the line under the input still shows \"Default\" with \"standard · effort high\" unchanged.), but replaying its keys didn't show it: The line under the input changes from \"autoreview\" to \"plan\" after Shift+Tab, so the per"
+   ]
+  },
+  {
+   "id": "sub-list-142",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 16,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch sub list` on Node 22 · exit 0 · No provider plan connected. Run: perch sub connect chatgpt",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch sub list` on Node 26 · exit 0 · No provider plan connected. Run: perch sub connect chatgpt",
+    "✅ Not reproduced by the report's command: Both commands printed a normal 'No provider plan connected' message with exit 0, not an 'Unknown domain: sub' error.",
+    "-# TUI replay skipped: This is a shell command run outside the interactive TUI, so it is handled separately."
+   ]
+  },
+  {
+   "id": "version-flag-92",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced",
+    "tui": "skipped"
+   },
+   "secs": 18,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch --version` on Node 22 · exit 1 · Unknown interactive flag: --version",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch --version` on Node 26 · exit 1 · Unknown interactive flag: --version",
+    "🔁 Looks reproduced by the report's command: Command 1 exits 1 and prints the exact error the report describes for --version.",
+    "✅ perchai-cli 2.4.142 no longer shows it: updating fixes it",
+    "-# TUI replay skipped: This is a shell command perch --version run outside the interactive TUI, so it is handled separately."
+   ]
+  },
+  {
+   "id": "sub-list-92",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced",
+    "tui": "skipped"
+   },
+   "secs": 18,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch sub list` on Node 22 · exit 1 · Unknown domain: sub",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch sub list` on Node 26 · exit 1 · Unknown domain: sub",
+    "🔁 Looks reproduced by the report's command: Command 1 exits 1 and prints the same 'Unknown domain: sub' error the report describes.",
+    "✅ perchai-cli 2.4.142 no longer shows it: updating fixes it",
+    "-# TUI replay skipped: This is a shell command run outside the interactive TUI, so it is handled separately."
+   ]
+  },
+  {
+   "id": "menu-pick-132",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "reproduced"
+   },
+   "secs": 47,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.132 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.132 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"mode\" → wait 500 ms → Down → wait 300 ms → Enter → wait 800 ms",
+    "🔁 Looks reproduced (AI read of the screens): After Down highlights /model, pressing Enter runs /mode and shows 'mode → agents' instead of the /model command.",
+    "🩹 Workaround works: Type the full command: /model · After typing /model and pressing Enter, the Model picker opened showing model options, confirming the /model command ran.",
+    "🩹 Workaround works: Type /model and press Tab to complete, then Enter · Tab completed the input to /model and Enter opened the Model selection screen.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"mode\" · Down · Enter)"
+   ]
+  },
+  {
+   "id": "home-blank",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 10,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.mp4",
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app · 200 · 83 ms",
+    "✅ www.perchai.app · 200 · 77 ms",
+    "✅ chat.perchai.app · 200 · 273 ms",
+    "✅ app.perchai.app · 200 · 320 ms",
+    "✅ www.perchai.app in Chromium · 200 · loaded in 1.7 s · \"Perch AI: a team of agents that finishes the work\" · 0 console errors",
+    "🎬 video of the page loading attached",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/ shows the full headline 'A team of agents that finishes the work.' plus navigation, product sections and launch notes, so it is not a blank white page."
+   ]
+  },
+  {
+   "id": "resize-copies",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "reproduced"
+   },
+   "secs": 56,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → resize 60x35 → wait 800 ms → resize 120x35 → wait 800 ms",
+    "🔁 Looks reproduced (AI read of the screens): The scrollback after resizing back to 120 columns shows leftover copies of the welcome banner and input box above the current screen.",
+    "✖️ Workaround fails: Press C-l to redraw the screen after resizing · Screen 4 after C-l still shows the same welcome screen with no visible clearing, and screen 5 shows old copies remain when scrolled up.",
+    "🩹 Workaround works: Resize in smaller steps back to 120 columns · The screens show the welcome screen redrawing cleanly at 60, 90, and 120 columns with no leftover copies after scrolling up.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · resized to 60x35)"
+   ]
+  },
+  {
+   "id": "acp-115",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced"
+   },
+   "secs": 15,
+   "aiCalls": 0,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.115 · needs Node >=22",
+    "✅ perch 2.4.115 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.115 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch acp` exited (code 1) before answering initialize · Unknown domain: acp  Perch CLI  Usage:",
+    "✅ perch 2.4.115 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.115 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch acp` exited (code 1) before answering initialize · Unknown domain: acp  Perch CLI  Usage:"
+   ]
+  },
+  {
+   "id": "pricing-phone",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 19,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-2.png",
+    "agent-app-3.png",
+    "agent-app-4.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 73 ms",
+    "✅ www.perchai.app · 200 · 90 ms",
+    "✅ chat.perchai.app · 200 · 150 ms",
+    "✅ app.perchai.app · 200 · 317 ms",
+    "✅ www.perchai.app/pricing in Chromium, phone size · 200 · loaded in 1.7 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 4 steps: scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: The phone-sized pricing page showed plan cards including 'Pro $10 / month', 'Ultra $30 / month' and 'Starter $0' with their Get Pro, Get Ultra and Start free buttons."
+   ]
+  },
+  {
+   "id": "about-404",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/about · 200 · 78 ms",
+    "✅ www.perchai.app · 200 · 71 ms",
+    "✅ chat.perchai.app · 200 · 220 ms",
+    "✅ app.perchai.app · 200 · 417 ms",
+    "✅ www.perchai.app/about in Chromium · 200 · loaded in 2.1 s · \"About Perch  Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/about shows the title 'About Perch  Perch AI' and full About content such as 'We build agents, and we study the models behind them.' with no 404 message."
+   ]
+  },
+  {
+   "id": "pricing-cut",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 28,
+   "aiCalls": 9,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-6.png",
+    "agent-app-7.png",
+    "agent-app-8.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 125 ms",
+    "✅ www.perchai.app · 200 · 96 ms",
+    "✅ chat.perchai.app · 200 · 160 ms",
+    "✅ app.perchai.app · 200 · 368 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 2.0 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 8 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: After scrolling to 4800px of 5067px, the page showed Pro, Ultra, Starter ($0) and Enterprise plans all reachable, so the page did not stop after the first plan."
+   ]
+  },
+  {
+   "id": "terms-404",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 8,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/terms · 200 · 69 ms",
+    "✅ www.perchai.app · 200 · 77 ms",
+    "✅ chat.perchai.app · 200 · 965 ms",
+    "✅ app.perchai.app · 200 · 943 ms",
+    "✅ www.perchai.app/terms in Chromium · 200 · loaded in 1.4 s · \"Terms of Service  Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/terms showed the title 'Terms of Service  Perch AI' with full terms content including 'Last updated: November 16, 2026' and numbered sections, not a 404."
+   ]
+  },
+  {
+   "id": "docs-mobile",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 42,
+   "aiCalls": 10,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-7.png",
+    "agent-app-8.png",
+    "agent-app-9.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/docs · 200 · 72 ms",
+    "✅ www.perchai.app · 200 · 46 ms",
+    "✅ chat.perchai.app · 200 · 266 ms",
+    "✅ app.perchai.app · 200 · 576 ms",
+    "✅ www.perchai.app/docs in Chromium, phone size · 200 · loaded in 0.8 s · \"What is Perch  Perch AI Docs\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 9 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: The screen showed 'scrolled to 5281px of 5281px' and the bottom of the docs content including 'With Pro and Ultra,' was visible."
+   ]
+  },
+  {
+   "id": "download-404",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "reproduced"
+   },
+   "secs": 10,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/download · 404 · 92 ms",
+    "✅ www.perchai.app · 200 · 250 ms",
+    "✅ chat.perchai.app · 200 · 266 ms",
+    "✅ app.perchai.app · 200 · 391 ms",
+    "✅ www.perchai.app/download in Chromium · 404 · loaded in 0.8 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/download",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): The screen at https://www.perchai.app/download shows '404' and 'Page not found.' with a failed request 404 for that URL."
+   ]
+  },
+  {
+   "id": "chat-blank",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 17,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.mp4",
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ chat.perchai.app · 200 · 163 ms",
+    "✅ www.perchai.app · 200 · 103 ms",
+    "✅ chat.perchai.app · 200 · 152 ms",
+    "✅ app.perchai.app · 200 · 294 ms",
+    "✅ chat.perchai.app in Chromium · 200 · loaded in 2.8 s · \"Perch AI\" · 0 console errors",
+    "🎬 video of the page loading attached",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://chat.perchai.app/ shows the Perch AI chat interface with a textarea 'Ask anything…', suggestion buttons, and a Sign in link, not a blank white page."
+   ]
+  },
+  {
+   "id": "changelog-404",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "reproduced"
+   },
+   "secs": 12,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/changelog · 404 · 82 ms",
+    "✅ www.perchai.app · 200 · 53 ms",
+    "✅ chat.perchai.app · 200 · 210 ms",
+    "✅ app.perchai.app · 200 · 338 ms",
+    "✅ www.perchai.app/changelog in Chromium · 404 · loaded in 3.3 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/changelog",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): The page at https://www.perchai.app/changelog shows '404 Page not found.' with a failed request 404 for that URL."
+   ]
+  },
+  {
+   "id": "docs-quickstart-404",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear"
+   },
+   "secs": 11,
+   "aiCalls": 0,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/docs/quickstart · 404 · 53 ms",
+    "✅ www.perchai.app · 200 · 54 ms",
+    "✅ chat.perchai.app · 200 · 175 ms",
+    "✅ app.perchai.app · 200 · 362 ms",
+    "✅ www.perchai.app/docs/quickstart in Chromium · 404 · loaded in 2.4 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/docs/quickstart",
+    "📸 screenshot attached (signed out)"
+   ]
+  },
+  {
+   "id": "security-404",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "unclear"
+   },
+   "secs": 16,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-0.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/security · 404 · 109 ms",
+    "✅ www.perchai.app · 200 · 85 ms",
+    "✅ chat.perchai.app · 200 · 562 ms",
+    "✅ app.perchai.app · 200 · 804 ms",
+    "✅ www.perchai.app/security in Chromium · 404 · loaded in 1.1 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/security",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "⚠️ Unclear from the app: The screen showed 'www.perchai.app is blocked' with 'ERRBLOCKEDBYCLIENT' instead of the security page."
+   ]
+  },
+  {
+   "id": "tab-complete",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 33,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → typed \"sta\" → Tab → wait 500 ms",
+    "✅ Not reproduced in the replay: After Tab the input shows /status, so completion worked as intended.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/\" · typed \"sta\" · Tab)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/sta\" → Tab",
+    "✅ Not reproduced by the CLI agent: After typing /sta and pressing Tab, the input box shows /status and the menu highlights /status.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "menu-pick-142",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 42,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"mode\" → wait 500 ms → Down → wait 300 ms → Enter → wait 800 ms",
+    "✅ Not reproduced in the replay: After Down highlights /model and Enter opens the Model selection overlay, so the highlighted /model command ran rather than /mode.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"mode\" · Down · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"/mode\" → Down → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows the Model picker with 'choosing a model · ↑/↓ move · Enter select · Esc cancel', so /model ran rather than /mode.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "esc-menu",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 55,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-8.png",
+    "cli-agent-tui-9.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → Escape → wait 500 ms",
+    "✅ Not reproduced in the replay: After Escape the command menu is gone and only the normal input box with the typed \"/\" remains, which is the expected behaviour.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/\" · Escape)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: typed \"/\" → Escape → Escape → typed \"/\" → Escape → typed \"/\" → Escape → Escape → typed \"/\" → Escape → typed \"/\" → Escape",
+    "✅ Not reproduced by the CLI agent: After Escape the command menu is closed and only the typed \"/\" remains in the input box, which is normal behavior.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "help-empty",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 35,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/help\" → Enter → wait 1000 ms",
+    "✅ Not reproduced in the replay: After Enter, screen 3 shows a long list of commands with descriptions, not an empty screen.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/help\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/help\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows a long list of commands such as /tui, /panels, /subagent-model, /thread, /agents, /tasks, /init, /fork, /clear, /login, /exit.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "keys-empty",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 36,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/keys\" → Enter → wait 800 ms",
+    "✅ Not reproduced in the replay: After Enter, screen 3 shows a full list of keyboard shortcuts printed in the output area.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/keys\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/keys\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter, the screen shows a long list of shortcuts starting with 'Composer keys: Enter send' and continuing through Ctrl- undo, so /keys does print the list.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "ctrlc-twice",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 38,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → C-c → wait 500 ms → C-c → wait 1000 ms",
+    "ℹ️ perch exited (code 0) after C-c",
+    "✅ Not reproduced in the replay: The third screen shows the pane is dead with exit status 0 after the second Ctrl-C, so the CLI exited as intended.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · C-c · C-c)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: C-c → C-c → C-c",
+    "ℹ️ perch exited (code 0) after C-c",
+    "✅ Not reproduced by the CLI agent: The screen shows 'Pane is dead (status 0)' and 'PERCH EXITED (code 0)' after the second Ctrl-C, so the CLI closed as intended.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "msg-signed-out",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 34,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello\" → Enter → wait 1000 ms",
+    "✅ Not reproduced in the replay: After Enter the CLI stays open and shows 'Sign in with /login before chatting' with the input box still present, not a crash or exit.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"hello\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"hello\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows 'need› Sign in with /login before chatting. Perch needs an authenticated session.' and the input box and footer are still present, so the CLI did not exit.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "question-shortcuts",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 32,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → typed \"?\" → wait 1000 ms",
+    "✅ Not reproduced in the replay: After typing \"?\" the screen shows the full shortcuts list with key bindings and the input stays empty, which is the correct behaviour.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"?\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: typed \"?\"",
+    "✅ Not reproduced by the CLI agent: After typing ? the screen shows the shortcuts list including the line \"? toggle shortcuts on an empty input\".",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "up-history",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 47,
+   "aiCalls": 11,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-5.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/status\" → Enter → wait 500 ms → Up → wait 300 ms",
+    "✅ Not reproduced in the replay: After pressing Up, the input box shows /status again, which is the correct behavior.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/status\" · Enter · Up)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 7 steps: typed \"/status\" → Enter → Up → Escape → Up → Up → Up",
+    "✅ Not reproduced by the CLI agent: After pressing Up the input line shows 'you› /status', so the last command was restored.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "ctrld-exit",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 34,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → C-d → wait 1000 ms",
+    "ℹ️ perch exited (code 0) after C-d",
+    "✅ Not reproduced in the replay: After Ctrl+D the screen shows \"Pane is dead status 0\" and the CLI exited with code 0, which is the correct exit behavior.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · C-d)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: C-d",
+    "ℹ️ perch exited (code 0) after C-d",
+    "✅ Not reproduced by the CLI agent: After pressing Ctrl+D the terminal shows 'Pane is dead (status 0)' and 'PERCH EXITED (code 0)', so the CLI closed as intended.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "mode-plan",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 39,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-5.png",
+    "tui-6.png",
+    "tui-7.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/mode\" → Enter → wait 500 ms → typed \"/mode plan\" → Enter → wait 500 ms → typed \"/mode\" → Enter → wait 500 ms",
+    "✅ Not reproduced in the replay: After running /mode plan the output shows \"mode → plan\" and the footer shows \"saffron · plan\", so the mode did switch.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (Enter · typed \"/mode\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/mode plan\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows 'system· mode mode → plan' and the footer reads 'saffron · plan · autoreview'.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "exit-cmd",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 36,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/exit\" → Enter → wait 1000 ms",
+    "ℹ️ perch exited (code 0) after Enter",
+    "✅ Not reproduced in the replay: After Enter the pane is dead with status 0, showing the CLI exited as /exit should, not staying open.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"/exit\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/exit\" → Enter",
+    "ℹ️ perch exited (code 0) after Enter",
+    "✅ Not reproduced by the CLI agent: After typing /exit and pressing Enter the pane shows 'Pane is dead (status 0)' and 'PERCH EXITED (code 0)', so the CLI did close.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "version-flag-142",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 19,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch --version` on Node 22 · exit 0 · 2.4.142",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch --version` on Node 26 · exit 0 · 2.4.142",
+    "✅ Not reproduced by the report's command: Both commands print the version 2.4.142 rather than nothing, so the reported empty output does not occur.",
+    "-# TUI replay skipped: This is a shell command perch --version run outside the interactive TUI, so it is handled separately."
+   ]
+  },
+  {
+   "id": "skills-142",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 17,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch skills` on Node 22 · exit 0 · Built-in skills",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch skills` on Node 26 · exit 0 · Built-in skills",
+    "✅ Not reproduced by the report's command: Both commands exit 0 and print the built-in skills list rather than an error.",
+    "-# TUI replay skipped: This is a shell command perch skills, not an interactive TUI screen, so it is run separately."
+   ]
+  },
+  {
+   "id": "sub-list-142",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 15,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch sub list` on Node 22 · exit 0 · No provider plan connected. Run: perch sub connect chatgpt",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch sub list` on Node 26 · exit 0 · No provider plan connected. Run: perch sub connect chatgpt",
+    "✅ Not reproduced by the report's command: Both commands printed a provider plan message instead of the reported 'Unknown domain: sub' error, so the reported failure did not occur.",
+    "-# TUI replay skipped: This is a shell command run outside the interactive TUI, so it is handled separately."
+   ]
+  },
+  {
+   "id": "shift-tab",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "unclear"
+   },
+   "secs": 75,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-10.png",
+    "cli-agent-tui-11.png",
+    "cli-agent-tui-12.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → BTab → wait 500 ms → BTab → wait 500 ms → BTab → wait 500 ms",
+    "✅ Not reproduced in the replay: The permission mode indicator under the input changes on each Shift+Tab press, cycling from agents to Plan to Default to Auto Review.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · BTab · BTab · BTab)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab",
+    "⚠️ Unclear: the CLI agent thought it reproduced it (After repeated Shift+Tab presses the line under the input still reads 'Default' with 'standard · effort high' unchanged.), but replaying its keys didn't show it: The screens show the mode line changing from autoreview to Plan to default after Shift"
+   ]
+  },
+  {
+   "id": "version-flag-92",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced",
+    "tui": "skipped"
+   },
+   "secs": 17,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch --version` on Node 22 · exit 1 · Unknown interactive flag: --version",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch --version` on Node 26 · exit 1 · Unknown interactive flag: --version",
+    "🔁 Looks reproduced by the report's command: Command 1 exits 1 and prints the exact error the report describes instead of a version.",
+    "✅ perchai-cli 2.4.142 no longer shows it: updating fixes it",
+    "-# TUI replay skipped: This is a shell command invocation perch --version, which is run separately and not in the interactive TUI."
+   ]
+  },
+  {
+   "id": "sub-list-92",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced",
+    "tui": "skipped"
+   },
+   "secs": 21,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch sub list` on Node 22 · exit 1 · Unknown domain: sub",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch sub list` on Node 26 · exit 1 · Unknown domain: sub",
+    "🔁 Looks reproduced by the report's command: Command 1 exits 1 and prints the exact error the report describes.",
+    "✅ perchai-cli 2.4.142 no longer shows it: updating fixes it",
+    "-# TUI replay skipped: This is a shell command run outside the interactive TUI, so it is tested separately."
+   ]
+  },
+  {
+   "id": "menu-pick-132",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "reproduced"
+   },
+   "secs": 45,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.132 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.132 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"mode\" → wait 500 ms → Down → wait 300 ms → Enter → wait 800 ms",
+    "🔁 Looks reproduced (AI read of the screens): After Down highlights /model and Enter is pressed, the output shows \"mode → agents\" from /mode rather than the /model result.",
+    "🩹 Workaround works: Type the full command: /model · After typing /model and pressing Enter, the Model selection screen appears showing model options.",
+    "🩹 Workaround works: Type /model and press Tab to complete it, then Enter · Tab completed the input to /model and Enter opened the Model selection screen.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"mode\" · Down · Enter)"
+   ]
+  },
+  {
+   "id": "home-blank",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 10,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.mp4",
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app · 200 · 75 ms",
+    "✅ www.perchai.app · 200 · 106 ms",
+    "✅ chat.perchai.app · 200 · 201 ms",
+    "✅ app.perchai.app · 200 · 308 ms",
+    "✅ www.perchai.app in Chromium · 200 · loaded in 2.2 s · \"Perch AI: a team of agents that finishes the work\" · 0 console errors",
+    "🎬 video of the page loading attached",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/ shows the full headline 'A team of agents that finishes the work.' plus navigation, product sections and launch notes, so it is not a blank white page."
+   ]
+  },
+  {
+   "id": "resize-copies",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "reproduced"
+   },
+   "secs": 56,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → resize 60x35 → wait 800 ms → resize 120x35 → wait 800 ms",
+    "🔁 Looks reproduced (AI read of the screens): The scrollback after resizing back to 120 columns shows leftover copies of the welcome banner and input box above the current screen.",
+    "🩹 Workaround works: Press C-l to redraw the screen after resizing · After C-l the screen shows a single clean welcome screen with no old copies above it.",
+    "🩹 Workaround works: Resize in smaller steps back to 120 columns · The final 120-column screen shows a single clean welcome screen with no leftover copies after stepping through 60 and 90 columns.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · resized to 60x35 · scrolled up after the resizes)"
+   ]
+  },
+  {
+   "id": "acp-115",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced"
+   },
+   "secs": 18,
+   "aiCalls": 0,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.115 · needs Node >=22",
+    "✅ perch 2.4.115 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.115 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch acp` exited (code 1) before answering initialize · Unknown domain: acp  Perch CLI  Usage:",
+    "✅ perch 2.4.115 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.115 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "❌ `perch acp` exited (code 1) before answering initialize · Unknown domain: acp  Perch CLI  Usage:"
+   ]
+  },
+  {
+   "id": "pricing-phone",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 23,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-3.png",
+    "agent-app-4.png",
+    "agent-app-5.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 55 ms",
+    "✅ www.perchai.app · 200 · 93 ms",
+    "✅ chat.perchai.app · 200 · 311 ms",
+    "✅ app.perchai.app · 200 · 363 ms",
+    "✅ www.perchai.app/pricing in Chromium, phone size · 200 · loaded in 1.5 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 5 steps: scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: The pricing page showed plan cards including 'Pro $10 / month', 'Ultra $30 / month', 'Starter $0' and 'Enterprise'."
+   ]
+  },
+  {
+   "id": "about-404",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/about · 200 · 159 ms",
+    "✅ www.perchai.app · 200 · 65 ms",
+    "✅ chat.perchai.app · 200 · 295 ms",
+    "✅ app.perchai.app · 200 · 333 ms",
+    "✅ www.perchai.app/about in Chromium · 200 · loaded in 1.8 s · \"About Perch  Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/about shows the title 'About Perch  Perch AI' and full About content such as 'We build agents, and we study the models behind them.' with no 404 message."
+   ]
+  },
+  {
+   "id": "pricing-cut",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 29,
+   "aiCalls": 10,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-7.png",
+    "agent-app-8.png",
+    "agent-app-9.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 94 ms",
+    "✅ www.perchai.app · 200 · 81 ms",
+    "✅ chat.perchai.app · 200 · 214 ms",
+    "✅ app.perchai.app · 200 · 329 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 1.6 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 9 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: Scrolling reached 5067px of 5067px and the page showed Pro, Ultra, Starter and Enterprise plans all reachable."
+   ]
+  },
+  {
+   "id": "docs-mobile",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 34,
+   "aiCalls": 9,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-6.png",
+    "agent-app-7.png",
+    "agent-app-8.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/docs · 200 · 62 ms",
+    "✅ www.perchai.app · 200 · 81 ms",
+    "✅ chat.perchai.app · 200 · 189 ms",
+    "✅ app.perchai.app · 200 · 280 ms",
+    "✅ www.perchai.app/docs in Chromium, phone size · 200 · loaded in 0.7 s · \"What is Perch  Perch AI Docs\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 8 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: Scrolling repeatedly reached 4800px of 5281px and the page kept showing new content like 'Where you use Perch' and 'Start with the web chat', so the page scrolls on the phone-sized screen."
+   ]
+  },
+  {
+   "id": "terms-404",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 8,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/terms · 200 · 57 ms",
+    "✅ www.perchai.app · 200 · 86 ms",
+    "✅ chat.perchai.app · 200 · 150 ms",
+    "✅ app.perchai.app · 200 · 359 ms",
+    "✅ www.perchai.app/terms in Chromium · 200 · loaded in 1.3 s · \"Terms of Service  Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://www.perchai.app/terms showed the title 'Terms of Service  Perch AI' with full terms text starting 'These terms govern your use of perchai.app', not a 404."
+   ]
+  },
+  {
+   "id": "download-404",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/download · 404 · 91 ms",
+    "✅ www.perchai.app · 200 · 51 ms",
+    "✅ chat.perchai.app · 200 · 168 ms",
+    "✅ app.perchai.app · 200 · 335 ms",
+    "✅ www.perchai.app/download in Chromium · 404 · loaded in 1.1 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/download",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): The screen at https://www.perchai.app/download shows '404' and 'Page not found.' with a failed request 404 for that URL."
+   ]
+  },
+  {
+   "id": "chat-blank",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "not_reproduced",
+    "web": "not_reproduced",
+    "agent": "not_reproduced"
+   },
+   "secs": 17,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.mp4",
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ chat.perchai.app · 200 · 212 ms",
+    "✅ www.perchai.app · 200 · 29 ms",
+    "✅ chat.perchai.app · 200 · 148 ms",
+    "✅ app.perchai.app · 200 · 333 ms",
+    "✅ chat.perchai.app in Chromium · 200 · loaded in 3.7 s · \"Perch AI\" · 0 console errors",
+    "🎬 video of the page loading attached",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://chat.perchai.app/ shows the Perch AI chat interface with a textarea 'Ask anything…', suggestion buttons, and a Sign in link, not a blank white page."
+   ]
+  },
+  {
+   "id": "changelog-404",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "reproduced"
+   },
+   "secs": 16,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/changelog · 404 · 66 ms",
+    "✅ www.perchai.app · 200 · 61 ms",
+    "✅ chat.perchai.app · 200 · 157 ms",
+    "✅ app.perchai.app · 200 · 276 ms",
+    "✅ www.perchai.app/changelog in Chromium · 404 · loaded in 0.8 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/changelog",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): The page at https://www.perchai.app/changelog shows '404 Page not found.' with a failed request 404 for that URL."
+   ]
+  },
+  {
+   "id": "docs-quickstart-404",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear"
+   },
+   "secs": 7,
+   "aiCalls": 0,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/docs/quickstart · 404 · 51 ms",
+    "✅ www.perchai.app · 200 · 94 ms",
+    "✅ chat.perchai.app · 200 · 168 ms",
+    "✅ app.perchai.app · 200 · 392 ms",
+    "✅ www.perchai.app/docs/quickstart in Chromium · 404 · loaded in 0.6 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/docs/quickstart",
+    "📸 screenshot attached (signed out)"
+   ]
+  },
+  {
+   "id": "security-404",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "links": "reproduced",
+    "web": "unclear",
+    "agent": "unclear"
+   },
+   "secs": 7,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-0.png"
+   ],
+   "lines": [
+    "❌ www.perchai.app/security · 404 · 34 ms",
+    "✅ www.perchai.app · 200 · 64 ms",
+    "✅ chat.perchai.app · 200 · 168 ms",
+    "✅ app.perchai.app · 200 · 301 ms",
+    "✅ www.perchai.app/security in Chromium · 404 · loaded in 0.7 s · \"Page not found  Perch AI\" · 0 console errors",
+    "-# failed requests: 404 https://www.perchai.app/security",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "⚠️ Unclear from the app: The screen showed 'www.perchai.app is blocked' with 'ERRBLOCKEDBYCLIENT' instead of the security page."
+   ]
+  }
+ ]
+}

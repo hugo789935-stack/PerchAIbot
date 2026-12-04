@@ -63,6 +63,7 @@ function noteFounderMessage(message, now = Date.now()) {
   if (!id || message?.author?.id !== id || !isPublic(message.channel)) return false;
   const text = clip(String(message.content || '').replace(/<@!?\d+>/g, '').replace(/https?:\/\/\S+/g, ''), 240);
   if (!keepable(text)) return false;
+  if (require('../services/linkSafety').redactSecrets(String(message.content || '')) !== String(message.content || '')) return false;
   const list = (db.kvGet('founder_said', []) || []).filter(x => now - x.at < 7 * 86400e3 && x.id !== message.id);
   list.push({ id: message.id, at: message.createdTimestamp || now, text });
   db.kvSet('founder_said', list.slice(-40));

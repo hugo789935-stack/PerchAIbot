@@ -10,7 +10,8 @@
  *   - openrouter  OPENROUTER_API_KEY  :free models, 20 a minute and 50 a day (1,000 a day once the
  *                                     account has bought 10 credits: set OPENROUTER_DAILY_LIMIT=1000).
  *   - baseten     BASETEN_API_KEY     Model APIs paid per token from credits, no cold start.
- *   - text        TEXT_AI_BASE_URL + TEXT_AI_MODEL (+ TEXT_AI_API_KEY): any other endpoint.
+ *   - text        TEXT_AI_BASE_URL + TEXT_AI_MODEL (+ TEXT_AI_API_KEY): any other endpoint
+ *                 (+ TEXT_AI_MODAL_KEY / TEXT_AI_MODAL_SECRET: a Modal proxy token, sent as Modal-Key / Modal-Secret).
  * Per provider (NVIDIA_*, OPENROUTER_*, TEXT_AI_*): _MODELS / _VISION_MODELS (comma lists, in the
  * order to try), _RPM, _DAILY_LIMIT (0 = none), _MAX_CONCURRENT, _BASE_URL. AI_FREE_ORDER sets the
  * provider order (default nvidia,openrouter,text).
@@ -81,6 +82,10 @@ function settings() {
     baseUrl,
     model,
     apiKey: String(process.env.TEXT_AI_API_KEY || '').trim(),
+    // A Modal endpoint with requires_proxy_auth: its proxy token, checked by Modal before any GPU starts.
+    headers: process.env.TEXT_AI_MODAL_KEY && process.env.TEXT_AI_MODAL_SECRET
+      ? { 'Modal-Key': String(process.env.TEXT_AI_MODAL_KEY).trim(), 'Modal-Secret': String(process.env.TEXT_AI_MODAL_SECRET).trim() }
+      : {},
     label: String(process.env.TEXT_AI_LABEL || '').trim(),
     max: Math.max(1, Number(process.env.TEXT_AI_MAX_CONCURRENT) || 2),
     enabled: Boolean(baseUrl && model && /^https?:\/\//.test(baseUrl))
@@ -115,6 +120,7 @@ function providers() {
       label: t.label || 'the text model',
       baseUrl: t.baseUrl,
       apiKey: t.apiKey,
+      headers: t.headers,
       models: [t.model],
       vision: yes(process.env.TEXT_AI_VISION) ? [t.model] : [],
       rpm: num(process.env.TEXT_AI_RPM, 0),

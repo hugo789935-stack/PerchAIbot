@@ -1,5 +1,7 @@
 'use strict';
 
+const { MessageFlags } = require('discord.js');
+
 /**
  * Help-forum triage.
  *
@@ -63,6 +65,7 @@ const SCHEMA = {
     staff_next_steps: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Concrete actions for the Perch AI team' },
     user_checks: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Safe user-side checks taken from the docs only (may be empty)' },
     doc_urls: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Relevant https://www.perchai.app URLs from the provided docs only' },
+    member_note: { type: 'STRING', description: 'Feature requests only: 1-3 sentences written TO the member. What the product already does today that covers all or part of this (per the DOCS above; name the feature and how to use it), or the closest workaround, or honestly that nothing like it exists yet. Never invent features or promises; never mention tickets, staff or what the team will do.' },
     duplicate_of: { type: 'INTEGER', description: 'Report number this duplicates, or 0' },
     sentiment: { type: 'STRING', enum: ['calm', 'frustrated', 'angry', 'positive'] },
     needs_human: { type: 'BOOLEAN', description: 'True if only staff can resolve it (account, billing, server-side bug)' }
@@ -88,6 +91,7 @@ Classification:
 - account_billing: charges, refunds, subscriptions, login/account access, data deletion.
 - feedback: opinions or praise without a concrete request. other: off-topic, spam, unclear.
 - For feature requests, check the docs for something that already does it (or a workaround) and say so in the verdict.
+- member_note (feature requests only): if the DOCS above describe something that already covers the request fully or partly, tell the member exactly that and how to use it — most requesters never find it themselves. If only a workaround exists, give the workaround. If nothing in the docs comes close, say honestly that it doesn't exist yet and that requests with more 👍 reactions get built sooner. Write it as the bot speaking to the member, no "the verdict is", no staff talk.
 - If a matching earlier report is listed, set duplicate_of to its number.
 
 Write in plain English without em dashes (use commas or colons).
@@ -195,10 +199,12 @@ function toYou(s) {
 
 function sanitize(analysis, docs, related) {
   const a = { ...analysis };
-  for (const k of ['summary', 'verdict', 'user_impact', 'reply_to_user']) a[k] = tidy(a[k]);
+  for (const k of ['summary', 'verdict', 'user_impact', 'reply_to_user', 'member_note']) a[k] = tidy(a[k]);
   for (const k of ['missing_info', 'staff_next_steps', 'user_checks']) if (Array.isArray(a[k])) a[k] = a[k].map(tidy);
   if (Array.isArray(a.hypotheses)) a.hypotheses = a.hypotheses.map(h => ({ ...h, cause: tidy(h.cause), reasoning: tidy(h.reasoning) }));
   if (!CATEGORIES.includes(a.category)) a.category = 'other';
+  // Signing in, a password, a charge or a subscription is the member's own account even when the model called it "other".
+  if (a.category === 'other' && /\b(sign(ing|ed)?[ -]?in|log(ging|ged)?[ -]?in|login|password|my account|subscription|refund\w*|charged|invoice\w*|billing)\b/i.test(`${a.summary || ''} ${a.verdict || ''}`)) a.category = 'account_billing';
   if (!SEVERITIES.includes(a.severity)) a.severity = 'low';
   if (!AREAS.includes(a.area)) a.area = 'other';
   const allowed = new Set(docs.map(d => (d.url || '').split('#')[0]).concat(docs.map(d => d.url)));
@@ -219,7 +225,7 @@ const PLAN_NAMED = /\b(?:perch\s+|on\s+(?:the\s+|a\s+)?|(?:have|has|bought|paid 
 const PASS_NAMED = /\bunlimited\s+(?:deepseek|pass|plan)\b|\bdeepseek\s+unlimited\b|\bunlimited\b[^.\n]{0,25}\bpass\b/i;
 const ERROR_QUOTED = /```|\b(?:error|message|says?|said|shows?|showing|got|reads?)\b\s*[:"\u201c]\s*\S[^\n]{12,}/i;
 
-function dropAnswered(asks, text, a = {}) {
+function dropAnswered(asks, text, a = {}, { images = 0 } = {}) {
   const t = String(text || '');
   const { detectPlatform } = require('./repro');
   const out = [];
@@ -238,6 +244,8 @@ function dropAnswered(asks, text, a = {}) {
       && (cleanVersion(a.version) || /\b(?:perch|cli|terminal|desktop|app|version)\b\D{0,15}v?\d+\.\d+\.\d+\b/i.test(t))) continue;
     if (/\b(os|operating system|platform)\b/i.test(s) && (a.platform || detectPlatform(t))) continue;
     if (/\b(error (message|text)|full error|exact error)\b/i.test(s) && !/\bscreenshot\b/i.test(s) && ERROR_QUOTED.test(t)) continue;
+    // The post already has screenshots: asking for "a screenshot" again reads as not having looked.
+    if (images && /\bscreenshots?\b/i.test(s) && !/\b(video|recording|log)\b/i.test(s)) continue;
     if (!out.includes(s)) out.push(s);
   }
   return out;
@@ -248,6 +256,9 @@ function dropAnswered(asks, text, a = {}) {
 // -----------------------------------------------------------------------------
 
 async function analyzePost({ title, content, media = [], authorName = '', threadId = '', followUps = [] }) {
+  // A key or password pasted in the post (AutoMod may only remove it later) never reaches the model.
+  const { redactSecrets } = require('./linkSafety');
+  title = redactSecrets(title); content = redactSecrets(content); followUps = (followUps || []).map(f => redactSecrets(f));
   const query = `${title} ${content}`.slice(0, 600);
   const docs = db.searchKnowledgeDocsFts(query, 5);
   const related = relatedReports(title, content, threadId);
@@ -267,7 +278,8 @@ async function analyzePost({ title, content, media = [], authorName = '', thread
   }
 
   const said = `${title}\n${content}\n${followUps.join('\n')}`;
-  const settle = (a) => ({ ...a, missing_info: dropAnswered(a.missing_info, said, a).slice(0, 4) });
+  const images = media.filter(m => m?.mimeType?.startsWith('image/')).length;
+  const settle = (a) => ({ ...a, missing_info: dropAnswered(a.missing_info, said, a, { images }).slice(0, 4) });
   if (config.ai?.enabled === false || !gemini.isConfigured()) {
     return { analysis: settle(heuristicAnalysis(title, content)), docs, related, model: 'heuristic' };
   }
@@ -437,6 +449,7 @@ function staffCard(report, analysis, { guildId, related = [], model = '', status
     if (analysis.repro.fixedIn) lines.push(`✅ **Looks fixed in ${clip(analysis.repro.fixedIn, 40)}** (the same replay no longer shows it)`);
     else lines.push(`🔁 **Reproduced:** ${clip(analysis.repro.summary, 140)}${analysis.repro.stillIn ? ` · still in ${clip(analysis.repro.stillIn, 40)}` : ''}`);
     if (analysis.repro.firstBad && analysis.repro.lastGood) lines.push(`🧬 Started in perchai-cli ${clip(analysis.repro.firstBad, 20)} (${clip(analysis.repro.lastGood, 20)} doesn't have it)${analysis.repro.latestFixed ? ` · gone in ${clip(analysis.repro.latestFixed, 20)}` : ''}`);
+    else if (analysis.repro.startedBetween?.length === 2) lines.push(`🧬 Started between perchai-cli ${clip(analysis.repro.startedBetween[0], 20)} and ${clip(analysis.repro.startedBetween[1], 20)} (a check in between was unclear)${analysis.repro.latestFixed ? ` · gone in ${clip(analysis.repro.latestFixed, 20)}` : ''}`);
     else if (analysis.repro.latestFixed) lines.push(`✅ Gone in the newest perchai-cli ${clip(analysis.repro.latestFixed, 20)}`);
   }
   if (analysis.past_solution?.id) lines.push(`💡 Solved before in **#${analysis.past_solution.id}** (${Math.round((analysis.past_solution.score || 0) * 100)}% alike): ${clip(analysis.past_solution.solution, 140)}`);
@@ -449,7 +462,7 @@ function staffCard(report, analysis, { guildId, related = [], model = '', status
   const source = analysis._fallback ? 'heuristic triage (AI unavailable)' : gemini.modelLabel(model);
   lines.push(`-# ${analysis.category === 'feature_request' ? '👍 / 👎 to prioritise · ' : ''}full analysis in the thread · ${source} · hypotheses, no access to logs`);
   const text = lines.join('\n');
-  return text.length > 1990 ? `${text.slice(0, 1985)}…` : text;
+  return require('../bot/formatter').fitMessage(text);
 }
 
 /** Full analysis, posted as the first message of the card's thread. */
@@ -482,6 +495,7 @@ function threadAck(report, analysis, { authorName = '' } = {}) {
       break;
     case 'feature_request':
       lines.push(`Thanks${name}! I've logged this as a **feature request** (ticket **#${report.id}**) for the Perch AI team.`);
+      if (analysis.member_note) lines.push('', analysis.member_note);
       lines.push('Others who want it too can react with 👍.');
       break;
     case 'account_billing':
@@ -526,7 +540,9 @@ function threadAck(report, analysis, { authorName = '' } = {}) {
   }
   lines.push(analysis.category === 'bug'
     ? `-# The team reviews every report. I'll also try it in a test setup and post here if I can reproduce it. When it's sorted, press **Mark as solved** or reply "solved".`
-    : `-# The team reviews every report. When it's sorted, press **Mark as solved** or reply "solved".`);
+    : analysis.category === 'feature_request'
+      ? '-# The team reviews every idea and its status (Planned, Shipped…) is posted here. To close this post, ask me "close this"; the idea stays logged.'
+      : `-# The team reviews every report. When it's sorted, press **Mark as solved** or reply "solved".`);
   return lines.join('\n');
 }
 
@@ -613,6 +629,7 @@ function versionTips() {
 async function privacyNote(channel, text, { relayed = false, message = null, report = null } = {}) {
   if (!channel?.id || privacyWarned.has(channel.id) || !EMAIL.test(String(text || ''))) return false;
   privacyWarned.add(channel.id);
+  if (privacyWarned.size > 2000) privacyWarned.delete(privacyWarned.values().next().value);
   const support = getFacts().support?.email || 'support@perchai.app';
   const starter = !message?.id || message.id === channel.id;
   let content = `-# Heads up: there's an email address in this post, visible to everyone. You can edit it out and send it privately instead: by DM to the team member helping you, or to ${support}.`;
@@ -652,11 +669,13 @@ async function handleModal(interaction) {
   const cid = interaction.customId || '';
   if (!cid.startsWith('tr:dmodal:')) return false;
   const report = db.getForumReport(Number(cid.split(':')[2]));
-  if (!report) { await interaction.reply({ content: 'That report no longer exists.', ephemeral: true }).catch(() => {}); return true; }
-  const get = (id) => redact(interaction.fields.getTextInputValue(id) || '').trim();
+  if (!report) { await interaction.reply({ content: 'That report no longer exists.', flags: MessageFlags.Ephemeral }).catch(() => {}); return true; }
+  const check = require('../bot/automod').checkText(['where', 'version', 'os', 'steps', 'error'].map(id => interaction.fields.getTextInputValue(id) || '').join('\n'), { member: interaction.member, channel: interaction.channel });
+  if (!check.ok) { await interaction.reply({ content: "I can't post that: it looks like it breaks the server rules.", flags: MessageFlags.Ephemeral }).catch(() => {}); return true; }
+  const get = (id) => redact(require('./linkSafety').redactSecrets(interaction.fields.getTextInputValue(id) || '')).trim();
   const f = { where: get('where'), version: get('version'), os: get('os'), steps: get('steps'), error: get('error') };
-  if (!Object.values(f).some(Boolean)) { await interaction.reply({ content: 'Nothing to add: the form was empty.', ephemeral: true }).catch(() => {}); return true; }
-  await interaction.reply({ content: 'Thanks, your details were added to the post.', ephemeral: true }).catch(() => {});
+  if (!Object.values(f).some(Boolean)) { await interaction.reply({ content: 'Nothing to add: the form was empty.', flags: MessageFlags.Ephemeral }).catch(() => {}); return true; }
+  await interaction.reply({ content: 'Thanks, your details were added to the post.', flags: MessageFlags.Ephemeral }).catch(() => {});
   const thread = await interaction.client.channels.fetch(report.thread_id).catch(() => null);
   if (!thread) return true;
   const who = interaction.member?.displayName || interaction.user.globalName || interaction.user.username;
@@ -666,7 +685,7 @@ async function handleModal(interaction) {
   if (f.os) lines.push(`**OS:** ${clip(f.os, 80)}`);
   if (f.steps) lines.push(`**Steps:**\n${clip(f.steps, 700)}`);
   if (f.error) lines.push(`**Error:**\n\`\`\`\n${clip(f.error.replace(/```/g, "'''"), 700)}\n\`\`\``);
-  await thread.send({ content: lines.join('\n').slice(0, 1990), allowedMentions: { parse: [] } }).catch(err => console.warn('[TRIAGE] details post failed:', err.message));
+  await thread.send({ content: require('../bot/formatter').fitMessage(lines.join('\n')), allowedMentions: { parse: [] } }).catch(err => console.warn('[TRIAGE] details post failed:', err.message));
   const plain = `Where: ${f.where}\nVersion: ${f.version}\nOS: ${f.os}\nSteps: ${f.steps}\nError: ${f.error}`;
   const message = {
     content: plain, url: '', client: interaction.client, author: interaction.user, member: interaction.member, attachments: { size: 0 }, channel: thread,
@@ -709,54 +728,91 @@ async function tellMember(client, report, { findings = [], reproduced = [], work
 }
 
 const lastRepro = new Map();
+/**
+ * The automatic checks members' posts start (AI calls, the sandbox, real Windows/macOS machines) have a
+ * daily budget: per author and for the whole server (UTC day, kept across restarts). Staff presses don't count.
+ */
+function autoReproBudget(report, now = Date.now()) {
+  const lim = config.helpForum?.repro || {};
+  const perAuthor = Number(lim.perAuthorDaily) || 4, total = Number(lim.dailyAuto) || 40;
+  const day = new Date(now).toISOString().slice(0, 10);
+  const saved = db.kvGet('repro_auto_budget');
+  const b = saved?.day === day ? saved : { day, n: 0, by: {} };
+  const who = String(report.author_id || 'unknown');
+  if (b.n >= total) return { ok: false, why: `the server's ${total} automatic checks for today are used up` };
+  if ((b.by[who] || 0) >= perAuthor) return { ok: false, why: `this member's ${perAuthor} automatic checks for today are used up` };
+  db.kvSet('repro_auto_budget', { day, n: b.n + 1, by: { ...b.by, [who]: (b.by[who] || 0) + 1 } });
+  return { ok: true };
+}
+
 /** Run the repro checks in the background and report to the staff card (and the member, for a sure user-side fix). */
 function scheduleRepro(client, report, { extra = '', signedIn = false } = {}) {
   if (process.env.PERCHBOT_NO_REPRO === '1' || config.helpForum?.repro?.enabled === false) return null;
   if (!report || report.category !== 'bug') return null;
   const last = lastRepro.get(report.id) || 0;
   if (!signedIn && Date.now() - last < 5 * 60 * 1000) return null;
+  if (!signedIn) {
+    const budget = autoReproBudget(report);
+    if (!budget.ok) { console.warn(`[REPRO] ticket #${report.id} not checked automatically: ${budget.why}`); return null; }
+  }
   lastRepro.set(report.id, Date.now());
+  if (lastRepro.size > 500) lastRepro.delete(lastRepro.keys().next().value);
   const repro = require('./repro');
+  // Survives a restart: the check runs again at boot (services/reproInflight.js).
+  const flight = require('./reproInflight').add({ kind: 'forum', reportId: report.id, signedIn: Boolean(signedIn) });
   const job = (async () => {
     const fresh = db.getForumReport(report.id) || report;
     const result = await repro.runChecks({ title: fresh.title, content: fresh.content, extra, analysis: fresh.analysis || {}, ...(signedIn ? { signedIn: true } : {}) });
     if (!result.ran) return result;
     // The run takes minutes: start from the report as it is now (a "same here", a re-analysis or an
     // earlier run's Windows/bisect results may have landed meanwhile), not the copy from before.
-    const current = db.getForumReport(report.id) || fresh;
-    const prev = (current.analysis || {}).repro || {};
-    const analysis = {
-      ...(current.analysis || {}),
-      repro: {
-        ...prev,
-        reproduced: result.reproduced.length > 0,
+    const outcome = repro.outcome(result);
+    const conclusive = outcome === 'reproduced' || outcome === 'not_reproduced';
+    let wasReproduced = false;
+    const updated = updateRepro(fresh.id, (prev) => {
+      wasReproduced = Boolean(prev.reproduced);
+      return {
+      ...prev,
+      // Every attempt is recorded; only a conclusive round moves the verdict fields, so an
+      // inconclusive re-run never erases a confirmed reproduction.
+      last: { outcome, at: Date.now() },
+      ...(conclusive ? {
+        reproduced: outcome === 'reproduced',
         summary: result.reproduced.join(' · ').slice(0, 300),
         at: Date.now(),
-        // Kept so re-checks on new releases (reproWatch) press the same keys and test the same thing.
-        tui: result.tuiPlan || prev.tui || null,
-        version: result.version || null,
         // Which replays showed it: a re-check only calls it fixed when these clearly don't any more.
         // (the CLI agent's path is saved as the keystroke plan, so its re-check is the terminal replay)
-        by: [...new Set([...(result.reproduced.length ? prev.by || [] : []), ...Object.entries(result.verdicts || {}).filter(([, v]) => v === 'reproduced').map(([k]) => (k === 'tuiAgent' ? 'tui' : k))])],
-        tried: prev.tried || {},
-        checks: prev.checks || [],
-        // A way around it the checks saw work (shown on the known-issues board).
-        workaround: (result.workarounds || []).find(w => w.works)?.label || prev.workaround || null,
-        memberTold: Boolean(prev.memberTold)
-      }
-    };
-    const updated = db.updateForumReport(fresh.id, { analysis }) || { ...fresh, analysis };
-    updated.analysis = analysis;
+        by: [...new Set([...(result.reproduced.length ? prev.by || [] : []), ...Object.entries(result.verdicts || {}).filter(([, v]) => v === 'reproduced').map(([k]) => (k === 'tuiAgent' ? 'tui' : k))])]
+      } : {}),
+      // Kept so re-checks on new releases (reproWatch) press the same keys and test the same thing.
+      tui: result.tuiPlan || prev.tui || null,
+      version: result.version || prev.version || null,
+      cliHit: result.cliHit || prev.cliHit || null,
+      cliCommandsRan: result.cliCommandsRan?.length ? result.cliCommandsRan : (prev.cliCommandsRan || []),
+      tried: prev.tried || {},
+      checks: prev.checks || [],
+      // Something else the checks saw go wrong (a crash, a site down): for staff, never told to the member.
+      staffFindings: [...(prev.staffFindings || []), ...(result.staffFindings || [])].slice(-5),
+      // A way around it the checks saw work (shown on the known-issues board).
+      workaround: (result.workarounds || []).find(w => w.works)?.label || prev.workaround || null,
+      memberTold: Boolean(prev.memberTold)
+      };
+    }) || fresh;
+    const analysis = updated.analysis;
     await postUpdate(client, updated, repro.format(result), { files: result.files || [] });
-    if (result.reproduced.length) await refreshCard(client, updated);
+    // A [TEST] post in the self-test forum shows the whole result where it was posted, not only on the staff card.
+    if (config.helpForum?.selfTestForumId && String(updated.forum_id) === String(config.helpForum.selfTestForumId) && /^\[TEST\]/i.test(updated.title || '')) {
+      const testThread = await client.channels.fetch(updated.thread_id).catch(() => null);
+      const chunks = require('../bot/formatter').splitMessage(repro.format(result));
+      for (const [i, chunk] of chunks.entries()) await testThread?.send?.({ content: chunk, allowedMentions: { parse: [] }, ...(i === chunks.length - 1 && result.files?.length ? { files: result.files.slice(0, 10) } : {}) }).catch(err => console.warn('[REPRO] self-test copy failed:', err.message));
+    }
+    if (Boolean(analysis.repro?.reproduced) !== wasReproduced) await refreshCard(client, updated);
     if (result.reproduced.length) await tellMember(client, updated, { findings: result.findings, reproduced: result.reproduced, workarounds: result.workarounds });
-    if (result.userHint && !(fresh.analysis || {}).repro_hint_sent) {
+    if (result.userHint && !((fresh.analysis || {}).repro_hint_sent || (fresh.analysis || {}).repro?.hintSent)) {
       const thread = await client.channels.fetch(fresh.thread_id).catch(() => null);
       if (thread) {
         await thread.send({ content: result.userHint, allowedMentions: { parse: [] } }).catch(() => {});
-        // Re-read: tellMember may have just saved memberTold.
-        const latest = db.getForumReport(fresh.id)?.analysis || analysis;
-        db.updateForumReport(fresh.id, { analysis: { ...latest, repro_hint_sent: true } });
+        updateRepro(fresh.id, (prev) => ({ ...prev, hintSent: true }));
       }
     }
     if (result.bisect) {
@@ -769,20 +825,19 @@ function scheduleRepro(client, report, { extra = '', signedIn = false } = {}) {
         const u = b.usage || {};
         const now = db.getForumReport(fresh.id) || updated;
         await postUpdate(client, now, `${lines.join('\n')}${u.calls ? `\n-# Same keystrokes, signed out, Linux sandbox · AI: ${u.calls} calls, ${Math.round((u.input + u.output) / 100) / 10}k tokens` : ''}`);
-        const a = now.analysis || {};
-        const prevRepro = a.repro || {};
-        const merged = { ...a, repro: { ...prevRepro, firstBad: b.firstBad || null, lastGood: b.lastGood || null, alreadyIn: b.alreadyIn || null, latestFixed: b.latestVerdict === 'not_reproduced' ? b.latest : null } };
-        const saved = db.updateForumReport(now.id, { analysis: merged }) || now;
-        saved.analysis = merged;
+        // A boundary the bisect could not prove (an unclear release in between) is kept as the range it is in.
+        const saved = updateRepro(now.id, (prevRepro) => ({ ...prevRepro, firstBad: b.firstBad || null, lastGood: b.lastGood || null, startedBetween: b.range ? [b.range.after, b.range.upTo] : null, alreadyIn: b.alreadyIn || null, latestFixed: b.latestVerdict === 'not_reproduced' ? b.latest : null,
+          ...(b.staffFindings?.length ? { staffFindings: [...(prevRepro.staffFindings || []), ...b.staffFindings].slice(-5) } : {}) })) || now;
+        const merged = saved.analysis;
         await refreshCard(client, saved);
         console.log(`[REPRO] #${fresh.id} bisect: ${lines.join(' | ')}`);
-        if (b.latestVerdict === 'not_reproduced' && !prevRepro.updateTold && config.helpForum?.repro?.tellMember !== false) {
+        if (b.latestVerdict === 'not_reproduced' && !(saved.analysis?.repro || {}).updateTold && config.helpForum?.repro?.tellMember !== false) {
           const thread = await client.channels.fetch(fresh.thread_id).catch(() => null);
           const sent = thread?.send ? await thread.send({
             content: `✅ **Good news:** in our test this doesn't happen in perchai-cli **${b.latest}**, the newest version (it does in ${b.tested}). Updating should fix it: \`npm install -g perchai-cli@latest\`\n-# Automated check. If it still happens after updating, reply here.`,
             allowedMentions: { parse: [] }
           }).catch(() => null) : null;
-          if (sent) db.updateForumReport(now.id, { analysis: { ...merged, repro: { ...merged.repro, updateTold: true } } });
+          if (sent) updateRepro(now.id, (prevRepro) => ({ ...prevRepro, updateTold: true }));
         }
       }).catch(err => console.warn('[REPRO] bisect follow-up failed:', err.message));
     }
@@ -795,12 +850,10 @@ function scheduleRepro(client, report, { extra = '', signedIn = false } = {}) {
         await postUpdate(client, now, `${ag.lines.join('\n')}${u.calls ? `\n-# AI: ${u.calls} calls, ${Math.round((u.input + u.output) / 100) / 10}k tokens` : ''}`, { files: (ag.files || []).slice(0, 4) });
         console.log(`[REPRO] #${fresh.id} app agent on ${ag.os}: ${ag.verdict}`);
         if (!ag.reproduced?.length) return;
-        const a = now.analysis || {};
-        const prevRepro = a.repro || {};
-        const summary = [prevRepro.reproduced ? prevRepro.summary : '', ...ag.reproduced].filter(Boolean).join(' · ').slice(0, 300);
-        const merged = { ...a, repro: { ...prevRepro, reproduced: true, summary, by: [...new Set([...(prevRepro.by || []), `${ag.os}Agent`])] } };
-        const saved = db.updateForumReport(now.id, { analysis: merged }) || now;
-        saved.analysis = merged;
+        const saved = updateRepro(now.id, (prevRepro) => {
+          const summary = [prevRepro.reproduced ? prevRepro.summary : '', ...ag.reproduced].filter(Boolean).join(' · ').slice(0, 300);
+          return { ...prevRepro, reproduced: true, at: prevRepro.reproduced ? prevRepro.at : Date.now(), summary, by: [...new Set([...(prevRepro.by || []), `${ag.os}Agent`])] };
+        }) || now;
         await refreshCard(client, saved);
         await tellMember(client, saved, { findings: ag.findings || [], reproduced: ag.reproduced, workarounds: ag.workarounds || [] });
       }).catch(err => console.warn('[REPRO] remote app agent follow-up failed:', err.message));
@@ -813,22 +866,44 @@ function scheduleRepro(client, report, { extra = '', signedIn = false } = {}) {
         await postUpdate(client, now, repro.formatRemote(rr), { files: rr.files || [] });
         console.log(`[REPRO] #${fresh.id} ${rr.os}: ${rr.reproduced.length ? 'reproduced: ' + rr.reproduced.join('; ') : rr.ok ? 'not reproduced' : 'did not finish'}`);
         if (rr.reproduced.length) {
-          const a = now.analysis || {};
-          const prevRepro = a.repro || {};
-          const summary = [prevRepro.reproduced ? prevRepro.summary : '', ...rr.reproduced].filter(Boolean).join(' · ').slice(0, 300);
-          const merged = { ...a, repro: { ...prevRepro, reproduced: true, summary, [rr.os]: true, by: [...new Set([...(prevRepro.by || []), rr.os])] } };
-          const saved = db.updateForumReport(now.id, { analysis: merged }) || now;
-          saved.analysis = merged;
+          const saved = updateRepro(now.id, (prevRepro) => {
+            const summary = [prevRepro.reproduced ? prevRepro.summary : '', ...rr.reproduced].filter(Boolean).join(' · ').slice(0, 300);
+            return { ...prevRepro, reproduced: true, at: prevRepro.reproduced ? prevRepro.at : Date.now(), summary, [rr.os]: true, by: [...new Set([...(prevRepro.by || []), rr.os])] };
+          }) || now;
           await refreshCard(client, saved);
           await tellMember(client, saved, { findings: rr.finding ? [rr.finding] : [], reproduced: rr.reproduced });
         }
       }).catch(err => console.warn('[REPRO] remote follow-up failed:', err.message));
     }
     const u = result.usage || {};
-    console.log(`[REPRO] #${fresh.id} ${result.reproduced.length ? 'reproduced: ' + result.reproduced.join('; ') : 'not reproduced'} (${result.lines.length} checks${u.calls ? `, AI ${u.calls} calls ${u.input}+${u.output} tokens` : ''})`);
+    console.log(`[REPRO] #${fresh.id} ${result.reproduced.length ? 'reproduced: ' + result.reproduced.join('; ') : result.needsAccount ? 'not tested (needs an account)' : 'not reproduced'} (${result.lines.length} checks${u.calls ? `, AI ${u.calls} calls ${u.input}+${u.output} tokens` : ''})`);
     return result;
-  })().catch(err => { console.warn('[REPRO] failed:', err.message); return null; });
+  })().catch(err => { console.warn('[REPRO] failed:', err.message); return null; })
+    .then(async (result) => {
+      // The Windows/macOS and bisect follow-ups run for many minutes after the local part: the marker
+      // stays until they settle, so a restart in between does not lose them silently.
+      const pending = [result?.bisect, result?.remote, result?.remoteAgent].filter(p2 => p2 && typeof p2.then === 'function');
+      if (pending.length) await Promise.allSettled(pending).catch(() => {});
+      return result;
+    })
+    .finally(() => require('./reproInflight').done(flight));
   return job;
+}
+
+/**
+ * One consistent write of analysis.repro: re-reads the report and calls fn(currentRepro, currentAnalysis)
+ * for the new repro object, all synchronously (node:sqlite is synchronous), so two follow-ups whose
+ * Discord posts resolve out of order never overwrite each other's repro fields. Returns the updated report.
+ */
+function updateRepro(id, fn) {
+  const now = db.getForumReport(id);
+  if (!now) return null;
+  const a = now.analysis || {};
+  const repro = fn(a.repro || {}, a) || {};
+  const analysis = { ...a, repro };
+  const saved = db.updateForumReport(now.id, { analysis }) || now;
+  saved.analysis = analysis;
+  return saved;
 }
 
 function isStaffMember(interaction) {
@@ -847,14 +922,20 @@ const closesPost = (status) => (status === 'fixed' ? closeOnFixed() : CLOSING.in
  * solved / shipped / not planned, none when it's open again. A closing tag also drops "Investigating",
  * and goes first so a post that already has 5 tags still gets it.
  */
-async function setStatusTag(thread, status) {
+async function setStatusTag(thread, status, category = '') {
   const tags = thread?.parent?.availableTags || [];
   const fixed = tags.find(t => /\bfixed\b/i.test(t.name));
   const solved = tags.find(t => /solved|resolved/i.test(t.name));
   const investigating = tags.find(t => /investigating/i.test(t.name));
-  if (!fixed && !solved) return;
-  const want = status === 'fixed' ? (fixed || solved) : ['solved', 'shipped', 'not_planned'].includes(status) ? solved : null;
-  const drop = new Set([fixed?.id, solved?.id, want ? investigating?.id : null].filter(Boolean));
+  // An idea is never "Solved": its own Shipped / Planned tag when the forum has one, else no status tag.
+  const idea = category === 'feature_request';
+  const shippedTag = idea ? tags.find(t => /shipped|implemented/i.test(t.name)) : null;
+  const plannedTag = idea ? tags.find(t => /planned/i.test(t.name) && !/\bnot\b/i.test(t.name)) : null;
+  if (!fixed && !solved && !shippedTag && !plannedTag) return;
+  const want = idea ? (status === 'shipped' ? shippedTag : status === 'planned' ? plannedTag : null)
+    : status === 'fixed' ? (fixed || solved) : ['solved', 'shipped', 'not_planned'].includes(status) ? solved : null;
+  const closingIdea = idea && CLOSING.includes(status);
+  const drop = new Set([fixed?.id, solved?.id, shippedTag?.id, plannedTag?.id, want || closingIdea ? investigating?.id : null].filter(Boolean));
   const rest = (thread.appliedTags || []).filter(id => !drop.has(id));
   const next = [...(want ? [want.id] : []), ...rest].slice(0, 5);
   const same = next.length === (thread.appliedTags || []).length && next.every(id => (thread.appliedTags || []).includes(id));
@@ -870,7 +951,7 @@ async function handleButton(interaction) {
   if (!cid.startsWith('tr:')) return false;
   const [, action, rid] = cid.split(':');
   const report = db.getForumReport(Number(rid));
-  if (!report) { await interaction.reply({ content: 'That report no longer exists.', ephemeral: true }); return true; }
+  if (!report) { await interaction.reply({ content: 'That report no longer exists.', flags: MessageFlags.Ephemeral }); return true; }
   const client = interaction.client;
   const who = interaction.member?.displayName || interaction.user.globalName || interaction.user.username;
 
@@ -885,7 +966,7 @@ async function handleButton(interaction) {
       return true;
     }
     if (interaction.user.id !== msg.author?.id && !isStaffMember(interaction)) {
-      await interaction.reply({ content: 'Only the person who posted it (or staff) can delete it.', ephemeral: true });
+      await interaction.reply({ content: 'Only the person who posted it (or staff) can delete it.', flags: MessageFlags.Ephemeral });
       return true;
     }
     const ok = await msg.delete().then(() => true).catch(() => false);
@@ -899,16 +980,16 @@ async function handleButton(interaction) {
   if (action === 'draft' || action === 'postdraft') return require('./replyDraft').handle(interaction, action, report, { isStaff: isStaffMember(interaction), who });
 
   if (action === 'signedin') {
-    if (!isStaffMember(interaction)) { await interaction.reply({ content: 'Only staff can run checks signed in.', ephemeral: true }); return true; }
+    if (!isStaffMember(interaction)) { await interaction.reply({ content: 'Only staff can run checks signed in.', flags: MessageFlags.Ephemeral }); return true; }
     const job = scheduleRepro(client, report, { signedIn: true });
-    await interaction.reply({ content: job ? 'Running the checks again with the CLI agent signed in (staff account). The result posts here in a few minutes.' : "Checks can't run for this post right now.", ephemeral: true }).catch(() => {});
+    await interaction.reply({ content: job ? 'Running the checks again with the CLI agent signed in (staff account). The result posts here in a few minutes.' : "Checks can't run for this post right now.", flags: MessageFlags.Ephemeral }).catch(() => {});
     if (job) await postUpdate(client, report, `🔑 **${who}** asked for a signed-in check.`);
     return true;
   }
 
   if (action === 'details') {
     if (interaction.user.id !== report.author_id && !isStaffMember(interaction)) {
-      await interaction.reply({ content: 'Only the person who opened this post (or staff) can add details.', ephemeral: true });
+      await interaction.reply({ content: 'Only the person who opened this post (or staff) can add details.', flags: MessageFlags.Ephemeral });
       return true;
     }
     await interaction.showModal(detailsModal(report)).catch(err => console.warn('[TRIAGE] modal failed:', err.message));
@@ -917,11 +998,11 @@ async function handleButton(interaction) {
 
   if (action === 'metoo') {
     if (interaction.user.id === report.author_id) {
-      await interaction.reply({ content: 'This is your own post, so you\'re already counted.', ephemeral: true });
+      await interaction.reply({ content: 'This is your own post, so you\'re already counted.', flags: MessageFlags.Ephemeral });
       return true;
     }
     if (['solved', 'fixed', 'shipped', 'not_planned'].includes(report.status)) {
-      await interaction.reply({ content: 'This post is already closed. If it still happens to you, make a new post with your version and OS.', ephemeral: true });
+      await interaction.reply({ content: 'This post is already closed. If it still happens to you, make a new post with your version and OS.', flags: MessageFlags.Ephemeral });
       return true;
     }
     const analysis = { ...(report.analysis || {}) };
@@ -937,7 +1018,7 @@ async function handleButton(interaction) {
       content: added
         ? (idea ? `Counted: **${n}** people want this. Press again to undo.` : `Counted: **${n}** people have this. The team sees the number on the report. If you have details the post doesn't (version, OS, a screenshot), reply in the thread. Press again to undo.`)
         : 'Removed you from the count.',
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     }).catch(() => {});
     // The button shows the new count.
     await interaction.message?.edit?.({ components: memberButtons(updated) }).catch(() => {});
@@ -950,7 +1031,7 @@ async function handleButton(interaction) {
 
   if (action === 'solve' || action === 'still') {
     if (interaction.user.id !== report.author_id && !isStaffMember(interaction)) {
-      await interaction.reply({ content: 'Only the person who opened this post (or staff) can do that.', ephemeral: true });
+      await interaction.reply({ content: 'Only the person who opened this post (or staff) can do that.', flags: MessageFlags.Ephemeral });
       return true;
     }
     if (action === 'solve') {
@@ -971,10 +1052,10 @@ async function handleButton(interaction) {
   }
 
   if (!isStaffMember(interaction)) {
-    await interaction.reply({ content: 'Only staff can change the status of a report.', ephemeral: true });
+    await interaction.reply({ content: 'Only staff can change the status of a report.', flags: MessageFlags.Ephemeral });
     return true;
   }
-  if (!STATUS_META[action]) { await interaction.reply({ content: 'Unknown action.', ephemeral: true }); return true; }
+  if (!STATUS_META[action]) { await interaction.reply({ content: 'Unknown action.', flags: MessageFlags.Ephemeral }); return true; }
   await interaction.deferUpdate().catch(() => {});
   await applyStatus(client, report, action, { who, moderatorId: interaction.user.id });
   return true;
@@ -986,11 +1067,17 @@ async function handleButton(interaction) {
  * refreshes the known-issues board.
  */
 async function applyStatus(client, report, action, { who = 'staff', moderatorId = 'staff' } = {}) {
+  // "fixed #48" on an idea means it's built; "solved" just closes its post (the idea stays logged).
+  if (report.category === 'feature_request' && action === 'fixed') action = 'shipped';
+  if (report.category === 'feature_request' && action === 'solved' && !report.analysis?.chat) return (await closeIdeaPost(client, report, { who })) || report;
   const updated = db.updateForumReport(report.id, { status: action }) || { ...report, status: action };
   const note = `by **${who}** <t:${Math.floor(Date.now() / 1000)}:R>`;
   await refreshCard(client, updated, { status: action, note });
-  // Tell the member in their own thread, and tag it.
-  const thread = await client.channels.fetch(report.thread_id).catch(() => null);
+  // Tell the member in their own thread, and tag it (an idea from chat: in a reply to their message).
+  const chat = Boolean(report.analysis?.chat);
+  const priv = report.analysis?.private_thread_id || null;
+  const thread = chat ? null : await client.channels.fetch(priv || report.thread_id).catch(() => null);
+  const toldInChat = chat ? await require('./chatIdeas').tellAuthor(client, updated, action).catch(() => false) : false;
   if (thread?.isThread?.()) {
     if (thread.archived) await thread.setArchived(false).catch(() => {});
     const text = staffNote(action, report.category);
@@ -998,15 +1085,27 @@ async function applyStatus(client, report, action, { who = 'staff', moderatorId 
     // Fixed / shipped come with Perch's sticker when the server has it.
     const sticker = wantsSolve ? require('../bot/emojis').sticker(action === 'fixed' ? 'perch_fixed' : 'perch_shipped', thread.guildId) : null;
     if (text) await thread.send({ content: text, allowedMentions: { parse: [] }, ...(sticker ? { stickers: [sticker] } : {}) }).catch(err => console.warn('[TRIAGE] note failed:', err.message));
-    await setStatusTag(thread, action);
+    if (!priv) await setStatusTag(thread, action, report.category);
+    // Resolved: the author rates the team and the bot (once per ticket), before the post closes.
+    if (closesPost(action) && ['fixed', 'solved', 'shipped'].includes(action)) await require('./closingSurvey').ask(updated, thread);
     if (closesPost(action)) await thread.setArchived(true, `${statusLabel(action)}, marked by ${who}`).catch(() => {});
   }
   const closed = closesPost(action) && thread?.isThread?.() ? `, tagged ${action === 'fixed' ? 'Fixed' : 'Solved'} and closed` : '';
-  if (['fixed', 'solved'].includes(action)) learnSolution(client, updated);
-  await postUpdate(client, updated, `Status → **${statusLabel(action)}** ${note}. The member was told in their thread${closed}.`);
+  if (['fixed', 'solved'].includes(action) && !priv && report.category !== 'account_billing') learnSolution(client, updated);
+  const told = !chat ? `The member was told in their thread${closed}` : toldInChat ? 'The member was told in a reply to their message' : 'The member wasn\'t told (nothing to say for this status, or their message is gone)';
+  await postUpdate(client, updated, `Status → **${statusLabel(action)}** ${note}. ${told}.`);
   db.recordModAction({ userId: report.author_id || 'forum', moderatorId, action: `forum_${action}`, reason: `#${report.id} ${clip(report.title, 120)}` });
   require('./knownIssues').soon(client);
   return updated;
+}
+
+// "Close this", "close the post please", "mark it as resolved", "ciérralo", "ya se puede cerrar".
+const CLOSE_ASK = /^(?:please\s+|pls\s+|porfa\s+|(?:can|could) you\s+)?(?:close|lock|archive|resolve)(?:\s+(?:it|this|that|the\s+(?:post|thread|ticket)|this\s+(?:post|thread|ticket)))?(?:\s+(?:now|please|pls|thanks|thank you|porfa))*\s*[.!?]*$|\b(close|archive|lock)\s+(the|this|that)\s+(?:[a-z*#@!]+\s+){0,2}?(post|thread|ticket|idea|suggestion)\b|\bclose\s+(it|this|that)(?:\s+(?:now|already|please|pls|bro|man|dude|thanks|thx|porfa|ya))*\s*[.!?]*$|\byou can close (it|this|the post)\b|\bmark\s+(it\s+|this\s+)?(as\s+)?(resolved|solved|done|closed)\b|\bci[eé]rra(lo|la)\b|\bcierra (el|este) (post|hilo|ticket)\b|\bmarca(lo|la)?\s+como\s+(resuelt|cerrad|solucionad)|\bya\s+(se\s+)?puede(s)?\s+cerrar\b|\b(can|could) be closed\b/i;
+const NOT_CLOSE = /\b(don'?t|do not|never|why|how|reopen|re-?open|no lo|no la|reabr\w*|por qu[eé]|c[oó]mo)\b/i;
+/** Someone asking for the post to be closed (the mention removed), not "how do I close it?" or "don't close it". */
+function asksClose(text) {
+  const t = String(text || '').replace(/<@[!&]?\d+>/g, '').trim();
+  return t.length > 0 && t.length <= 160 && CLOSE_ASK.test(t) && !NOT_CLOSE.test(t);
 }
 
 /** "It's fixed", "works now" (with or without the bot's mention), not "the fix didn't work". */
@@ -1048,7 +1147,9 @@ function isStaffMessage(message) {
 
 /** "It's fixed" in chat from the author or staff: the same as staff pressing Fixed (Solved for non-bugs). */
 async function markSortedFromChat(message, report, { who, staff, text, quiet }) {
-  const status = report.category === 'bug' ? 'fixed' : 'solved';
+  // An idea: staff saying "done" / "fixed" means it shipped; the author saying it's sorted just closes the post.
+  if (report.category === 'feature_request' && !staff) return closeIdeaPost(message.client, report, { who, thread: message.channel });
+  const status = report.category === 'bug' ? 'fixed' : report.category === 'feature_request' ? 'shipped' : 'solved';
   db.kvSet(`checkin:${report.id}`, Date.now());
   const updated = db.updateForumReport(report.id, { status }) || { ...report, status };
   const note = `${staff ? 'by' : 'the author said so,'} **${who}** <t:${Math.floor(Date.now() / 1000)}:R>`;
@@ -1064,11 +1165,36 @@ async function markSortedFromChat(message, report, { who, staff, text, quiet }) 
       allowedMentions: { parse: [], repliedUser: false }
     }).catch(() => {});
   }
-  await setStatusTag(thread, status).catch(() => {});
+  await setStatusTag(thread, status, report.category).catch(() => {});
   if (close) await thread.setArchived?.(true, `${statusLabel(status)}: ${who} said it's fixed`).catch(() => {});
   learnSolution(message.client, updated);
   if (staff) db.recordModAction({ userId: report.author_id || 'forum', moderatorId: message.author.id, action: `forum_${status}`, reason: `#${report.id} ${clip(report.title, 120)} (said in chat)` });
   require('./knownIssues').soon?.(message.client);
+}
+
+/**
+ * A suggestion's post closed on request (its author, staff or an owner, or "!solved"): archived without
+ * the Solved tag, and the idea stays logged with its status (an open one becomes "seen by the team"), so
+ * a closed idea never reads as done. Returns the report as it is now, or null when there's no post.
+ */
+async function closeIdeaPost(client, report, { who = 'staff', thread = null } = {}) {
+  const t = thread?.isThread?.() ? thread : await client?.channels?.fetch(report.thread_id).catch(() => null);
+  if (!t?.isThread?.()) return null;
+  if (t.archived) await t.setArchived(false, `Idea post closed by ${who}`).catch(() => {});
+  await setStatusTag(t, 'solved', 'feature_request').catch(() => {});
+  const status = ['open', 'needs_info'].includes(report.status) ? 'acknowledged' : report.status;
+  const analysis = { ...(report.analysis || {}), post_closed_at: Date.now() };
+  const updated = db.updateForumReport(report.id, { status, analysis }) || { ...report, status, analysis };
+  await t.send({
+    content: `🔒 **Closed** by ${who}. The idea stays logged for the Perch AI team as ticket **#${report.id}** (${STATUS_META[status] || status}): if its status changes, it's posted here.`,
+    allowedMentions: { parse: [] }
+  }).catch(() => {});
+  if (updated.triage_channel_id) {
+    await refreshCard(client, updated, status !== report.status ? { status, note: `post closed by **${who}** <t:${Math.floor(Date.now() / 1000)}:R>` } : {});
+    await postUpdate(client, updated, `🔒 **${who}** closed the post. The idea stays **${statusLabel(status)}**.`);
+  }
+  await t.setArchived(true, `Idea post closed by ${who}`).catch(() => {});
+  return updated;
 }
 
 // ----------------------------------------------------------------------------- check-ins
@@ -1105,12 +1231,89 @@ async function checkInSweep(client, { days = config.helpForum?.checkInDays ?? 3,
       components: memberButtons(r, { still: true, details: false }),
       allowedMentions: { parse: [], users: owner ? [owner] : [] }
     }).catch(err => { console.warn('[TRIAGE] check-in failed:', err.message); return null; });
-    db.kvSet(`checkin:${r.id}`, Date.now());
-    if (msg) posted++;
+    // Only a check-in that was really sent counts (the stale close waits from it); one that keeps
+    // failing is given up after 3 sweeps, marked so the post is never closed as "no reply".
+    if (msg) { db.kvSet(`checkin:${r.id}`, Date.now()); db.kvSet(`checkin_fail:${r.id}`, null); posted++; }
+    else {
+      const fails = Number(db.kvGet(`checkin_fail:${r.id}`, 0) || 0) + 1;
+      db.kvSet(`checkin_fail:${r.id}`, fails >= 3 ? null : fails);
+      if (fails >= 3) db.kvSet(`checkin:${r.id}`, 'failed');
+    }
   }
   if (posted) console.log(`[TRIAGE] posted ${posted} check-in(s)`);
   await closeStale(client, { managed }).catch(err => console.warn('[TRIAGE] stale close:', err.message));
+  await reconcilePosts(client, { managed }).catch(err => console.warn('[TRIAGE] reconcile:', err.message));
   return posted;
+}
+
+/** The status a post's tags say (a Fixed, Solved or Shipped tag), or null. */
+function tagStatus(thread) {
+  const byId = new Map((thread?.parent?.availableTags || []).map(t => [t.id, t.name]));
+  const names = (thread?.appliedTags || []).map(id => byId.get(id) || '');
+  if (names.some(n => /\bfixed\b/i.test(n))) return 'fixed';
+  if (names.some(n => /shipped|implemented/i.test(n))) return 'shipped';
+  if (names.some(n => /solved|resolved/i.test(n))) return 'solved';
+  return null;
+}
+
+/**
+ * Someone put a Fixed / Solved / Shipped tag on a post by hand in Discord: the ticket follows (status,
+ * card, the post closed), the same as staff pressing the button. Nothing happens when the ticket already
+ * has a closing status (the bot's own tag edits land here too).
+ */
+// Posts the bot itself is closing right now (solveThread): their Solved tag is the bot's own, not a
+// staff tag to follow, or the post got a second closing note and was left open.
+const closingNow = new Map();
+function markClosing(threadId) { closingNow.set(String(threadId), Date.now()); }
+
+async function onThreadUpdate(oldThread, thread, deps = {}) {
+  if (!thread?.isThread?.() || !thread.parentId) return null;
+  if (Date.now() - (closingNow.get(String(thread.id)) || 0) < 60000) return null;
+  const was = tagStatus(oldThread), now = tagStatus(thread);
+  if (!now || now === was) return null;
+  const report = db.getForumReportByThread?.(thread.id);
+  if (!report || CLOSING.includes(report.status) || ['moved'].includes(report.status)) return null;
+  console.log(`[TRIAGE] #${report.id}: tagged ${now} in Discord, the ticket follows`);
+  return (deps.applyStatus || applyStatus)(thread.client, report, now, { who: 'a tag in Discord', moderatorId: 'discord-tag' });
+}
+
+/**
+ * Posts whose ticket is closed but that are open in Discord again with nobody writing since (a member
+ * or Discord itself reopened them): closed again 2 hours later. A reply reopens the ticket the usual
+ * way, so a post with a new message is left alone. Also a ticket still open on a post that is tagged
+ * Fixed / Solved / Shipped (a tag added before the bot followed tags) gets that status, quietly.
+ */
+async function reconcilePosts(client, { managed = managedForumIds(), now = Date.now(), max = 60 } = {}) {
+  const out = { reclosed: [], synced: [] };
+  const recent = db.listForumReports({ limit: 300 }).map(r => db.getForumReport(r.id))
+    .filter(r => r && !r.analysis?.chat && r.created_at >= now - 60 * 86400e3 && (!managed.length || managed.includes(String(r.forum_id))));
+  let looked = 0;
+  for (const r of recent) {
+    if (looked >= max) break;
+    const closing = (CLOSING.includes(r.status) && closesPost(r.status)) || Boolean(r.analysis?.post_closed_at && r.category === 'feature_request');
+    if (!closing && ['moved', 'not_planned'].includes(r.status)) continue;
+    looked += 1;
+    const thread = await client.channels.fetch(r.thread_id).catch(() => null);
+    if (!thread?.isThread?.() || thread.locked) continue;
+    if (closing) {
+      if (thread.archived) continue;
+      const lastTs = Number((BigInt(thread.lastMessageId || r.thread_id) >> 22n) + 1420070400000n);
+      const reopenedAt = Number(thread.archiveTimestamp || 0);
+      // A message reopens a post at the moment it's sent: anything written within 10 s of the reopen (or after) is a reply.
+      if (!reopenedAt || lastTs > reopenedAt - 10000 || now - reopenedAt < 2 * 3600e3) continue;
+      await thread.setArchived(true, `Ticket #${r.id} is ${r.status}: reopened without a reply`).catch(() => {});
+      out.reclosed.push(r.id);
+    } else {
+      const st = tagStatus(thread);
+      if (!st) continue;
+      const updated = db.updateForumReport(r.id, { status: st }) || { ...r, status: st };
+      await refreshCard(client, updated, { status: st, note: 'from its tag in Discord' }).catch(() => {});
+      out.synced.push(r.id);
+    }
+  }
+  if (out.reclosed.length) console.log(`[TRIAGE] closed again (reopened with no reply): ${out.reclosed.map(i => `#${i}`).join(', ')}`);
+  if (out.synced.length) console.log(`[TRIAGE] ticket status taken from the post's tag: ${out.synced.map(i => `#${i}`).join(', ')}`);
+  return out;
 }
 
 /**
@@ -1155,9 +1358,12 @@ function checkInOwnerId(thread) {
 
 function startCheckIns(client) {
   if (checkInTimer) return;
-  checkInTimer = setInterval(() => checkInSweep(client).catch(err => console.warn('[TRIAGE] check-ins:', err.message)), 30 * 60 * 1000);
+  // One sweep at a time: a slow Discord can't make two sweeps check in on the same post.
+  let sweeping = null;
+  const sweep = () => sweeping || (sweeping = checkInSweep(client).finally(() => { sweeping = null; }));
+  checkInTimer = setInterval(() => sweep().catch(err => console.warn('[TRIAGE] check-ins:', err.message)), 30 * 60 * 1000);
   checkInTimer.unref?.();
-  setTimeout(() => checkInSweep(client).catch(() => {}), 5 * 60 * 1000).unref?.();
+  setTimeout(() => sweep().catch(() => {}), 5 * 60 * 1000).unref?.();
 }
 
 /**
@@ -1206,6 +1412,8 @@ async function postUpdate(client, report, text, { files = [] } = {}) {
   const inThread = Boolean(target?.isThread?.());
   if (!inThread) target = await fetchText(client, report.triage_channel_id);
   if (!target) return null;
+  // In the channel itself (no card thread), the update names its ticket.
+  if (!inThread) text = `**#${report.id}** · ${clip(report.analysis?.headline || report.title || '', 80)}\n${text}`;
   let first = null;
   for (const [i, chunk] of splitMessage(text).entries()) {
     const m = await target.send({
@@ -1217,6 +1425,19 @@ async function postUpdate(client, report, text, { files = [] } = {}) {
     if (!first) first = m;
   }
   return first;
+}
+
+/** Staff renaming a ticket: its title, its card and the card's thread (the member's own post keeps its name). */
+async function renameTicket(client, report, title) {
+  const t = clip(String(title || '').replace(/[.\s]+$/, ''), 90);
+  if (!t) return null;
+  const analysis = { ...(report.analysis || {}), headline: t };
+  const updated = db.updateForumReport(report.id, { title: t, analysis }) || { ...report, title: t, analysis };
+  updated.analysis = analysis;
+  await refreshCard(client, updated);
+  const th = report.triage_message_id ? await client?.channels?.fetch(report.triage_message_id).catch(() => null) : null;
+  if (th?.isThread?.()) await th.setName(clip(`#${report.id} · ${CARD_TITLE[report.category] || 'Report'} · ${t}`, 95), 'Ticket renamed by staff').catch(() => {});
+  return updated;
 }
 
 /** Re-render the card in place (status / verdict changes). */
@@ -1383,6 +1604,8 @@ const THANKS = /^(thanks|thank you|thx|ty|great|nice|awesome|perfect|cool|confir
 // The author saying it got sorted while the ticket is still open ("he fixed it, thanks").
 // Includes staff's "pushed a fix" / "the fix is live" / "should be handled in the new update".
 const SORTED = /\b(fixed|solved|resolved|sorted|works now|working now|it works|all good now|funciona|arreglad[oa]|solucionad[oa]|(pushed|shipped|deployed|released) (a |the )?fix|fix (is |has been )?(out|live|pushed|shipped|deployed|released)|should be (fixed|handled|resolved|sorted) (in|with|on|by) (the |our )?(new|next|latest) (update|version|release))\b/i;
+// Staff on a suggestion: "this is done", "it's live", "already implemented", "ya está".
+const IDEA_DONE = /\b(done|implemented|added|shipped|live|out now|available now|it'?s in|already (there|in|available|possible)|ya est[aá]|hecho|implementad[oa]|a[nñ]adid[oa])(?![\p{L}\p{N}])/iu;
 const NOT_SORTED = /\b(not|still|again|isn'?t|doesn'?t|didn'?t|won'?t|can'?t|hasn'?t|haven'?t|wasn'?t|weren'?t|never|nope|nothing|unfixed|unsolved|unresolved|if|when|will|once|but|no|pero|sigue|todav[ií]a|cuando|si)\b|\?/i;
 // "Is this still open?", "any update?", "¿sigue abierto?"
 const ASKS_OPEN = /\b(still open(?!\s*(source|to|for)\b)|still being (looked|worked) (at|on)|is (this|it) (still )?(open(?!\s*(source|to|for|in|on|the|a)\b)|being (looked|worked) (at|on))|any (update|news|progress)s?\b|sigue abiert[oa]|alguna novedad|hay novedades)/i;
@@ -1427,7 +1650,13 @@ async function handleFollowUp(message, { media = [], quiet = false, details = fa
   const who = `${message.member?.displayName || message.author.username}${isAuthor ? ' (author)' : ''}`;
   // Only a real answer (some text or a screenshot) counts as the info the team asked for, not "ok" or "thanks".
   const staff = isStaffMessage(message);
-  const sorted = (isAuthor || staff) && CHECKIN_STATUSES.includes(report.status) && !media.length && (saysFixed(text) || await confirmsSorted(message, text));
+  const ideaDone = staff && !isAuthor && report.category === 'feature_request' && text.length <= 200 && IDEA_DONE.test(text) && !NOT_SORTED.test(text);
+  const sorted = (isAuthor || staff) && CHECKIN_STATUSES.includes(report.status) && !media.length && (ideaDone || saysFixed(text) || await confirmsSorted(message, text));
+  // Staff writing in a post that is already closed (a note after "close"): Discord reopened it, close it again.
+  const closedPost = (CLOSING.includes(report.status) && closesPost(report.status)) || Boolean(report.analysis?.post_closed_at);
+  if (closedPost && staff && !isAuthor && !sorted && !/\b(re-?open|reabr\w*)\b/i.test(text)) {
+    setTimeout(() => message.channel.setArchived?.(true, 'Closed post: staff note').catch(() => {}), 3000).unref?.();
+  }
   const wasWaiting = !sorted && isAuthor && report.status === 'needs_info'
     && (media.length > 0 || (text.length >= 15 && !/^(ok|okay|thanks|thank you|thx|ty|sure|yes|no|gracias|vale)\b[\s!.]*$/i.test(text)));
 
@@ -1491,7 +1720,7 @@ async function handleFollowUp(message, { media = [], quiet = false, details = fa
 
   report = db.updateForumReport(report.id, { updates_count: (report.updates_count || 0) + 1, ...(wasWaiting ? { status: 'open' } : {}) }) || report;
   if (wasWaiting && !quiet) {
-    await message.reply({ content: `-# Thanks, that's added to ticket #${report.id} for the team.`, allowedMentions: { parse: [], repliedUser: false } }).catch(() => {});
+    await message.reply({ content: `Thanks, that's added to ticket #${report.id} for the team.`, allowedMentions: { parse: [], repliedUser: false } }).catch(() => {});
   }
   if (!report.triage_channel_id) { await note(false); return true; }
 
@@ -1584,14 +1813,14 @@ async function closeFixedByRecheck(client, report, name) {
   if (!closeOnFixed()) return false;
   const fresh = db.getForumReport(report.id) || report;
   if (['fixed', 'solved', 'not_planned', 'moved', 'shipped'].includes(fresh.status)) return false;
-  const a = fresh.analysis || {};
-  const analysis = { ...a, repro: { ...(a.repro || {}), autoFixed: name } };
-  const updated = db.updateForumReport(fresh.id, { status: 'fixed', analysis }) || { ...fresh, status: 'fixed', analysis };
-  updated.analysis = analysis;
-  await refreshCard(client, updated, { status: 'fixed', note: `re-checked on ${name} <t:${Math.floor(Date.now() / 1000)}:R>` });
-  learnSolution(client, updated);
+  // The thread decides everything: without it nothing is marked, so a closure is never recorded that Discord never made.
   const thread = await client?.channels?.fetch(fresh.thread_id).catch(() => null);
   if (!thread?.isThread?.()) return false;
+  const updated = updateRepro(fresh.id, (prevRepro) => ({ ...prevRepro, autoFixed: name }));
+  db.updateForumReport(fresh.id, { status: 'fixed' });
+  const withStatus = { ...(updated || fresh), status: 'fixed' };
+  await refreshCard(client, withStatus, { status: 'fixed', note: `re-checked on ${name} <t:${Math.floor(Date.now() / 1000)}:R>` });
+  learnSolution(client, withStatus);
   if (thread.archived) await thread.setArchived(false).catch(() => {});
   const sticker = require('../bot/emojis').sticker('perch_fixed', thread.guildId);
   const content = [
@@ -1600,8 +1829,9 @@ async function closeFixedByRecheck(client, report, name) {
   ].join('\n');
   await thread.send({ content, allowedMentions: { parse: [] }, ...(sticker ? { stickers: [sticker] } : {}) }).catch(err => console.warn('[TRIAGE] fixed note failed:', err.message));
   await setStatusTag(thread, 'fixed');
-  await thread.setArchived(true, `Fixed in ${name} (re-check)`).catch(() => {});
-  return true;
+  await require('./closingSurvey').ask(withStatus, thread);
+  const closed = await thread.setArchived(true, `Fixed in ${name} (re-check)`).then(() => true, () => false);
+  return closed ? true : 'marked';
 }
 
 /** Create the standard triage tags on a forum if they don't exist yet. */
@@ -1614,7 +1844,10 @@ async function ensureForumTags(forum) {
     { name: 'Account & billing', emoji: { name: '💳' }, alias: CATEGORY_META.account_billing.tag },
     { name: 'Feedback', emoji: { name: '💬' }, alias: CATEGORY_META.feedback.tag },
     { name: 'Solved', emoji: { name: '✅' }, alias: ['solved', 'resolved'] },
-    { name: 'Fixed', emoji: { name: '🛠️' }, alias: ['fixed'], moderated: true }
+    { name: 'Fixed', emoji: { name: '🛠️' }, alias: ['fixed'], moderated: true },
+    // Ideas: their own status tags (a suggestion is never "Solved"); staff-only, like Fixed.
+    { name: 'Planned', emoji: { name: '🗓️' }, alias: ['planned'], moderated: true },
+    { name: 'Shipped', emoji: { name: '🚀' }, alias: ['shipped', 'implemented'], moderated: true }
   ];
   const existing = forum.availableTags || [];
   const has = (w) => existing.some(t => {
@@ -1696,9 +1929,50 @@ async function retryFailed(client, deps = {}) {
   return done;
 }
 
+/**
+ * Reports saved without their staff card (the card failed to post, or the bot restarted between saving
+ * the ticket and posting it): the card is posted now, so no report sits where staff never see it.
+ * Recent ones only (24 h), 3 tries each.
+ */
+async function postMissingCards(client, deps = {}) {
+  const now = deps.now || Date.now();
+  const todo = db.listForumReports({ limit: 150 }).map(r => db.getForumReport(r.id))
+    .filter(r => r && !r.triage_message_id && r.created_at >= now - 24 * 3600e3 && now - r.created_at > 15 * 60000
+      && !RETRY_CLOSED.has(r.status) && !/^\s*\[TEST\]/i.test(r.title || '') && (Number(db.kvGet(`card_retry:${r.id}`, 0)) || 0) < 3)
+    .filter(r => triageChannelFor(r.forum_id, r.category))
+    .slice(0, 3);
+  const posted = [];
+  for (const r of todo) {
+    db.kvSet(`card_retry:${r.id}`, (Number(db.kvGet(`card_retry:${r.id}`, 0)) || 0) + 1);
+    const analysis = r.analysis || {};
+    const triageId = triageChannelFor(r.forum_id, r.category);
+    const { message } = await postCard(client, triageId, {
+      card: staffCard(r, analysis, { guildId: r.guild_id, related: relatedReports(r.title, r.content, r.thread_id), model: r.model }),
+      details: staffDetails(r, analysis, { guildId: r.guild_id }),
+      files: [],
+      report: r,
+      guildId: r.guild_id,
+      reactions: r.category === 'feature_request' ? ['👍', '👎'] : []
+    }).catch(err => { console.warn(`[TRIAGE] #${r.id} missing card:`, err.message); return {}; });
+    if (!message) continue;
+    db.updateForumReport(r.id, { triage_channel_id: triageId, triage_message_id: message.id });
+    console.log(`[TRIAGE] #${r.id} had no staff card: posted it now`);
+    posted.push(r.id);
+  }
+  return posted;
+}
+
 function startRetries(client) {
   if (retryTimer || process.env.PERCHBOT_LIVE_TEST === '1') return;
-  retryTimer = setInterval(() => retryFailed(client).catch(e => console.warn('[TRIAGE] retry:', e.message)), 10 * 60000);
+  let busy = false;
+  retryTimer = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      await retryFailed(client).catch(e => console.warn('[TRIAGE] retry:', e.message));
+      await postMissingCards(client).catch(e => console.warn('[TRIAGE] missing cards:', e.message));
+    } finally { busy = false; }
+  }, 10 * 60000);
   retryTimer.unref?.();
 }
 
@@ -1709,15 +1983,18 @@ module.exports = {
   handleButton,
   handleModal,
   scheduleRepro,
+  postMissingCards,
+  autoReproBudget,
   versionTips,
   privacyNote,
-  checkInSweep, closeStale, askWhenVague, asksOpen, pingFounder, saysFixed, confirmsSorted, toYou, fixArea, applyStatus, STATUS_META,
+  checkInSweep, closeStale, reconcilePosts, onThreadUpdate, markClosing, tagStatus, askWhenVague, asksOpen, pingFounder, saysFixed, asksClose, confirmsSorted, toYou, fixArea, applyStatus, STATUS_META,
   startCheckIns,
   staffNote,
   STATUS_META,
   relatedReports,
   dropAnswered,
   postUpdate,
+  postCard,
   refreshCard,
   tellMember,
   keyTerms,
@@ -1726,6 +2003,9 @@ module.exports = {
   handleFollowUp,
   onSolved,
   closeFixedByRecheck,
+  updateRepro,
+  closeIdeaPost,
+  renameTicket,
   setStatusTag,
   ensureForumTags,
   staffReport,
@@ -1736,5 +2016,7 @@ module.exports = {
   triageChannelFor,
   heuristicAnalysis,
   SCHEMA,
-  CATEGORIES
+  CATEGORIES,
+  SEVERITIES,
+  AREAS
 };

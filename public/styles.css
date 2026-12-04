@@ -1307,3 +1307,20 @@ a:hover { color: var(--paper); }
 .api-list code { color: var(--text-main); }
 #pulse-attention a { color: var(--text-main); text-decoration: none; }
 #pulse-attention a:hover { text-decoration: underline; }
+
+/* Sign-in: Discord's own button colour, and the pages the Discord sign-in returns to */
+.btn-discord { background: #5865f2; border-color: #5865f2; color: #fff; text-align: center; text-decoration: none; display: block; }
+.btn-discord:hover { background: #4752c4; border-color: #4752c4; color: #fff; }
+.signed-in-as { display: block; font-size: 12px; opacity: 0.75; margin: 6px 0; overflow-wrap: anywhere; }
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.auth-card { max-width: 440px; }
+.auth-card h1 { margin: 0 0 12px; font-size: 24px; }
+
+/* Settings tab: one card per group, label and help on the left, the control on the right */
+.settings-groups { display: grid; gap: 18px; }
+.setting-row { display: grid; grid-template-columns: 1fr minmax(120px, 220px); gap: 6px 18px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(127, 127, 127, 0.2); }
+.setting-row.setting-boolean { grid-template-columns: 1fr auto; }
+.setting-label { display: grid; gap: 3px; }
+.setting-row input[type="checkbox"] { width: 20px; height: 20px; }
+.settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 14px; }
+@media (max-width: 640px) { .setting-row { grid-template-columns: 1fr; } .setting-row.setting-boolean { grid-template-columns: 1fr auto; } }

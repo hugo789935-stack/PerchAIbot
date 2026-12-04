@@ -89,7 +89,7 @@ async function linkCheck(client, deps = {}) {
       const lines = [`🔗 **Broken links in Perch's docs** · ${broken.length} of ${links.length}`, '-# The bot sends members to these pages, so they should work.'];
       for (const b of broken.slice(0, 15)) lines.push(`• ${b.title} · <${b.url}> · ${b.status ? `HTTP ${b.status}` : 'no answer'}`);
       if (broken.length > 15) lines.push(`-# …and ${broken.length - 15} more.`);
-      await ch.send({ content: lines.join('\n').slice(0, 1990), allowedMentions: { parse: [] } }).catch(() => {});
+      await ch.send({ content: require('../bot/formatter').fitMessage(lines.join('\n')), allowedMentions: { parse: [] } }).catch(() => {});
     }
   }
   return broken;

@@ -39,12 +39,12 @@ Se paga con un crédito promocional de 100 $ que caduca el 1/2/2027 y da para ha
 - Subir cambios: `scripts/deploy_ssh.sh` (detalles abajo).
 - Copias de la base de datos: cada noche en el servidor (`data/backups`, 14 días, comprobadas con `quick_check`) y cada día a las 12:00 en el Mac (`~/PerchBot-backups`: las 14 últimas más una por semana durante unos 3 meses; cada copia se comprueba antes de guardarla y una rota queda aparte como `.corrupt`). `scripts/install_backup_agent.sh` instala la tarea.
 - Restaurar una copia (el bot parado unos segundos):
-  1. `scp ~/PerchBot-backups/perch-AAAA-MM-DD.db.gz root@172.104.249.218:perchbot/data/` (o usa una de `data/backups` del propio servidor).
+  1. `scp ~/PerchBot-backups/perch-AAAA-MM-DD.db.gz "$(cat .perch-host)":perchbot/data/` (o usa una de `data/backups` del propio servidor).
   2. En el servidor: `cd ~/perchbot && docker compose stop perchbot && cd data && mv perch.db perch.db.old && rm -f perch.db-wal perch.db-shm && gunzip -c perch-AAAA-MM-DD.db.gz > perch.db && chown 1000:1000 perch.db && cd .. && docker compose start perchbot`.
   3. Comprueba `docker logs --tail 20 perchbot` y borra `perch.db.old` cuando todo vaya bien.
-- Ver los registros: `ssh -i ~/.ssh/perch_repro_ed25519 root@172.104.249.218 'docker logs --tail 50 perchbot'`
+- Ver los registros: `ssh -i ~/.ssh/perch_repro_ed25519 "$(cat .perch-host)" 'docker logs --tail 50 perchbot'`
 - Al lado corre el sandbox que reproduce bugs (`perch-repro`, ver [Reproducir bugs](#reproducir-bugs-el-sandbox)). `scripts/deploy_ssh.sh` despliega los dos.
-- Abrir el panel: `ssh -i ~/.ssh/perch_repro_ed25519 -L 3000:localhost:3000 root@172.104.249.218` y luego <http://localhost:3000>.
+- Abrir el panel: `ssh -i ~/.ssh/perch_repro_ed25519 -L 3000:localhost:3000 "$(cat .perch-host)"` y luego <http://localhost:3000>.
 
 ### La VM de Google Cloud (antes)
 
@@ -52,7 +52,7 @@ La VM `instance-20260821-210956` se borró el 20/11/2026: el bot solo corre en A
 
 ### Otro servidor por SSH (Akamai/Linode, Hetzner…)
 
-Los mismos pasos sin `gcloud`. El servidor y la clave salen de `PERCH_HOST` (por defecto `root@172.104.249.218`) y `PERCH_SSH_KEY` (por defecto `~/.ssh/perch_repro_ed25519`).
+Los mismos pasos sin `gcloud`. El servidor y la clave salen de `PERCH_HOST` (o, si no, del archivo `.perch-host`, que está fuera de git) y `PERCH_SSH_KEY` (por defecto `~/.ssh/perch_repro_ed25519`).
 
 - Primera vez: `scripts/setup_host.sh`. Actualiza Ubuntu, activa las actualizaciones de seguridad automáticas, deja entrar solo con clave SSH, abre en el firewall solo el SSH e instala Docker. Se niega a seguir si la clave no entra.
 - Subir cambios: `scripts/deploy_ssh.sh` (`--facts` como en la VM; `--build` solo construye la imagen, sin arrancar el bot).
@@ -134,7 +134,7 @@ En cada bug el bot prueba lo que puede por su cuenta y lo cuenta en el hilo de l
 
 **Windows y macOS de verdad (GitHub Actions):** si el post es de Windows o macOS, el bot además lanza el workflow `repro` en un repo público de GitHub (contenido en `repro/github/`), que corre en máquinas Windows y macOS de GitHub: instala la CLI, `--help`, `status`, ACP, e instala y abre Perch Terminal con capturas. Tarda unos minutos, así que su resultado llega como un segundo mensaje en la tarjeta. En un repo público los minutos son gratis, pero todo se ve, así que el workflow solo recibe versiones (nunca el texto del post) y el resultado viaja cifrado con la clave pública `repro/github/bot-public.pem`; la privada está solo en el servidor (`data/repro-github.key`, se crea con `scripts/repro_github_keys.js`). Para activarlo: `helpForum.repro.github.repo` (`usuario/repo`) en `data/config.json` y `REPRO_GITHUB_TOKEN` en `.env` (token fine-grained solo para ese repo: Actions, Contents y Workflows en lectura y escritura).
 
-**Agente que usa la app:** para bugs de Perch Terminal (y de la web contados como pasos: "hago clic en…"), el sandbox abre la app con la depuración remota activada y el bot la usa paso a paso: la IA ve la pantalla como texto (título, dirección, texto visible, lo que hay escrito en cada campo y una lista numerada de botones y cajas) y responde una acción (clic, escribir, tecla, scroll, esperar), hasta 12 (`helpForum.repro.agent.maxSteps`). No le hace falta ver imágenes, así que vale un modelo solo de texto (como el DeepSeek de Perch). Si dice "reproducido", una segunda comprobación lo tiene que confirmar. Nunca escribe emails, contraseñas ni claves, y nunca abre pagos, mejoras de plan, borrar cuenta o cerrar sesión. Sin sesión de prueba se queda en la pantalla de inicio de sesión; con `data/repro-session.json` (cookies de una cuenta de prueba que dé el owner) podría entrar.
+**Agente que usa la app:** para bugs de Perch Terminal (y de la web contados como pasos: "hago clic en…"), el sandbox abre la app con la depuración remota activada y el bot la usa paso a paso: la IA ve la pantalla como texto (título, dirección, texto visible, lo que hay escrito en cada campo y una lista numerada de botones y cajas) y responde una acción (clic, escribir, tecla, scroll, esperar), hasta 12 (`helpForum.repro.agent.maxSteps`). No le hace falta ver imágenes, así que vale un modelo solo de texto (como el DeepSeek de Perch). Si dice "reproducido", una segunda comprobación lo tiene que confirmar. Nunca escribe emails, contraseñas ni claves, y nunca abre pagos, mejoras de plan, borrar cuenta o cerrar sesión. Sin sesión de prueba se queda en la pantalla de inicio de sesión. Para que entre con la cuenta de prueba (en Perch AI Web y en Perch Terminal): `scripts/perch_web_login.sh start`, iniciar sesión desde `chrome://inspect` en el Mac y `scripts/perch_web_login.sh finish`. La sesión queda en `data/repro-session.json` (modo 600, nunca va a las máquinas de GitHub) y el bot la renueva tras cada prueba; las pruebas con sesión van de una en una.
 
 **Workarounds probados y respuesta al usuario:** cuando la repetición de la CLI confirma el bug, prueba hasta 2 alternativas (por ejemplo escribir el comando entero) y dice cuáles funcionan. Una vez por ticket, el hilo del usuario recibe qué se reprodujo y dónde, el workaround que funcionó en la prueba (o lo que sugiere la documentación) y que es una comprobación automática, no un arreglo oficial. Se apaga con `helpForum.repro.tellMember: false`.
 
@@ -160,7 +160,7 @@ Sin el sandbox (Mac, VM de Google) el bot hace lo de antes: comprobar las webs y
 
 **Aislado del bot:** el sandbox no tiene el `.env` ni `data/`. Va en su propia red, que el firewall del servidor (`perch-repro-firewall`) mantiene fuera de las redes privadas y del servicio de metadatos. Su disco es de solo lectura y no tiene privilegios. Solo se comunica con el bot por ficheros en `repro-jobs/`, y el bot solo acepta de vuelta ficheros normales (nada de enlaces) y PNG de verdad. Lo que no puede ver: problemas solo de Windows o macOS, y nada detrás del inicio de sesión. Con una cuenta de pruebas del owner se podría añadir `perch run` y la app con sesión iniciada.
 
-- Registros: `ssh -i ~/.ssh/perch_repro_ed25519 root@172.104.249.218 'docker logs --tail 30 perch-repro'`
+- Registros: `ssh -i ~/.ssh/perch_repro_ed25519 "$(cat .perch-host)" 'docker logs --tail 30 perch-repro'`
 - Apagarlo sin tocar el bot: `helpForum.repro.sandbox: false` en `data/config.json`, o desplegar con `PERCH_REPRO=0`.
 
 Los posts que son estafas, porno o malware (también por el título) no generan ticket: AutoMod borra el hilo entero. Los canales de staff por tipo se eligen también en el panel (pestaña Help Forum).
@@ -311,7 +311,7 @@ Los miembros no tienen slash commands: todo se hace hablando con el bot (planes,
 Inicia sesión con `DASHBOARD_PASSWORD` (en el `.env` del servidor). En **Configuración → Dashboard password** puedes poner la tuya: se guarda solo como hash en `data/dashboard_auth.json`, sustituye a la del `.env` y cierra la sesión en los demás navegadores. Si nadie se acuerda de la contraseña, se cambia desde la terminal:
 
 ```bash
-ssh -t -i ~/.ssh/perch_repro_ed25519 root@172.104.249.218 docker exec -it perchbot node scripts/dashboard_password.js
+ssh -t -i ~/.ssh/perch_repro_ed25519 "$(cat .perch-host)" docker exec -it perchbot node scripts/dashboard_password.js
 ```
 
 Con `--reset` al final vuelve a valer la del `.env`. Pestañas:

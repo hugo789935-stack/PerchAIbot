@@ -2759,3 +2759,58 @@ state are never removed.
 - `--force` (`-f`) skips confirmation; use it for noninteractive removal.
 - Package-manager installations use the detected package manager. Curl installations print the final command to remove
   the executable manually.
+---
+# VERIFIED 2026-11-23 (DeepSeek V4.1 Flash plans)
+---
+# OpenCode Go: DeepSeek V4.1 Flash 1017 plans, verified on official pages (2026-11-23)
+Source file: PerchAI-Instagram/informe/plans-verified.md
+---
+## 0. Before comparing: each provider's model build and the rate it meters at
+
+| Provider | Name / ID shown | Is it the 1017 build? | Rate the allowance is metered at (per 1M in / out / cache read) |
+|---|---|---|---|
+| OpenCode Go | "DeepSeek V4.1 Flash 1017", id `deepseek-v4.1-flash` | Yes. JSON: `"name": "DeepSeek V4.1 Flash 1017"`, `"canonical_id": "deepseek/deepseek-v4.1-flash-1017"`, `"release_date": "2026-10-17"` | $0.15 / $0.60 / $0.003, plus `"multipliers"` `"factor": 2` Mon–Fri 01:00–04:00 and 06:00–10:00 UTC (JSON `cost` block) |
+| Command Code | "DeepSeek V4.1 Flash (latest)", `deepseek/deepseek-v4.1-flash` | Not confirmed. No page mentions "1017". The model page says "Released September 10, 2026" | Off-peak $0.15 / $0.60 / $0.003. "peak $0.30 / $1.20 · 01–04 & 06–10 UTC, Mon–Fri (7h/day)" |
+| OpenDesign Go | "DeepSeek V4.1 Flash", id `deepseek-v4.1-flash` | Yes. "DeepSeek V4.1 Flash has been upgraded to the October 17, 2026 update (1017)." (open-design.ai/model-credits/) | $0.30 / $1.20 / $0.006 (model page). pricing.md: "Original Flash peak-rate billing and all other plans remain unchanged." |
+| Perch AI | "DeepSeek V4.1 Flash (1017)", `/model deepseek-v4.1-flash-1017` | Yes. "DeepSeek V4.1 Flash (1017) is DeepSeek's October 17, 2026 update to V4.1 Flash." (docs/concepts/models) | $0.30 / $1.20 / $0.006 ("the rates we meter your usage at, with no markup") |
+
+Consequence (our calculation): $1 of "DeepSeek usage" at OpenCode or Command Code buys up to twice the tokens of $1 at OpenDesign or Perch, but only off-peak. At peak hours they are equal.
+
+---
+---
+## 1. OpenCode Go
+
+Sources:
+- https://opencode.ai/docs/console/go (also served as .md)
+- https://opencode.ai/console/go (also served as .md)
+- https://opencode.ai/inference/go/v1/models
+- https://opencode.ai/docs/console/api/models/
+- https://opencode.ai/docs/console/api/inference (.md)
+- https://opencode.ai/console/changelog/go-teams
+- https://opencode.ai/console/changelog/wechat-pay-go
+- https://opencode.ai/llms.txt
+- https://opencode.ai/console/sitemap.xml
+---
+| Go | $10 | not published (none offered; monthly only) | $100 | $20 (20% of monthly) | $50 (50%), resets Monday 00:00 UTC | Yes: $50 × 30/7 = $214 ≥ $100 | 10.0x | console/go: "DeepSeek V4.1 Flash 1017 43,300 86,700 Go: 43,300; Go Plus: 86,700 $100 $200 Go: $100; Go Plus: $200" |
+---
+| Go Plus | $40 | not published | $200 | $40 | $100 | Yes: $429 ≥ $200 | 5.0x | same row as above |
+---
+| Go Teams | $20 per member, 2-member minimum ($40) | not published | $105 per member (own allowance per member) | $21 per member | $52.50 per member | Yes: $225 ≥ $105 | 5.25x | docs: "Go Teams $20/member/month , 2-member minimum Every member gets their own limits, $5/month higher than Go on every model". JSON `"go-teams": 105` |
+---
+| Enterprise | Custom ("volume pricing, inference commitments") | — | not published (no Go allowance) | — | — | — | — | console/enterprise: "Discuss volume pricing, inference commitments, and contract terms that fit your team." |
+---
+| Black / Zen subscription | not published. No such plan exists on opencode.ai (llms.txt lists only Go, Go Teams, Models, Enterprise) | — | — | — | — | — | — | llms.txt: "[Go](https://opencode.ai/console/go.md): a subscription to open-weight models, $10/month for Go and $40/month for Go Plus" |
+---
+Verbatim evidence:
+- JSON (https://opencode.ai/inference/go/v1/models), entry `"id": "deepseek-v4.1-flash"`:
+  `"go": { "monthly_usage": { "go": 100, "go-plus": 200, "go-teams": 105 }, "training": false, "zdr": true, "limited_regions": false, "featured": true }`
+- Field definition (docs/console/api/models): "Each Go model also has go : its monthly usage limit on each plan ( monthly_usage ), whether it trains on requests ( training ), whether it retains none of your data ( zdr ), and whether some countries are refused it ( limited_regions )."
+- Shared pool, not per-model (docs/console/go): "The paid models you use on Go share one allowance. On Go Teams, each member has their own allowance across models." and "Each model's monthly limit shows how much usage your plan covers if you use only that model over the month. For example, $1.50 of usage on a model with a $15 limit uses 10% of your monthly allowance."
+- Windows: "The 5-hour limit is 20% of your monthly allowance. The window starts when you first use your allowance and lasts five hours." / "The weekly limit is 50% of your monthly allowance. It resets on Monday at 00:00 UTC." / "Your monthly allowance resets when a new paid period starts."
+- Go Teams (changelog, Oct 28, 2026): "Each member gets their own rolling 5-hour, weekly, and monthly usage allowances rather than drawing from a shared team pool." and "As of Nov 12, 2026, Go Teams has a 2-member minimum ($40/month)."
+- Peak multiplier in the same JSON entry: `"cost": {"text": {"input": {"price": 0.15, "cache": {"read": 0.003}}, "output": {"price": 0.6}}, "multipliers": [{"when": {"utc_days": {"in": ["mon","tue","wed","thu","fri"]}, ... "gte": "01:00" ... "lt": "04:00" ... "gte": "06:00" ... "lt": "10:00"}, "factor": 2}]}`. Docs: "Some models add cost.multipliers , which raise the price at the times they name." Inference docs: "`opencode.allowance` Go only: how much the request counted toward your usage limits, in dollars of the plan's monthly limit." Whether peak hours draw the allowance 2× is implied by the JSON, not stated in words.
+- DeepSeek is off by default (docs/console/go): "By default, paid endpoints that train on request data are blocked, and allowed regions are Europe & United States." / "DeepSeek V4.1 Flash and V4 Pro: select Global under Regions." Also: "DeepSeek: ZDR agreement is renewed monthly. The current agreement is valid through November 30, 2026."
+- Monthly only: no annual or first-month price on console/go or in its schema.org offers (`"unitText":"per month"`). WeChat changelog: "Subscribe to Go with WeChat Pay and it renews automatically each month."
+- Outside the plans: the console models page lists "DeepSeek V4.1 Flash Free … free on OpenCode for a limited time". It is pay-as-you-go/free and not part of Go.
+---
+---

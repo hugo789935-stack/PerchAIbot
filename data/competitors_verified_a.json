@@ -1,0 +1,554 @@
+{
+  "cursor": {
+    "id": "cursor",
+    "name": "Cursor",
+    "category": "AI code editor and coding agent (IDE, CLI, cloud agents)",
+    "pricing_model": "Sold as part of The X Subscription (Grok, Cursor and X in one plan): flat monthly or annual tiers with a weekly pool of usage for Cursor's own models (Grok and Composer), with third-party models and extra usage paid from prepaid credit at API list price.",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0/mo",
+        "limits": "Limited AI usage: limited Agent and Chat requests plus Tab completions with Cursor models (Grok and Composer). No third-party models."
+      },
+      {
+        "name": "Plus",
+        "price": "$8/mo ($80/yr)",
+        "limits": "Base weekly usage pool for Cursor models (Grok 4.7, Grok 4.6, Grok 4.5, Composer 2.5), shared with Grok Chat, Voice, Imagine and Build; includes Grok API access (billed separately). Fixed settings: Fast off, medium effort, Grok 4.7 at 256k context. No Auto, Cloud Agents, Automations, Bugbot, Origin, third-party models or own API keys."
+      },
+      {
+        "name": "Premium",
+        "price": "$30/mo ($300/yr)",
+        "limits": "4x Plus usage in the weekly pool. Adds Cloud Agents and Automations, Origin code hosting, Bugbot AI code review, Grok Bot, and third-party models (Claude, GPT, Gemini) at API list price paid from prepaid credit."
+      },
+      {
+        "name": "Super",
+        "price": "$100/mo ($1,000/yr)",
+        "limits": "15x Plus usage in the weekly pool, everything in Premium, plus priority model access at peak times. Third-party models billed separately at API list price."
+      },
+      {
+        "name": "Ultra",
+        "price": "$200/mo ($2,000/yr)",
+        "limits": "50x Plus usage in the weekly pool, everything in Super, plus earliest access to new products and models. Third-party models billed separately at API list price."
+      },
+      {
+        "name": "Teams",
+        "price": "$30, $100 or $200 per seat/mo (Premium, Super or Ultra seat)",
+        "limits": "Each seat gets the same weekly usage as the matching individual plan; seat tiers can be mixed (Plus not available for teams). Adds centralized billing and admin, usage analytics, team-wide privacy mode, team marketplace for rules/skills/plugins, custom Chat data retention, SAML/OIDC SSO. Eligible third-party model requests (including BYOK) carry a Cursor Token Rate of $0.25 per million tokens."
+      },
+      {
+        "name": "Enterprise",
+        "price": "Custom (contact sales)",
+        "limits": "Pooled usage across Grok and Cursor, invoice/PO billing, SCIM, granular and group-level spend controls, audit logs, repository/model/MCP access controls, priority support."
+      },
+      {
+        "name": "Legacy Cursor plans (closed to new customers)",
+        "price": "Hobby free; Pro $20/mo; Pro+ $60/mo; Ultra $200/mo; Teams Standard $40/user/mo; Teams Premium $120/user/mo; Start (India) INR 649/mo",
+        "limits": "Two monthly usage pools (Cursor Models and Other Models) plus optional on-demand pay-as-you-go usage; existing subscribers keep them until they switch or cancel."
+      }
+    ],
+    "key_features": [
+      "Agent in editor, CLI and iOS app",
+      "Cloud Agents and Automations (Premium and above)",
+      "Bugbot AI code review and Origin code hosting (Premium and above)",
+      "Tab completions",
+      "Cursor Router Auto modes (Cost on individual plans; Balance and Intelligence on Teams/Enterprise)",
+      "Third-party models (Claude, GPT, Gemini) at API list price from prepaid credit",
+      "Prepaid credit top-ups and Auto Top-up with a monthly additional-usage cap",
+      "Bring your own API key (not on Plus)"
+    ],
+    "strengths": "Usage refreshes weekly and is shared with Grok apps, with a low $8 entry tier and clear per-token rates for overage (for example Composer 2.5 at $0.5 input / $2.5 output per million tokens). Premium and above bundle cloud agents, automations, code review and code hosting.",
+    "limitations": "Only Cursor's own models (Grok and Composer) are included in the plan; Claude, GPT and Gemini always cost extra at API list price, and Plus cannot use them at all. Included usage is expressed only as multiples of Plus (4x, 15x, 50x) rather than an exact request or dollar amount.",
+    "sources": [
+      {
+        "url": "https://cursor.com/pricing",
+        "quote": "Plus $8 /month ... Premium Most popular $30 /month ... Super $100 /month ... Ultra $200 /month ... Teams $30 +/user/month"
+      },
+      {
+        "url": "https://cursor.com/help/account-and-billing/pricing",
+        "quote": "Annual billing is $80/yr for Plus, $300/yr for Premium, $1,000/yr for Super, and $2,000/yr for Ultra."
+      },
+      {
+        "url": "https://cursor.com/docs/models-and-pricing",
+        "quote": "Teams $30, $100, or $200 per seat/mo Matches the seat's tier API list price plus the Cursor Token Rate on eligible models"
+      },
+      {
+        "url": "https://cursor.com/help/models-and-usage/usage-limits",
+        "quote": "every paid plan includes one weekly pool of usage for Cursor models (Grok 4.7, Grok 4.6, Grok 4.5, and Composer 2.5), shared across Cursor, Grok Bot, and the Grok apps. Third-party models aren't included."
+      },
+      {
+        "url": "https://cursor.com/help/account-and-billing/pricing",
+        "quote": "Pro $20/mo Premium Pro+ $60/mo Super Ultra $200/mo Ultra Teams Standard $40/user/mo"
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "claudecode": {
+    "id": "claudecode",
+    "name": "Claude Code (Anthropic)",
+    "category": "Agentic coding tool (terminal CLI, IDE extensions, desktop, web and mobile)",
+    "pricing_model": "Included in paid Claude subscriptions (Pro, Max, Ultra, Team, Enterprise) with usage limits on a rolling 5-hour window plus a weekly cap shared with Claude chat, or pay per token via an Anthropic Console API key or cloud providers.",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0/mo",
+        "limits": "Limited usage every 5 hours and every week; Claude Code is not included (Claude Code: No on Free). Sonnet and Haiku only, no Opus."
+      },
+      {
+        "name": "Pro",
+        "price": "$20/mo monthly ($17/mo with annual, $200 billed up front)",
+        "limits": "Includes Claude Code. 1x baseline limit every 5 hours and every week (at least 5x Free per 5-hour session), shared across Claude chat, desktop, mobile and Claude Code. Opus, Sonnet and Haiku; Fable only via paid usage credits. Optional usage credits beyond the limit at standard API rates."
+      },
+      {
+        "name": "Max",
+        "price": "$100/mo (monthly billing only)",
+        "limits": "5x Pro usage every 5 hours and every week. Fable included for up to 50% of weekly limits. $100/month in Claude Platform API credits. Priority access at high traffic times; early access to advanced features."
+      },
+      {
+        "name": "Ultra",
+        "price": "$200/mo (monthly billing only)",
+        "limits": "No 5-hour limit for verified accounts; 10x Pro usage every week. Fable included for up to 50% of weekly limits. $200/month in Claude Platform API credits. Priority access at high traffic times."
+      },
+      {
+        "name": "Team, Standard seat",
+        "price": "$20/seat/mo billed annually ($25 monthly)",
+        "limits": "For teams of 2 to 150. More usage than Pro per seat (5-hour and weekly windows) including Claude Code and Cowork; SSO, central billing, admin controls, usage analytics, no training on content by default, mix and match seat types; up to $500/month in pooled API credits for the team; Code Review, PR Steward and Claude Approvals on Team plans."
+      },
+      {
+        "name": "Team, Premium seat",
+        "price": "$100/seat/mo billed annually ($125 monthly)",
+        "limits": "5x more usage than Standard seats; Fable for up to 50% of weekly limits on premium seats. Usage credits can be enabled with org, group or member spend limits."
+      },
+      {
+        "name": "Enterprise",
+        "price": "$20/seat/mo billed annually plus usage at API rates (20 seat minimum)",
+        "limits": "Usage billed at API rates and scales with model and task; admin user/org spend limits, RBAC, SCIM, audit logs, Compliance API, custom data retention, IP allowlisting, HIPAA-ready option. Self-serve or sales-assisted."
+      },
+      {
+        "name": "API pay-as-you-go (Console key or cloud providers)",
+        "price": "Per token, e.g. Opus 5.5 $4 input / $20 output per MTok; Sonnet 5.5 $2 / $10; Haiku 5.5 $0.10 / $0.50 (prompts up to 100K tokens); Fable 5.2 $8 / $40",
+        "limits": "No subscription caps, billed per token through the Anthropic Console, Amazon Bedrock, Google Cloud or Microsoft Foundry; batch saves 50%; fast mode for Opus 5.5 and Fable 5.2 at 2x standard pricing."
+      }
+    ],
+    "key_features": [
+      "Terminal CLI, VS Code and JetBrains extensions, desktop app, web and mobile cloud sessions",
+      "Subagents, agent teams, hooks, skills, plugins, MCP servers",
+      "Claude Code in Slack, Remote Control, scheduled cloud tasks, Ultrareview (subscription sign-in required)",
+      "Code Review, PR Steward and Claude Approvals for GitHub (Team and Enterprise)",
+      "Usage credits to continue past plan limits at standard API rates",
+      "Works with API keys via Anthropic Console, Amazon Bedrock, Google Cloud, Microsoft Foundry or LLM gateways"
+    ],
+    "strengths": "One subscription pool covers Claude chat and Claude Code, with Max and Ultra adding monthly API credits ($100 and $200) and Fable access. Same tool can run on a subscription or pure per-token API billing across several cloud providers.",
+    "limitations": "Limits are not published as fixed message or token counts; they are expressed as multiples of Pro on 5-hour and weekly windows and depend on model and context size. Only Anthropic Claude models are supported, and the Free plan does not include Claude Code.",
+    "sources": [
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Pro For everyday work $17 Per month with annual subscription discount ( $200 billed up front). $20 if billed monthly."
+      },
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Max For all-day work $100 Per month ... 5x Pro usage every 5 hours and every week* Fable included, up to half your weekly limit ... $100 a month in API credits"
+      },
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Ultra For your longest tasks $200 Per month ... No 5-hour limit ... 10x Pro usage every week* $200 a month in API credits, up from $100 on Max"
+      },
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Standard seat ... $20 Per seat / month if billed annually. $25 if billed monthly. Premium seat 5x more usage than standard seats* $100 Per seat / month if billed annually. $125 if billed monthly."
+      },
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Seat price + usage at API rates US$20/seat/month, billed annually, 20 seat minimum."
+      },
+      {
+        "url": "https://www.anthropic.com/pricing (redirects to https://claude.com/pricing)",
+        "quote": "Claude Code is included in all paid plans. It shares the same usage limits as the rest of your plan"
+      },
+      {
+        "url": "https://code.claude.com/docs/en/costs.md",
+        "quote": "On Claude for Teams and Enterprise plans, each member's Claude Code usage draws from a per-seat allowance that resets on a rolling five-hour window and a weekly window."
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "copilot": {
+    "id": "copilot",
+    "name": "GitHub Copilot",
+    "category": "AI coding assistant and agent (IDE extensions, CLI, cloud agent, code review)",
+    "pricing_model": "Per-user monthly subscriptions that include a monthly allowance of GitHub AI Credits (1 credit = $0.01, consumed per token by model), with additional usage billed at $0.01 per credit against a user-set budget; premium requests have been replaced by AI Credits.",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0",
+        "limits": "2,000 completions per month; limited chat and agent usage from an allowance of GitHub AI Credits; models via auto model selection only (pricing page cites Haiku 4.5, GPT-5 mini and more); Copilot CLI and agent mode included; Copilot Fusion Standard. No code review or Copilot in the cloud; cannot buy additional credits."
+      },
+      {
+        "name": "Student",
+        "price": "Free for verified students",
+        "limits": "Allowance of GitHub AI Credits, unlimited code completions, auto model selection only; excludes third-party agents."
+      },
+      {
+        "name": "Pro",
+        "price": "$10/user/mo",
+        "limits": "1,500 AI credits per month ($15 value): 1,000 base credits plus 500 flex allotment. Unlimited code completions and next edit suggestions (not billed in credits). Copilot in the cloud, code review, model selection, third-party agents (Claude Code and Codex). Can purchase additional credits."
+      },
+      {
+        "name": "Pro+",
+        "price": "$39/user/mo",
+        "limits": "7,000 AI credits per month ($70 value): 3,900 base plus 3,100 flex. Premium models including Opus, audit logs, delegation to third-party coding agents, Copilot Fusion Standard, High and Max."
+      },
+      {
+        "name": "Max",
+        "price": "$100/user/mo",
+        "limits": "20,000 AI credits per month ($200 value): 10,000 base plus 10,000 flex. Everything in Pro+ plus priority access to new models and features."
+      },
+      {
+        "name": "Business",
+        "price": "$19/granted seat/mo",
+        "limits": "1,900 AI credits per user per month contributed to an org-wide shared pool; usage beyond the pool charged at $0.01 per AI credit; centralized management, policy control and admin spending limits."
+      },
+      {
+        "name": "Enterprise",
+        "price": "$39/granted seat/mo",
+        "limits": "3,900 AI credits per user per month in a shared pool; usage beyond the pool at $0.01 per credit; requires GitHub Enterprise Cloud; priority access to premium models and enterprise-grade capabilities."
+      },
+      {
+        "name": "Copilot access (eligible enterprises)",
+        "price": "$0 seat for GitHub Enterprise Cloud users, or $10/user/mo as Copilot Standalone",
+        "limits": "Same features and models as Copilot Enterprise but no included credits; all metered usage billed from first use."
+      }
+    ],
+    "key_features": [
+      "Unlimited inline completions and next edit suggestions on paid plans (not billed in credits)",
+      "Agent mode in VS Code, Visual Studio, JetBrains, Eclipse and Xcode",
+      "Copilot in the cloud (assign issues, creates pull requests) and pull request code review",
+      "Copilot CLI and Copilot app on all plans",
+      "Third-party coding agents (Claude, Codex)",
+      "Multi-vendor models: Anthropic Claude, OpenAI GPT, Google Gemini, xAI Grok, Microsoft MAI, Kimi",
+      "BYOK in VS Code, JetBrains, Xcode, Copilot CLI, Copilot app and SDK; enterprise custom models (preview)"
+    ],
+    "strengths": "Low entry price ($10/mo) with exact published credit allowances (1,500 / 7,000 / 20,000 credits) and transparent $0.01-per-credit overage. Deep GitHub integration and a very broad multi-vendor model list.",
+    "limitations": "Usage is token-metered in AI Credits that vary by model, so the number of agent tasks per month is not fixed, and the flex allotment portion may change over time. Included credits reset on the first of each month and do not roll over; Free is limited to auto model selection.",
+    "sources": [
+      {
+        "url": "https://github.com/features/copilot/plans",
+        "quote": "Pro ... $ 10 USD per user / month ... $15 monthly total credits for Pro"
+      },
+      {
+        "url": "https://github.com/features/copilot/plans",
+        "quote": "Pro+ ... $ 39 USD per user / month ... $70 monthly total credits for Pro+"
+      },
+      {
+        "url": "https://github.com/features/copilot/plans",
+        "quote": "Max ... $ 100 USD per user / month ... $200 monthly total credits for Max"
+      },
+      {
+        "url": "https://docs.github.com/en/copilot/get-started/plans",
+        "quote": "Copilot Business | $19 USD | 1,900 ... Copilot Enterprise | $39 USD | 3,900 ... usage beyond the pool is charged at $0.01 USD per AI credit."
+      },
+      {
+        "url": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing",
+        "quote": "Copilot Pro | $10 USD | 1,000 | 500 | 1,500 ... Copilot Pro+ | $39 USD | 3,900 | 3,100 | 7,000 ... Copilot Max | $100 USD | 10,000 | 10,000 | 20,000"
+      },
+      {
+        "url": "https://docs.github.com/en/copilot/concepts/models/bring-your-own-key",
+        "quote": "BYOK allows you to use models without a Copilot subscription."
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "windsurf": {
+    "id": "windsurf",
+    "name": "Windsurf (now Devin Desktop, by Cognition)",
+    "category": "AI code editor (agentic IDE), rebranded as Devin Desktop",
+    "pricing_model": "Windsurf has been renamed Devin Desktop and windsurf.com/pricing redirects to devin.ai/pricing; it uses Devin's shared self-serve plans with token-based daily and weekly usage quotas (replacing prompt credits in March 2026) and extra usage at API list prices.",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0/mo",
+        "limits": "Light quota to code with agents, limited model availability, unlimited inline edits and unlimited Tab completions; when quota runs out, wait for the daily or weekly reset."
+      },
+      {
+        "name": "Pro",
+        "price": "$20/mo",
+        "limits": "Daily and weekly token-based quota (daily allowance is more than 1/7 of weekly) shared across Devin Desktop, Devin CLI and Devin cloud sessions; full model availability including frontier models from OpenAI, Claude, Gemini and SpaceXAI; free use of SWE-2; cloud agents (Devin Cloud); extra usage at API pricing; can use a ChatGPT plan to pay for GPT usage."
+      },
+      {
+        "name": "Max",
+        "price": "$200/mo",
+        "limits": "Everything in Pro with a significantly larger weekly quota and no daily cap; Devin Bots access."
+      },
+      {
+        "name": "Teams",
+        "price": "$80/mo flat (charged as prepaid on-demand credits)",
+        "limits": "Up to 100 members sharing one on-demand credit pool (no per-member allowance); SAML/OIDC SSO; cost controls with 3 usage tiers; centralized billing; Free mode (SWE-2) with 2 concurrent free cloud sessions per user."
+      },
+      {
+        "name": "Enterprise",
+        "price": "Custom (contact sales)",
+        "limits": "Billed in Agent Compute Units (ACUs) per contract; SCIM, RBAC, centralized admin, dedicated deployment/VPC option. Legacy Windsurf Enterprise plans keep their prompt-credit model (add-on credits $120 per 1,000 pooled credits)."
+      },
+      {
+        "name": "Grandfathered Windsurf plans",
+        "price": "Pro $15/mo; Teams $30/seat/mo (Developer seat)",
+        "limits": "Existing Windsurf subscribers keep their old price indefinitely but were moved to the quota system."
+      }
+    ],
+    "key_features": [
+      "Devin Desktop IDE (formerly Windsurf Editor) with Cascade agent",
+      "Agent Command Center: Spaces, Kanban view, multi-agent management",
+      "Agent Client Protocol (ACP) to run third-party agents",
+      "Unlimited Tab completions and inline edits on all plans",
+      "SWE-family in-house models (SWE-2 free on Pro)",
+      "Windsurf plugin for JetBrains IDEs still available",
+      "Use your ChatGPT plan for GPT model usage"
+    ],
+    "strengths": "Unlimited Tab and inline edits even on Free, and the in-house SWE-2 model is free on paid plans, with the editor now bundled with Devin cloud agents and CLI under one quota.",
+    "limitations": "Quotas are token-based and not published as exact numbers (only 'light' and 'significantly higher'), and the standalone Windsurf brand and plans no longer exist; pricing is now set on Devin's pages.",
+    "sources": [
+      {
+        "url": "https://windsurf.com/pricing",
+        "quote": "HTTP 308 redirect to https://devin.ai/pricing"
+      },
+      {
+        "url": "https://devin.ai/desktop",
+        "quote": "Devin Desktop is the new name for Windsurf."
+      },
+      {
+        "url": "https://devin.ai/pricing",
+        "quote": "Teams Recommended $80 per month Shared on-demand credits for up to 100 members ... Free $0 Light quota to code with agents ... Pro $20 per month ... Max $200 per month"
+      },
+      {
+        "url": "https://docs.devin.ai/desktop/accounts/quota",
+        "quote": "In March 2026, Devin Desktop replaced the credit-based system with a quota-based usage system."
+      },
+      {
+        "url": "https://docs.devin.ai/desktop/accounts/quota",
+        "quote": "Your price is grandfathered in at $15/mo indefinitely."
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "devin": {
+    "id": "devin",
+    "name": "Devin (Cognition)",
+    "category": "Autonomous AI software engineer (cloud agents, CLI, desktop IDE, code review)",
+    "pricing_model": "Self-serve flat monthly plans with daily and/or weekly token-based usage quotas shared across Devin cloud sessions, Devin CLI and Devin Desktop, plus prepaid on-demand credits at API pricing; Enterprise is billed in Agent Compute Units (ACUs).",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0/mo",
+        "limits": "Limited Devin usage (light quota), limited model availability, unlimited inline edits and Tab completions, Devin Review and DeepWiki. 1 member."
+      },
+      {
+        "name": "Pro",
+        "price": "$20/mo",
+        "limits": "Daily and weekly usage quota (daily more than 1/7 of weekly) covering Devin sessions, Devin CLI and Devin Desktop; frontier models from OpenAI, Claude, Gemini and SpaceXAI; free SWE-2; cloud agents; up to 10 concurrent sessions; Slack, Linear and MCP integrations; pay-as-you-go on-demand credits past quota. 1 member only."
+      },
+      {
+        "name": "Max",
+        "price": "$200/mo",
+        "limits": "Everything in Pro with a significantly larger weekly quota and no daily cap; Devin Bots; up to 10 concurrent sessions. 1 member only."
+      },
+      {
+        "name": "Teams",
+        "price": "$80/mo flat",
+        "limits": "The $80 is added each month as prepaid on-demand credits shared by up to 100 members (no per-member allowance); unlimited concurrent sessions; Free mode with SWE-2 at no cost, up to 2 concurrent free sessions per member; Devin Bots; multiplayer sessions; SAML/OIDC SSO; 3 usage tiers for cost control; Slack channel support."
+      },
+      {
+        "name": "Enterprise",
+        "price": "Custom (contact sales)",
+        "limits": "Billed in Agent Compute Units (ACUs) per contract; unlimited members; budgets and per-user limits; SCIM and RBAC; Jira and Microsoft Teams integrations; dedicated account team; VPC deployment option."
+      }
+    ],
+    "key_features": [
+      "Devin cloud agent sessions that open PRs",
+      "Devin CLI and Devin Desktop (formerly Windsurf) on the same quota",
+      "Devin Review (AI PR review; free for public PRs at devinreview.com)",
+      "DeepWiki and Ask Devin",
+      "Automations and Devin API",
+      "Slack, Linear, GitHub, GitLab, Bitbucket integrations",
+      "Use an eligible ChatGPT Go, Plus or Pro plan to pay for GPT usage"
+    ],
+    "strengths": "Single plan covers cloud agents, CLI and IDE, with on-demand credits that roll over and never expire. The Teams plan is a flat $80/month for up to 100 members with free SWE-2 sessions.",
+    "limitations": "Included quotas are not published as exact numbers, so the amount of agent work per plan is unclear. Pro and Max are single-user only, and Jira and Microsoft Teams integrations are Enterprise only.",
+    "sources": [
+      {
+        "url": "https://devin.ai/pricing",
+        "quote": "Pro $20 per month Full model availability and cloud agents ... Max $200 per month Significantly higher quotas"
+      },
+      {
+        "url": "https://devin.ai/pricing",
+        "quote": "Teams is self-serve at a flat $80/month."
+      },
+      {
+        "url": "https://docs.devin.ai/admin/billing/self-serve",
+        "quote": "every Teams subscription is a flat $80/month, charged as prepaid on-demand credits."
+      },
+      {
+        "url": "https://docs.devin.ai/admin/billing/self-serve",
+        "quote": "Max has a weekly allowance only, with no daily cap."
+      },
+      {
+        "url": "https://docs.devin.ai/desktop/accounts/usage",
+        "quote": "Enterprise plans are billed in Agent Compute Units (ACUs)."
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "cline": {
+    "id": "cline",
+    "name": "Cline",
+    "category": "Open-source AI coding agent (VS Code/JetBrains extension, CLI, desktop app, cloud agents, SDK)",
+    "pricing_model": "Free and open source for individuals with bring-your-own-key or pay-as-you-go Cline credits at model cost; optional ClinePass subscription ($9.99/month) for open-weight models; Enterprise is custom.",
+    "plans": [
+      {
+        "name": "Open Source (individual)",
+        "price": "Free",
+        "limits": "No subscription or seat fees. VS Code extension, CLI, MCP Marketplace, multi-root workspaces, community support. Pay only for inference: bring your own API keys (Anthropic, OpenAI, Google, OpenRouter, AWS Bedrock, GCP Vertex, Groq, Cerebras, DeepSeek and more) or buy Cline credits at cost."
+      },
+      {
+        "name": "Cline (usage-billing) provider",
+        "price": "Pay-as-you-go at API rates",
+        "limits": "Prepaid Cline credits for frontier and open models with built-in authentication; no included quota. ClineFree free models available to try Cloud Agents."
+      },
+      {
+        "name": "ClinePass",
+        "price": "$9.99/mo (standard rate after a promotion period; processing fee may apply)",
+        "limits": "Curated open-weight models (Z.ai GLM, Moonshot Kimi, DeepSeek, MiniMax, MiMo, Qwen) with 2-5x the usage compared to standard API rate limits; usage measured against a rolling 5-hour window, a weekly limit and a monthly limit (exact amounts not published). Usable outside Cline via a ClinePass API key."
+      },
+      {
+        "name": "Enterprise",
+        "price": "Custom (contact sales)",
+        "limits": "All open source features plus JetBrains extension, SSO/OIDC, SCIM, SLA, dedicated support, centralized billing, team management dashboard, RBAC, limiting inference providers, audit/authentication logs, VPC deployments, OpenTelemetry."
+      }
+    ],
+    "key_features": [
+      "Open source, client-side architecture",
+      "Plan and Act modes",
+      "VS Code extension, CLI, desktop app, SDK, browser-based Cloud Agents",
+      "MCP Marketplace",
+      "BYOK across many providers, local models supported",
+      "ClinePass subscription for open-weight models"
+    ],
+    "strengths": "No subscription required and no vendor lock-in: any provider key or local model works, and inference via Cline is sold at cost. ClinePass offers a very low $9.99/month option for open-weight coding models.",
+    "limitations": "Individuals pay variable per-token costs unless they use ClinePass, which only covers open-weight models and does not publish exact quota numbers. Team features such as SSO and centralized billing require the custom-priced Enterprise plan.",
+    "sources": [
+      {
+        "url": "https://cline.bot/pricing",
+        "quote": "Cline is free for individual developers. Pay only for AI inference on a usage basis - no subscriptions, no vendor lock-in."
+      },
+      {
+        "url": "https://cline.bot/pricing",
+        "quote": "Open Source Free For individual developers ... Purchase and Model Inference at Cost or BYOK ... Enterprise Custom SSO, SLA & Dedicated Support"
+      },
+      {
+        "url": "https://cline.bot/cline-pass",
+        "quote": "Get ClinePass for $9.99 *Standard rate $9.99 per month after promotion period."
+      },
+      {
+        "url": "https://docs.cline.bot/getting-started/clinepass",
+        "quote": "Get started for $9.99/month and unlock 2-5x the usage on popular open coding models compared to standard API rate."
+      },
+      {
+        "url": "https://docs.cline.bot/getting-started/clinepass",
+        "quote": "ClinePass measures usage against three limits: 5-hour rolling window ... Weekly ... Monthly"
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "roocode": {
+    "id": "roocode",
+    "name": "Roo Code (now Roomote)",
+    "category": "Open-source AI coding agent; VS Code extension archived, company now ships Roomote, a self-hosted cloud coding agent",
+    "pricing_model": "Free and open source (Apache 2.0) with bring-your-own-key inference; roocode.com now redirects to roomote.dev, where Roomote is free to self-host and users pay their own hosting, sandbox and inference providers. No paid plans are listed on the official site.",
+    "plans": [
+      {
+        "name": "Roo Code VS Code extension",
+        "price": "Free (open source, Apache 2.0)",
+        "limits": "BYOK; you pay your model provider directly. The official GitHub repository RooCodeInc/Roo-Code is marked archived (last push 2026-05-15), and roocode.com no longer has its own pricing page."
+      },
+      {
+        "name": "Roomote (self-hosted)",
+        "price": "Free to self-host",
+        "limits": "Unlimited parallel tasks; you pay your hosting, sandbox and inference providers directly, or connect a supported subscription (ChatGPT, OpenCode Go, xAI SuperGrok / X Premium+). Model-agnostic BYOK (Anthropic, Amazon Bedrock, OpenAI, open-weight and local models). Single-tenant, deploy on your own Linux server, Railway or Render."
+      }
+    ],
+    "key_features": [
+      "Roo Code modes: Code, Architect, Ask, Debug, Custom Modes; MCP servers",
+      "Roomote: cloud agent on your own infrastructure that opens PRs with live previews",
+      "Self-review with a different model and built-in review loops",
+      "Automations on schedules and event triggers",
+      "Works from Slack, Teams, Discord, Telegram; GitHub, GitLab, Azure DevOps, Gitea, Bitbucket",
+      "Usage and inference cost analytics"
+    ],
+    "strengths": "Completely free software with no seat fees, model-agnostic BYOK and a single-tenant, self-hosted deployment that keeps code private.",
+    "limitations": "The original Roo Code editor extension repository is archived and the roocode.com site now points to Roomote, so there is no actively marketed editor product or managed paid plan with published pricing. Users must run and pay for their own infrastructure and inference.",
+    "sources": [
+      {
+        "url": "https://roocode.com",
+        "quote": "Redirects to https://roomote.dev/ (page title: Roomote: your own cloud coding agent)"
+      },
+      {
+        "url": "https://roomote.dev/",
+        "quote": "What does self-hosting cost? Roomote is free to self-host. You pay your hosting, sandbox, and inference providers directly, or use a supported model subscription you already have."
+      },
+      {
+        "url": "https://roomote.dev/",
+        "quote": "Is this open source? Yes. Roomote is licensed under the Apache License 2.0 ."
+      },
+      {
+        "url": "https://github.com/RooCodeInc/Roo-Code",
+        "quote": "GitHub API: archived: true, description: Roo Code gives you a whole dev team of AI agents in your code editor."
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "aider": {
+    "id": "aider",
+    "name": "Aider",
+    "category": "Open-source AI pair programming tool for the terminal (CLI)",
+    "pricing_model": "Free and open source (Apache 2.0) with no subscription or paid plans; users bring their own API keys and pay model providers directly, or run local models.",
+    "plans": [
+      {
+        "name": "Aider (open source)",
+        "price": "Free",
+        "limits": "No plan limits, seats or usage caps from Aider itself; all cost is your LLM provider's token pricing via your own API key (for example --api-key anthropic=<key>, deepseek=<key>, openai=<key>) or free with local models. No paid cloud, team or enterprise plan is listed on aider.chat."
+      }
+    ],
+    "key_features": [
+      "Terminal-based pair programming",
+      "Repository map of the whole codebase",
+      "Automatic git commits with sensible messages",
+      "Works with almost any LLM, including local models (homepage cites Claude 3.7 Sonnet, DeepSeek R1 and V3, OpenAI o1, o3-mini, GPT-4o)",
+      "IDE use via code comments, images and web pages in chat, voice-to-code",
+      "Automatic linting and testing with fixes; copy/paste mode for web chat LLMs",
+      "Scriptable via command line or Python"
+    ],
+    "strengths": "Zero licence cost and full model freedom (BYOK or local), with tight git integration and a codebase map that suits large repositories.",
+    "limitations": "Terminal-only workflow with no hosted agents, team administration or included model usage, so all spend is variable provider token cost. The homepage still recommends older models (Claude 3.7 Sonnet, o3-mini, GPT-4o), and the GitHub repo's last push was 2026-05-22.",
+    "sources": [
+      {
+        "url": "https://aider.chat/",
+        "quote": "Aider lets you pair program with LLMs to start a new project or build on your existing codebase. ... can connect to almost any LLM, including local models."
+      },
+      {
+        "url": "https://aider.chat/docs/faq.html",
+        "quote": "Aider is open source and available on GitHub under an Apache 2.0 license ."
+      },
+      {
+        "url": "https://github.com/Aider-AI/aider",
+        "quote": "GitHub API: archived: false, license: Apache License 2.0, pushed_at: 2026-05-22"
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  }
+}

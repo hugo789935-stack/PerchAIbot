@@ -21,7 +21,7 @@ const db = require('../db/sqlite');
 
 const cfg = () => config.memberMemory || {};
 const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
-const scrub = (t) => String(t ?? '')
+const scrub = (t) => require('./linkSafety').redactSecrets(String(t ?? ''))
   .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(email)')
   .replace(/\b(sk|pk|ghp|gho|github_pat|xox[bpa]|AIza|nvapi|pbk)[-_][\w-]{10,}\b/g, '(key)')
   .replace(/https?:\/\/\S+/g, '(link)');
@@ -88,6 +88,8 @@ async function learnOne(author, deps = {}) {
       temperature: 0.2, maxOutputTokens: 700
     }, { timeoutMs: 60000 });
   } catch (e) { return null; }
+  const now = db.getMemberProfile(userId);
+  if (!now?.opted_in || now.opted_out) return null;
   const summary = scrub(String(out?.data?.profile || '')).replace(/\r/g, '').split('\n').map(l => clip(l, 160)).filter(Boolean).slice(0, 8).join('\n').slice(0, 800);
   db.setMemberProfile(userId, { guild_id: author.guild_id || prev?.guild_id || '', name: String(author.author_tag || prev?.name || '').replace(/#0$/, ''), summary, messages_seen: (prev?.messages_seen || 0) + newer.length, last_message_at: msgs[msgs.length - 1].created_at, opted_out: 0 });
   return summary;

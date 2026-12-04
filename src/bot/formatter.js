@@ -1,6 +1,6 @@
 'use strict';
 
-const { EmbedBuilder, AttachmentBuilder } = require('discord.js');
+const { EmbedBuilder, AttachmentBuilder, MessageFlags } = require('discord.js');
 
 /**
  * Extract image URLs (standard image extensions and X/Twitter media URLs)
@@ -18,6 +18,37 @@ function extractImageUrls(text) {
     urls.push(match[0]);
   }
   return [...new Set(urls)];
+}
+
+/** The cut at `at`, moved before a markdown link, <…> token or `code` span it would fall inside. */
+function safeCut(text, at, maxLength) {
+  const head = text.slice(0, at);
+  const tail = text.slice(at, at + 600);
+  const candidates = [];
+  // [label](url): an opening "[" with no "](…)" closed before the cut.
+  const lb = head.lastIndexOf('[');
+  if (lb !== -1 && !/\]\([^)]*\)/.test(head.slice(lb)) && /^[^\n]*?\)/.test(tail) && /\]\(/.test(head.slice(lb) + tail.split(')')[0])) candidates.push(lb);
+  // <https://…>, <@id>, <#id>, <t:…:R>, <:emoji:id>
+  const lt = head.lastIndexOf('<');
+  if (lt !== -1 && !head.slice(lt).includes('>') && /^[^\s<]*>/.test(tail)) candidates.push(lt);
+  // An odd number of single backticks on the last line: inside `code`.
+  const lastLine = head.slice(head.lastIndexOf('\n') + 1);
+  if (((lastLine.replace(/```/g, '').match(/`/g) || []).length % 2) === 1) candidates.push(head.lastIndexOf('`'));
+  const back = Math.min(...candidates.filter(i => i > 0), at);
+  return back < at && back > maxLength * 0.3 ? back : at;
+}
+
+/** A message for Discord's 2000-character limit: cut at a line end (or a space), code fences closed, "…" when cut. */
+function fitMessage(text, max = 1990) {
+  const t = String(text ?? '');
+  if (t.length <= max) return t;
+  let cut = t.lastIndexOf('\n', max - 4);
+  if (cut < max * 0.5) cut = t.lastIndexOf(' ', max - 4);
+  if (cut < max * 0.5) cut = max - 4;
+  cut = safeCut(t, cut, max);
+  let out = t.slice(0, cut).trimEnd();
+  if (((out.match(/```/g) || []).length % 2) === 1) out = `${out.slice(0, max - 8)}\n\`\`\``;
+  return `${out}\n…`.slice(0, max);
 }
 
 /**
@@ -79,8 +110,19 @@ function splitMessage(text, { maxLength = 1900 } = {}) {
       splitIndex = maxLength;
     }
 
+    // Never cut inside a markdown link, a <…> link/mention/timestamp or an inline code span: move the
+    // cut back to just before it (when that still leaves a real chunk).
+    splitIndex = safeCut(remaining, splitIndex, maxLength);
+
     let chunk = remaining.slice(0, splitIndex).trim();
     remaining = remaining.slice(splitIndex).trim();
+
+    // Bold left open by the cut (outside code): closed here, reopened in the next chunk.
+    const bare = chunk.replace(/```[\s\S]*?(```|$)/g, '').replace(/`[^`\n]*`/g, '');
+    if (((bare.match(/\*\*/g) || []).length % 2) === 1) {
+      chunk += '**';
+      remaining = `**${remaining}`;
+    }
 
     // Check if a code fence was left unclosed in this chunk
     const codeBlockCount = (chunk.match(/```/g) || []).length;
@@ -115,8 +157,21 @@ function limitEmojis(text, { max = 1 } = {}) {
   let t = String(text).replace(/(```[\s\S]*?```|`[^`\n]+?`)/g, (m) => { code.push(m); return `\u0000${code.length - 1}\u0000`; });
   // Decorative emojis at the start of a line, a bullet or a heading.
   t = t.replace(new RegExp(`^([ \\t]*(?:[-*]\\s+|\\d+[.)]\\s+|#{1,3}\\s+|>\\s+|-#\\s+)?(?:\\*\\*)?)(?:${EMOJI_RE.source}\\s*)+`, 'gmu'), '$1');
-  // Emojis glued to the end of a heading or a bullet line.
-  t = t.replace(new RegExp(`^((?:#{1,3}|[-*])\\s+.*?)\\s*(?:${EMOJI_RE.source}\\s*)+$`, 'gmu'), '$1');
+  // Emojis glued to the end of a heading or a bullet line: a scan from the end of the line, not a
+  // nested regex (that one took seconds on repeated ZWJ emojis).
+  const emojiEnd = new RegExp(`${EMOJI_RE.source}\\s*$`, 'u');
+  t = t.split('\n').map((line) => {
+    if (!/^(?:#{1,3}|[-*])\s+\S/.test(line)) return line;
+    let out = line.replace(/\s+$/, '');
+    for (;;) {
+      const m = out.match(emojiEnd);
+      if (!m) break;
+      const before = out.slice(0, m.index).replace(/\s+$/, '');
+      if (!/^(?:#{1,3}|[-*])\s+\S/.test(before)) break;
+      out = before;
+    }
+    return out;
+  }).join('\n');
   let kept = 0;
   t = t.replace(EMOJI_RE, (m) => (kept++ < max ? m : ''));
   t = t.replace(/[ \t]+([.,!?:;])/g, '$1').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+$/gm, '');
@@ -133,6 +188,11 @@ function formatAnswerChunks(result) {
 
   // House style: no lightning bolts, and emojis kept to a minimum.
   cleanAnswer = cleanAnswer.replace(/\s*⚡\uFE0F?/g, '');
+  // Typographic look-alikes some models write ("GLM‑5.3" with a non-breaking hyphen, narrow spaces):
+  // plain characters, so names can be searched and commands copied.
+  cleanAnswer = cleanAnswer.replace(/[\u2010\u2011]/g, '-').replace(/[\u00A0\u2007\u202F]/g, ' ').replace(/[\u200B\u2060\uFEFF]/g, '');
+  // "$10 /mo", "$20 / month" → "$10/mo".
+  cleanAnswer = cleanAnswer.replace(/(\$\s?\d[\d,.]*|€\s?\d[\d,.]*|\d[\d,.]*\s?€)\s+\/\s*(mo|month|yr|year|week|day)\b/g, '$1/$2');
   // Never post a leftover raw tool call ("<tool_call><function=…>…") to Discord.
   cleanAnswer = cleanAnswer.replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/gi, '').replace(/<function=[\w.-]+>[\s\S]*?(<\/function>|$)/gi, '').trim();
   // ...or a model's thinking channel ("<|channel>thought … <channel|>").
@@ -226,7 +286,7 @@ function formatAnswerChunks(result) {
       if (cells.length === 0 || cells.every(c => !c)) continue;
 
       const rowTitle = cells[0];
-      output += `\n### ${rowTitle}\n`;
+      output += protectedText.length < 900 ? `\n**${rowTitle.replace(/^\*\*(.*)\*\*$/, '$1')}**\n` : `\n### ${rowTitle}\n`;
       for (let i = 1; i < headers.length; i++) {
         const header = headers[i];
         let val = cells[i] || 'N/A';
@@ -241,12 +301,23 @@ function formatAnswerChunks(result) {
   //     and links wrapped in <> so Discord doesn't add big previews.
   const dash = (m, a) => (/[,:;(]/.test(a) ? `${a} ` : `${a}, `);
   protectedText = protectedText.replace(/(\S)[ \t]*—[ \t]*(?=\S)/g, dash).replace(/(\S)[ \t]+–[ \t]+(?=\S)/g, dash).replace(/,\s*,/g, ',').replace(/([:;])(\*{1,2}|_)?, /g, '$1$2 ');
+  // Home-made currency conversions ("€250 (~$270)"): the
+  // model isn't given exchange rates, so the converted number is invented. Keep the original currency.
+  protectedText = protectedText.replace(/(€\s?\d[\d,.]*\+?)\s*\((?:~|≈|about |approx\.?\s?|roughly )\s?(?:US)?\$\s?\d[\d,.]*\+?\)/gi, '$1');
   // Em dashes the rule above can't reach: "— point" opening a line is a bullet, one closing a line goes.
   protectedText = protectedText.replace(/^([ \t]*)—[ \t]*/gm, '$1- ').replace(/[ \t]*—[ \t]*$/gm, '').replace(/—/g, ', ');
   protectedText = protectedText.replace(/(?<!\]\()(?<!<)\b(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"*_\]])/g, '<$1>');
 
   // 9. Replace any remaining stray <br> tags with newlines
   protectedText = protectedText.replace(/<br\s*\/?>/gi, '\n');
+
+  // 9b. Bold inside a bold line ("**Cursor Pro (now called **Plus**):**") breaks Discord's rendering:
+  //     the inner markers go, the line stays bold.
+  protectedText = protectedText.replace(/^([ \t]*(?:[-*][ \t]+)?)\*\*(.+)\*\*(:?)[ \t]*$/gm, (m, lead, inner, colon) => (/\*\*/.test(inner) ? `${lead}**${inner.replace(/\*\*/g, '')}**${colon}` : m));
+  // 9c. Attachments show under the text in Discord, never above it.
+  protectedText = protectedText.replace(/\b(attached|shown|included)\s+above\b/gi, '$1');
+  // 9d. "1 M context", "128 K tokens" → "1M", "128K".
+  protectedText = protectedText.replace(/\b(\d+(?:\.\d+)?)\s(K|M)\b(?=[- ]?(?:tokens?|context|output|window))/g, '$1$2');
 
   // 12. Turn "Note: ..." into Discord subtext (-# ...)
   protectedText = protectedText.replace(/^(Note:\s*.+)$/gm, '-# $1');
@@ -303,8 +374,14 @@ function buildFiles(images, max = 4) {
   const files = [];
   const expanded = [];
   const { splitImageIfLarge } = require('../services/tableRenderer');
+  const allowed = (f) => {
+    let abs;
+    try { abs = fs.realpathSync(f); } catch (e) { abs = path.resolve(f); }
+    return ALLOWED_IMAGE_DIRS.some(d => abs.startsWith(d + path.sep) || abs === d);
+  };
   for (const img of Array.isArray(images) ? images : []) {
-    if (typeof img === 'string' && !/^https?:/i.test(img)) expanded.push(...splitImageIfLarge(path.resolve(img)));
+    // The split writes halves into data/generated, so the allowed-dirs check runs before it, not after.
+    if (typeof img === 'string' && !/^https?:/i.test(img) && allowed(path.resolve(img))) expanded.push(...splitImageIfLarge(path.resolve(img)));
     else expanded.push(img);
   }
   for (const img of expanded) {
@@ -366,6 +443,7 @@ async function sendAnswer({ target, result, isReply = true }) {
   const destination = target.channel || target;
   const { files, links, videoNames } = await buildMedia(result, target.guild || destination.guild);
   let firstSent = null;
+  const all = [];
 
   for (let i = 0; i < chunks.length; i++) {
     const payload = { content: chunks[i], allowedMentions: mentionsFor(result) };
@@ -383,6 +461,7 @@ async function sendAnswer({ target, result, isReply = true }) {
     try {
       const msg = await send(payload);
       if (i === 0) firstSent = msg;
+      if (msg) all.push(msg);
     } catch (err) {
       console.warn(`[FORMATTER] Delivery error on chunk ${i}: ${err.message}. Retrying without files...`);
       // An upload that was too big still reaches the user as a playable link.
@@ -391,6 +470,7 @@ async function sendAnswer({ target, result, isReply = true }) {
       try {
         const msg = await send(payload);
         if (i === 0) firstSent = msg;
+        if (msg) all.push(msg);
       } catch (retryErr) {
         console.error(`[FORMATTER] Failed to send chunk ${i}:`, retryErr.message);
       }
@@ -398,13 +478,17 @@ async function sendAnswer({ target, result, isReply = true }) {
     if (i < chunks.length - 1) await new Promise(r => setTimeout(r, 300));
   }
   if (links.length) {
-    await destination.send({ content: videoLinkMessage(links), allowedMentions: { parse: [] } }).catch(err => console.warn('[FORMATTER] video link failed:', err.message));
+    const m = await destination.send({ content: videoLinkMessage(links), allowedMentions: { parse: [] } }).catch(err => { console.warn('[FORMATTER] video link failed:', err.message); return null; });
+    if (m) all.push(m);
   }
+  // Every message of the answer (a long one is several), for whoever needs to remove it again.
+  if (firstSent && typeof firstSent === 'object') Object.defineProperty(firstSent, 'perchParts', { value: all, enumerable: false, configurable: true });
   return firstSent;
 }
 
 /** Send an answer as the response to a (deferred) slash command. */
 async function sendInteractionAnswer(interaction, result, { ephemeral = false } = {}) {
+  const eph = ephemeral ? { flags: MessageFlags.Ephemeral } : {};
   const chunks = formatAnswerChunks(result).filter(c => c && c.trim());
   if (chunks.length === 0) chunks.push('…');
   const { files, links, videoNames } = await buildMedia(result, interaction.guild);
@@ -412,7 +496,7 @@ async function sendInteractionAnswer(interaction, result, { ephemeral = false } 
   const first = { content: chunks[0], allowedMentions, ...(files.length ? { files } : {}) };
   const sendFirst = async (p) => {
     if (interaction.deferred || interaction.replied) return interaction.editReply(p);
-    return interaction.reply({ ...p, ephemeral });
+    return interaction.reply({ ...p, ...eph });
   };
   try {
     await sendFirst(first);
@@ -425,14 +509,16 @@ async function sendInteractionAnswer(interaction, result, { ephemeral = false } 
   }
   for (let i = 1; i < chunks.length; i++) {
     await new Promise(r => setTimeout(r, 250));
-    await interaction.followUp({ content: chunks[i], allowedMentions, ephemeral });
+    await interaction.followUp({ content: chunks[i], allowedMentions, ...eph });
   }
-  if (links.length) await interaction.followUp({ content: videoLinkMessage(links), allowedMentions: { parse: [] }, ephemeral });
+  if (links.length) await interaction.followUp({ content: videoLinkMessage(links), allowedMentions: { parse: [] }, ...eph });
 }
 
 module.exports = {
   extractImageUrls,
   splitMessage,
+  fitMessage,
+  safeCut,
   limitEmojis,
   formatAnswerChunks,
   formatAnswerText,

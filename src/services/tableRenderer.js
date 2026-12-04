@@ -176,6 +176,16 @@ function normalizeTableData(input = {}) {
   }
   columns = columns.slice(0, 5);
   groups = groups.map(g => ({ title: String(g.title || ''), rows: normalizeRows(g.rows, columns.length) })).filter(g => g.rows.length);
+  // A model-made table can't exhaust memory: 60 rows in total, the overflow noted as a last row.
+  let total = 0;
+  groups = groups.map(g => {
+    if (total >= 60) return { title: g.title, rows: [] };
+    const keep = g.rows.slice(0, 60 - total);
+    const dropped = g.rows.length - keep.length;
+    total += keep.length;
+    if (dropped > 0) { total += 1; keep.push([`… ${dropped} more rows`, ...Array(Math.max(0, columns.length - 1)).fill('')].slice(0, columns.length)); }
+    return { title: g.title, rows: keep };
+  }).filter(g => g.rows.length);
   if (groups.length === 0) throw new Error('Table has no rows');
   return { columns, groups };
 }
@@ -280,6 +290,84 @@ function renderComparisonTable(options = {}) {
   </svg>`;
 
   const out = toPng(svg, 'table');
+  return { ...out, width: width * SCALE, height: height * SCALE };
+}
+
+/**
+ * A bar chart in the house style: one row per provider, a bar per plan with its label above
+ * ("15x", "∞") and its price and plan name below. Like the "what $1 of plan fee buys" charts.
+ *   groups: [{ name, sub, highlight, bars: [{ label, value, price, tier, highlight, infinite }] }]
+ * value is the bar height (any unit, scaled to the largest); infinite draws a full bar that fades out.
+ */
+function renderBarChart(options = {}) {
+  const title = String(options.title || 'Perch AI').slice(0, 90);
+  const subtitle = String(options.subtitle || '').slice(0, 180);
+  const groups = (Array.isArray(options.groups) ? options.groups : []).slice(0, 8).map(g => ({
+    name: String(g.name || '').slice(0, 40), sub: String(g.sub || '').slice(0, 50), highlight: Boolean(g.highlight),
+    bars: (Array.isArray(g.bars) ? g.bars : []).slice(0, 6).map(b => ({
+      label: String(b.label ?? '').slice(0, 14), value: Number(b.value) || 0, price: String(b.price ?? '').slice(0, 16),
+      tier: String(b.tier ?? '').slice(0, 18), highlight: Boolean(b.highlight), infinite: Boolean(b.infinite)
+    }))
+  })).filter(g => g.bars.length);
+  const width = 1200, pad = 48, nameW = 300;
+  const slots = Math.max(4, ...groups.map(g => g.bars.length));
+  const areaX = pad + nameW, areaW = width - pad - areaX;
+  const slotW = areaW / slots, barW = Math.min(84, slotW * 0.62);
+  const max = Math.max(1, ...groups.flatMap(g => g.bars.filter(b => !b.infinite).map(b => b.value)));
+  const BAR_MAX = 74, ROW = 168;
+  let body = '';
+  let y = pad;
+  body += `<text x="${pad}" y="${y + 14}" font-family="${SANS}" font-size="13" font-weight="700" letter-spacing="2" fill="${C.patinaText}">PERCH AI</text>`;
+  y += 34;
+  for (const l of wrap(title, width - pad * 2, 34, { serif: true }).slice(0, 2)) { y += 40; body += `<text x="${pad}" y="${y}" font-family="${SERIF}" font-size="34" font-weight="700" fill="${C.paper}">${esc(l)}</text>`; }
+  if (subtitle) for (const l of wrap(subtitle, width - pad * 2, 17).slice(0, 2)) { y += 28; body += `<text x="${pad}" y="${y}" font-family="${SANS}" font-size="17" fill="${C.muted}">${esc(l)}</text>`; }
+  y += 26;
+  let defs = '';
+  groups.forEach((g, gi) => {
+    const top = y, axis = top + 108;
+    if (g.highlight) {
+      body += `<rect x="${pad - 12}" y="${top + 4}" width="${width - pad * 2 + 24}" height="${ROW - 8}" rx="14" fill="${C.panelAlt}" stroke="${C.patina}" stroke-width="1"/>`;
+      body += `<rect x="${pad - 12}" y="${top + 4}" width="6" height="${ROW - 8}" rx="3" fill="${C.copper}"/>`;
+    } else if (gi) body += `<line x1="${pad}" y1="${top}" x2="${width - pad}" y2="${top}" stroke="${C.line}" stroke-width="1"/>`;
+    body += `<text x="${pad + 8}" y="${top + 72}" font-family="${SANS}" font-size="24" font-weight="700" fill="${g.highlight ? C.patinaText : C.paper}">${esc(g.name)}</text>`;
+    if (g.sub) body += `<text x="${pad + 8}" y="${top + 98}" font-family="${SANS}" font-size="15" fill="${g.highlight ? C.copperText : C.muted}">${esc(g.sub)}</text>`;
+    body += `<line x1="${areaX}" y1="${axis}" x2="${width - pad}" y2="${axis}" stroke="${C.faint}" stroke-width="1.5"/>`;
+    g.bars.forEach((b, bi) => {
+      const cx = areaX + slotW * (bi + 0.5), x = cx - barW / 2;
+      const strong = b.highlight;
+      const fill = strong ? (g.highlight ? C.patinaActive : C.paper) : '#5a4f47';
+      let h = b.infinite ? BAR_MAX : (b.value > 0 ? Math.max(4, Math.round((b.value / max) * BAR_MAX)) : 0);
+      if (b.infinite) {
+        const id = `fade${gi}_${bi}`;
+        defs += `<linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${fill}" stop-opacity="1"/><stop offset="0.55" stop-color="${fill}" stop-opacity="0.85"/><stop offset="1" stop-color="${fill}" stop-opacity="0.1"/></linearGradient>`;
+        body += `<rect x="${x}" y="${axis - h}" width="${barW}" height="${h}" fill="url(#${id})"/>`;
+      } else if (h) body += `<rect x="${x}" y="${axis - h}" width="${barW}" height="${h}" fill="${fill}"/>`;
+      const labelCol = strong ? (g.highlight ? (b.infinite || /^\$|free/i.test(b.label) ? C.copperText : C.patinaText) : C.paper) : C.muted;
+      body += `<text x="${cx}" y="${axis - h - 9}" font-family="${SANS}" font-size="${strong ? 21 : 18}" font-weight="${strong ? 700 : 400}" fill="${labelCol}" text-anchor="middle">${esc(b.label)}</text>`;
+      body += `<text x="${cx}" y="${axis + 25}" font-family="${SANS}" font-size="17" font-weight="${strong ? 700 : 400}" fill="${strong ? C.paper : C.muted}" text-anchor="middle">${esc(b.price)}</text>`;
+      body += `<text x="${cx}" y="${axis + 46}" font-family="${SANS}" font-size="14" fill="${strong ? '#e9dfd3' : C.faint}" text-anchor="middle">${esc(b.tier)}</text>`;
+    });
+    y += ROW;
+  });
+  const notes = (Array.isArray(options.notes) ? options.notes : []).slice(0, 8);
+  if (notes.length) {
+    y += 8;
+    body += `<line x1="${pad}" y1="${y}" x2="${width - pad}" y2="${y}" stroke="${C.line}" stroke-width="1"/>`;
+    y += 10;
+    for (const n of notes) for (const l of wrap(String(n), width - pad * 2, 14)) { y += 21; body += `<text x="${pad}" y="${y}" font-family="${SANS}" font-size="14" fill="${C.faint}">${esc(l)}</text>`; }
+  }
+  y += 34;
+  body += `<line x1="${pad}" y1="${y}" x2="${width - pad}" y2="${y}" stroke="${C.line}" stroke-width="1"/>`;
+  y += 28;
+  body += `<text x="${pad}" y="${y}" font-family="${SANS}" font-size="13" fill="${C.faint}">${esc(options.footer || `Source: each provider's official pages · ${new Date().toISOString().slice(0, 10)}`)}</text>`;
+  body += `<text x="${width - pad}" y="${y}" font-family="${SERIF}" font-size="14" font-style="italic" fill="${C.patinaText}" text-anchor="end">perchai.app</text>`;
+  const height = Math.round(y + pad - 8);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs}</defs>
+    <rect width="${width}" height="${height}" fill="${C.ink}"/>
+    <rect x="0" y="0" width="${width}" height="6" fill="${C.patina}"/>
+    ${body}
+  </svg>`;
+  const out = toPng(svg, 'chart');
   return { ...out, width: width * SCALE, height: height * SCALE };
 }
 
@@ -477,6 +565,7 @@ function splitImageIfLarge(filePath) {
     const size = imageSize(buf);
     if (!size || !size.width || !size.height) return [filePath];
     const { width: w, height: h } = size;
+    if (w * h > 40e6) return [filePath]; // huge images go as they are: splitting would exhaust memory
     const tall = h >= SPLIT_RULES.minTall && h / w >= SPLIT_RULES.tallRatio;
     const wide = w >= SPLIT_RULES.minWide && w / h >= SPLIT_RULES.wideRatio;
     if (!tall && !wide) return [filePath];
@@ -506,6 +595,7 @@ function splitImageIfLarge(filePath) {
 
 module.exports = {
   renderComparisonTable,
+  renderBarChart,
   splitImageIfLarge,
   imageSize,
   renderMarkdownTableToImage,

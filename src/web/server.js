@@ -14,13 +14,21 @@ const automod = require('../bot/automod');
 const forumService = require('../bot/forum');
 
 const app = express();
+// Express 4 does not catch a rejected promise: every route handler is wrapped so an async failure reaches
+// the error handler below instead of leaving the request hanging (reportsApi's routes included).
+const wrapAsync = (fn) => (typeof fn !== 'function' || fn.length === 4 ? fn : function wrapped(req, res, next) {
+  try { const r = fn(req, res, next); if (r && typeof r.catch === 'function') r.catch(next); } catch (err) { next(err); }
+});
+for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
+  const register = app[method].bind(app);
+  app[method] = (...args) => (args.length < 2 ? register(...args) : register(...args.map(wrapAsync)));
+}
 const PORT = parseInt(process.env.DASHBOARD_PORT || '3000', 10);
 const HOST = process.env.DASHBOARD_HOST || '0.0.0.0';
 const crypto = require('crypto');
 const dashboardAuth = require('./dashboardAuth');
-const SECURE_COOKIE = process.env.DASHBOARD_SECURE_COOKIE === 'true';
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const sessions = new Map(); // token -> expiresAt (random tokens; the password is never stored in a cookie)
+const access = require('./dashboardAccess');
+const configGuard = require('./configGuard');
 
 if (!dashboardAuth.isConfigured()) {
   console.warn('[DASHBOARD] DASHBOARD_PASSWORD is missing or still the default. Set a strong one in .env (or run scripts/dashboard_password.js); logins are disabled until then.');
@@ -33,19 +41,24 @@ app.disable('x-powered-by');
 function trustProxySetting(raw = process.env.DASHBOARD_TRUST_PROXY) {
   const v = String(raw || '').trim();
   if (!v) return 'loopback';
+  if (/^(true|false)$/i.test(v)) return v.toLowerCase() === 'true';
   if (/^\d+$/.test(v)) return Number(v);
   return v.split(',').map(x => x.trim()).filter(Boolean);
 }
 app.set('trust proxy', trustProxySetting());
+app.use(access.hostCheck);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'");
+  if (access.hostKind(req) === 'public') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
   next();
 });
 app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
+app.use('/api', access.guardWrites);
 // The page itself is never cached and asks for styles.css / app.js with this start's version, so a
 // deploy shows up at once instead of mixing an old cached script with new markup for an hour.
 const BUILD = Date.now().toString(36);
@@ -62,16 +75,15 @@ app.get(['/', '/index.html'], (req, res) => {
 app.use(express.static(PUBLIC_DIR, { index: false, maxAge: '1h' }));
 
 function isAuthenticated(req) {
-  const token = req.cookies?.perch_session;
-  if (!token) return false;
-  const exp = sessions.get(token);
-  if (!exp || exp < Date.now()) { sessions.delete(token); return false; }
-  return true;
+  return Boolean(access.sessionOf(req));
 }
 
 function requireAuth(req, res, next) {
-  if (isAuthenticated(req)) return next();
-  return res.status(401).json({ error: 'Unauthorized' });
+  const session = access.sessionOf(req);
+  if (!session) return res.status(401).json({ error: 'Unauthorized' });
+  req.dashboardUser = session;
+  access.recordChange(req, session);
+  return next();
 }
 
 // Brute-force protection: 8 attempts per 15 minutes per IP.
@@ -79,9 +91,11 @@ const loginAttempts = new Map();
 function tooManyAttempts(ip) {
   const now = Date.now();
   const list = (loginAttempts.get(ip) || []).filter(t => now - t < 15 * 60 * 1000);
-  loginAttempts.set(ip, list);
+  if (list.length) loginAttempts.set(ip, list); else loginAttempts.delete(ip);
+  if (loginAttempts.size > 1000) for (const [k, v] of loginAttempts) if (!v.some(t => now - t < 15 * 60 * 1000)) loginAttempts.delete(k);
   return list.length >= 8;
 }
+const failedAttempt = (ip) => loginAttempts.set(ip, [...(loginAttempts.get(ip) || []), Date.now()]);
 
 // -----------------------------------------------------------------------------
 // Healthcheck & Operational Probes
@@ -156,6 +170,7 @@ app.get('/api/backup/db', requireAuth, (req, res) => {
     db.getDb().exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
     res.download(tmp, `perch_database_${new Date().toISOString().slice(0, 10)}.sqlite`, () => fs.unlink(tmp, () => {}));
   } catch (err) {
+    fs.unlink(tmp, () => {});
     res.status(500).json({ error: `Backup failed: ${err.message}` });
   }
 });
@@ -175,6 +190,9 @@ app.post('/api/broadcast', requireAuth, async (req, res) => {
   const channel = client.channels.cache.get(targetId);
   if (!channel) {
     return res.status(404).json({ error: `Discord channel not found: ${targetId}` });
+  }
+  if (!channel.isTextBased?.() || typeof channel.send !== 'function') {
+    return res.status(400).json({ error: 'That channel cannot receive messages: pick a text channel.' });
   }
 
   const levelConfigs = {
@@ -207,55 +225,64 @@ app.post('/api/broadcast', requireAuth, async (req, res) => {
 // Auth Endpoints
 // -----------------------------------------------------------------------------
 
-app.post('/api/auth/login', (req, res) => {
-  const ip = req.ip || 'unknown';
+app.post('/api/auth/login', async (req, res) => {
+  const ip = access.clientIp(req);
+  if (!access.passwordAllowed(req)) return res.status(403).json({ ok: false, error: 'Sign in with Discord on this address.' });
   if (tooManyAttempts(ip)) return res.status(429).json({ ok: false, error: 'Too many attempts. Try again in 15 minutes.' });
   const { password } = req.body || {};
   if (!dashboardAuth.isConfigured()) {
     return res.status(503).json({ ok: false, error: 'Set a strong DASHBOARD_PASSWORD in .env to enable the dashboard.' });
   }
-  if (!dashboardAuth.verify(password)) {
-    loginAttempts.get(ip).push(Date.now());
+  if (!(await dashboardAuth.verify(password))) {
+    failedAttempt(ip);
     return res.status(401).json({ ok: false, error: 'Incorrect password' });
   }
   loginAttempts.delete(ip);
-  const token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, Date.now() + SESSION_TTL_MS);
-  res.cookie('perch_session', token, { httpOnly: true, secure: SECURE_COOKIE, sameSite: 'strict', maxAge: SESSION_TTL_MS });
+  access.startSession(req, res, { via: 'password', name: 'password sign-in' });
+  access.audit('dashboard_signin', { title: 'Dashboard sign-in', details: { via: 'password', ip } });
   return res.json({ ok: true });
 });
 
 app.post('/api/auth/logout', (req, res) => {
-  if (req.cookies?.perch_session) sessions.delete(req.cookies.perch_session);
-  res.clearCookie('perch_session');
+  access.endSession(req, res);
   res.json({ ok: true });
 });
 
 app.get('/api/auth/check', (req, res) => {
-  res.json({ ok: true, authenticated: isAuthenticated(req) });
+  const session = access.sessionOf(req);
+  res.json({
+    ok: true,
+    authenticated: Boolean(session),
+    user: session ? { name: session.name, via: session.via } : null,
+    methods: { discord: access.discordReady(), password: access.passwordAllowed(req) && dashboardAuth.isConfigured() }
+  });
 });
+
+// Sign in with Discord: only the bot's owners get in (src/web/dashboardAccess.js).
+app.get('/auth/discord', (req, res) => access.beginDiscord(req, res));
+app.get('/auth/discord/callback', (req, res) => access.finishDiscord(req, res));
 
 // Change the dashboard password (stored as a scrypt hash in data/dashboard_auth.json).
 app.get('/api/auth/password', requireAuth, (req, res) => res.json({ ok: true, ...dashboardAuth.info() }));
 
-app.post('/api/auth/password', requireAuth, (req, res) => {
-  const ip = req.ip || 'unknown';
+app.post('/api/auth/password', requireAuth, async (req, res) => {
+  const ip = access.clientIp(req);
   if (tooManyAttempts(ip)) return res.status(429).json({ ok: false, error: 'Too many attempts. Try again in 15 minutes.' });
   const { current, next } = req.body || {};
-  if (!dashboardAuth.verify(current)) {
-    loginAttempts.get(ip).push(Date.now());
-    return res.status(401).json({ ok: false, error: 'Your current password is not right.' });
-  }
-  if (typeof next === 'string' && dashboardAuth.verify(next)) {
-    return res.status(400).json({ ok: false, error: 'The new password is the same as the current one.' });
-  }
+  // The new one is checked first: no hashing for input that can't be a password.
   const problem = dashboardAuth.validateNew(next);
   if (problem) return res.status(400).json({ ok: false, error: problem });
+  if (!(await dashboardAuth.verify(current))) {
+    failedAttempt(ip);
+    return res.status(401).json({ ok: false, error: 'Your current password is not right.' });
+  }
+  if (await dashboardAuth.verify(next)) {
+    return res.status(400).json({ ok: false, error: 'The new password is the same as the current one.' });
+  }
   try {
-    const { updatedAt } = dashboardAuth.setPassword(next);
+    const { updatedAt } = await dashboardAuth.setPassword(next);
     // Everyone else signs in again with the new password; this browser stays signed in.
-    const keep = req.cookies?.perch_session;
-    for (const token of [...sessions.keys()]) if (token !== keep) sessions.delete(token);
+    access.endOtherSessions(req);
     db.recordBotEvent?.({ type: 'dashboard_password', title: 'Dashboard password changed', details: {} });
     return res.json({ ok: true, updatedAt });
   } catch (err) {
@@ -439,14 +466,23 @@ app.post('/api/triggers', requireAuth, (req, res) => {
   if (!config.triggers) config.triggers = { enabled: true, rules: [] };
   if (!Array.isArray(config.triggers.rules)) config.triggers.rules = [];
 
-  const id = rule.id || `trig-${Date.now()}`;
+  const matchType = ['contains', 'exact', 'regex'].includes(rule.matchType) ? rule.matchType : 'contains';
+  const trigger = String(rule.trigger).trim();
+  if (trigger.length > 200) return res.status(400).json({ error: 'Keep the trigger under 200 characters.' });
+  if (matchType === 'regex') {
+    const bad = configGuard.safePattern(trigger);
+    if (bad) return res.status(400).json({ error: bad });
+  }
+  const id = typeof rule.id === 'string' && /^[\w-]{1,60}$/.test(rule.id) ? rule.id : `trig-${Date.now()}`;
   const existingIdx = config.triggers.rules.findIndex(r => r.id === id);
   const newRule = {
     id,
-    trigger: rule.trigger.trim(),
-    matchType: rule.matchType || 'contains',
-    replyText: rule.replyText || '',
+    trigger,
+    matchType,
+    replyText: String(rule.replyText || '').slice(0, 2000),
     replyEmbed: rule.replyEmbed || null,
+    // The channels a rule is limited to are part of the rule: an edit must not drop them.
+    channels: (Array.isArray(rule.channels) ? rule.channels : (existingIdx >= 0 ? config.triggers.rules[existingIdx].channels || [] : [])).map(String).filter(x => /^\d{15,22}$/.test(x)).slice(0, 50),
     enabled: rule.enabled !== false,
     updatedAt: Date.now()
   };
@@ -485,7 +521,7 @@ app.get('/api/forum', requireAuth, (req, res) => {
 });
 
 app.post('/api/forum', requireAuth, (req, res) => {
-  const { channelId, questionTagName, solvedTagName, requireQuestionTag, autoReply, replyWithAi, triageChannel, ideasChannel } = req.body;
+  const { channelId, questionTagName, solvedTagName, requireQuestionTag, autoReply, autoTag, replyWithAi, triageChannel, ideasChannel } = req.body;
   const isId = (v) => /^\d{15,22}$/.test(String(v || ''));
   const forumId = channelId || config.helpForum?.channelId || '';
   const updatedForum = {
@@ -494,6 +530,7 @@ app.post('/api/forum', requireAuth, (req, res) => {
     solvedTagName: solvedTagName || config.helpForum?.solvedTagName || 'solved',
     requireQuestionTag: requireQuestionTag !== undefined ? Boolean(requireQuestionTag) : false,
     autoReply: autoReply !== undefined ? Boolean(autoReply) : true,
+    autoTag: autoTag !== undefined ? Boolean(autoTag) : config.helpForum?.autoTag !== false,
     replyWithAi: replyWithAi !== undefined ? Boolean(replyWithAi) : true
   };
   if (isId(forumId)) {
@@ -542,7 +579,7 @@ app.post('/api/forum/reports/:id/status', requireAuth, async (req, res) => {
   if (!client || !client.isReady()) return res.status(503).json({ error: 'Bot offline' });
   const triage = require('../services/forumTriage');
   const status = String(req.body.status || '');
-  if (!triage.STATUS_META[status]) return res.status(400).json({ error: `Unknown status (one of: ${Object.keys(triage.STATUS_META).join(', ')})` });
+  if (!Object.hasOwn(triage.STATUS_META, status)) return res.status(400).json({ error: `Unknown status (one of: ${Object.keys(triage.STATUS_META).join(', ')})` });
   const report = db.getForumReport(Number(req.params.id));
   if (!report) return res.status(404).json({ error: 'No such ticket' });
   try {
@@ -586,8 +623,9 @@ app.get('/api/forum/reports', requireAuth, (req, res) => {
 app.post('/api/forum/reap', requireAuth, async (req, res) => {
   const client = botClient.getClient();
   if (!client || !client.isReady()) return res.status(503).json({ error: 'Bot offline' });
-  const days = parseInt(req.body.days, 10) || 3;
-  if (days < 1 || days > 365) return res.status(400).json({ error: 'days must be between 1 and 365' });
+  const raw = req.body?.days;
+  const days = raw === undefined || raw === null || raw === '' ? 3 : Number(raw);
+  if (!Number.isInteger(days) || days < 1 || days > 365) return res.status(400).json({ error: 'days must be a whole number between 1 and 365' });
   try {
     const result = await forumService.reapStaleThreads(client, days);
     res.json({ ok: true, reapedCount: result.reapedCount });
@@ -627,7 +665,9 @@ app.post('/api/announcements/preview', requireAuth, (req, res) => {
 
 app.post('/api/announcements', requireAuth, async (req, res) => {
   const draft = req.body?.draft || {};
-  const at = req.body?.at ? Number(req.body.at) : null;
+  const rawAt = req.body?.at;
+  const at = rawAt === undefined || rawAt === null || rawAt === '' ? null : Number(rawAt);
+  if (at !== null && !(Number.isFinite(at) && at > 0)) return res.status(400).json({ ok: false, error: 'Pick a valid date and time for the announcement.' });
   try {
     if (at) return res.json({ ok: true, scheduled: announcer.schedule(draft, at, { by: 'dashboard' }) });
     const client = botClient.getClient();
@@ -667,7 +707,7 @@ app.post('/api/messages/send', requireAuth, async (req, res) => {
       const eb = new EmbedBuilder();
       if (embed.title) eb.setTitle(embed.title);
       if (embed.description) eb.setDescription(embed.description);
-      if (embed.color) eb.setColor(parseInt(embed.color.replace('#', ''), 16) || 0x2E7D47);
+      if (embed.color) { const c = parseInt(String(embed.color).replace('#', ''), 16); eb.setColor(Number.isFinite(c) ? c : 0x2E7D47); }
       if (embed.footer) eb.setFooter({ text: embed.footer });
       if (embed.thumbnail) eb.setThumbnail(embed.thumbnail);
       if (embed.image) eb.setImage(embed.image);
@@ -681,9 +721,9 @@ app.post('/api/messages/send', requireAuth, async (req, res) => {
 
     if (Array.isArray(buttons) && buttons.length > 0) {
       const row = new ActionRowBuilder();
-      for (const btn of buttons.slice(0, 5)) {
+      for (const [i, btn] of buttons.slice(0, 5).entries()) {
         const b = new ButtonBuilder()
-          .setCustomId(btn.id || `btn_${Date.now()}`)
+          .setCustomId(btn.id || `btn_${Date.now().toString(36)}_${i}`)
           .setLabel(btn.label || 'Button')
           .setStyle(btn.style === 'primary' ? ButtonStyle.Primary : (btn.style === 'danger' ? ButtonStyle.Danger : ButtonStyle.Secondary));
         if (btn.emoji) b.setEmoji(btn.emoji);
@@ -763,9 +803,21 @@ app.post('/api/config', requireAuth, (req, res) => {
   if (!updates || typeof updates !== 'object') {
     return res.status(400).json({ error: 'Invalid updates body' });
   }
+  const check = configGuard.validateUpdate(updates);
+  if (!check.ok) return res.status(400).json({ ok: false, error: check.error });
 
   config.saveConfig(updates);
   res.json({ ok: true, config: config.publicConfig() });
+});
+
+// The Settings tab: every setting with its current value, and saves checked against the same schema.
+app.get('/api/settings', requireAuth, (req, res) => res.json({ ok: true, groups: configGuard.settingsView() }));
+
+app.post('/api/settings', requireAuth, (req, res) => {
+  const r = configGuard.settingsUpdate(req.body?.values);
+  if (!r.ok) return res.status(400).json({ ok: false, error: r.error });
+  config.saveConfig(r.update);
+  res.json({ ok: true, restart: r.restart, message: r.restart ? 'Saved. Some of these take effect after a restart.' : 'Saved. Takes effect now.' });
 });
 
 // Preview the welcome message in the (private) mod-log channel, with PerchBot standing in for the new member.
@@ -804,6 +856,8 @@ app.post('/api/moderation', requireAuth, (req, res) => {
   const updates = {};
   if (newAutoMod) updates.automod = newAutoMod;
   if (newHoneypot) updates.honeypot = newHoneypot;
+  const check = configGuard.validateUpdate(updates);
+  if (!check.ok) return res.status(400).json({ ok: false, error: check.error });
 
   config.saveConfig(updates);
   res.json({ ok: true, message: 'Moderation rules updated.' });
@@ -916,7 +970,7 @@ app.post('/api/ai/test', requireAuth, async (req, res) => {
       trigger: 'dashboard'
     });
     const assetsDir = path.resolve(__dirname, '..', '..', 'public', 'assets');
-    const imageUrls = (response.images || []).map(p => (p.startsWith(assetsDir) ? '/assets/' + path.relative(assetsDir, p).split(path.sep).join('/') : '/api/generated/' + path.basename(p)));
+    const imageUrls = (response.images || []).filter(p => typeof p === 'string').map(p => (p.startsWith(assetsDir) ? '/assets/' + path.relative(assetsDir, p).split(path.sep).join('/') : '/api/generated/' + path.basename(p)));
     res.json({ ok: true, ...response, images: undefined, imageUrls });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -1103,6 +1157,7 @@ app.get('/api/faqs', requireAuth, (req, res) => {
 app.post('/api/faqs', requireAuth, (req, res) => {
   try {
     const id = db.saveFaq(req.body);
+    if (!id) return res.status(500).json({ ok: false, error: 'The FAQ was not saved.' });
     res.json({ ok: true, id });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -1142,7 +1197,7 @@ app.post('/api/ai/playground', requireAuth, async (req, res) => {
       model: result.model,
       effort: result.effort,
       tools: result.tools,
-      images: result.images
+      images: (result.images || []).filter(p => typeof p === 'string').map(p => `/api/generated/${path.basename(p)}`)
     });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -1200,11 +1255,13 @@ require('./reportsApi').mount(app, { isAuthenticated, requireAuth });
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
   console.error('[DASHBOARD] Unhandled error:', err.message);
-  res.status(err.status || 500).json({ error: err.type === 'entity.too.large' ? 'Payload too large' : 'Internal error' });
+  return res.status(err.status || 500).json({ error: err.type === 'entity.too.large' ? 'Payload too large' : 'Internal error' });
 });
 
 function startServer() {
+  require('./publicApi').start();
   const server = app.listen(PORT, HOST, () => {
     console.log(`[DASHBOARD] Perch AI Dashboard listening on http://${HOST}:${PORT}`);
   });

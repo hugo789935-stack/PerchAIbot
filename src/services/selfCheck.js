@@ -92,13 +92,20 @@ async function checks(client, deps = {}) {
 async function run(client, deps = {}) {
   const now = await checks(client, deps);
   const changes = [];
+  // selfcheck_alerted[id]: { at, recoveredAt } of the last posted alert and its recovery (a bare
+  // number from before counts as an un-recovered alert). A flapping check produces at most one
+  // pair of messages a day: the alert is held back when one went out in the last 24 h, and the
+  // "works again" only goes out when staff actually heard about the outage.
+  const readTold = () => db.kvGet('selfcheck_alerted', {}) || {};
+  const asObj = (v) => typeof v === 'number' ? { at: v, recoveredAt: 0 } : (v || { at: 0, recoveredAt: 0 });
   for (const [id, r] of Object.entries(now)) {
     const s = state.get(id) || { ok: true, bad: 0 };
     if (r.ok) {
-      const told = db.kvGet('selfcheck_alerted', {}) || {};
-      if (s.alerted || told[id]) {
+      const told = readTold();
+      const t = asObj(told[id]);
+      if (t.at && !t.recoveredAt && Date.now() - t.at < 24 * 3600e3) {
         changes.push(`✅ **${NAMES[id]}** works again.`);
-        delete told[id];
+        told[id] = { ...t, recoveredAt: Date.now() };
         db.kvSet('selfcheck_alerted', told);
       }
       state.set(id, { ok: true, bad: 0, detail: r.detail });
@@ -109,18 +116,20 @@ async function run(client, deps = {}) {
     // Two rounds in a row (an hour), so a blip doesn't page anyone.
     if (s.bad >= 2 && !s.alerted) {
       s.alerted = true;
-      // Already told staff in the last day (before a restart): don't say it again.
-      const told = db.kvGet('selfcheck_alerted', {}) || {};
-      if (!(told[id] && Date.now() - told[id] < 24 * 3600e3)) {
+      const told = readTold();
+      const t = asObj(told[id]);
+      // At most one alert a day per check, however often it flaps in between.
+      if (!t.at || Date.now() - t.at >= 24 * 3600e3) {
         changes.push(`⚠️ **${NAMES[id]}** isn't working: ${r.detail}`);
-        db.kvSet('selfcheck_alerted', { ...told, [id]: Date.now() });
+        told[id] = { at: Date.now(), recoveredAt: 0 };
+        db.kvSet('selfcheck_alerted', told);
       }
     }
     state.set(id, s);
   }
   if (changes.length && client) {
     const ch = await client.channels.fetch(deps.channelId || require('./releaseRadar').staffChannelId()).catch(() => null);
-    if (ch?.send) await ch.send({ content: `🩺 **PerchBot self-check**\n${changes.join('\n')}`.slice(0, 1990), allowedMentions: { parse: [] } }).catch(() => {});
+    if (ch?.send) await ch.send({ content: require('../bot/formatter').fitMessage(`🩺 **PerchBot self-check**\n${changes.join('\n')}`), allowedMentions: { parse: [] } }).catch(() => {});
     for (const c of changes) console.log(`[SELFCHECK] ${c.replace(/\*\*/g, '')}`);
   }
   return now;

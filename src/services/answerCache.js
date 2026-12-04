@@ -21,7 +21,8 @@ const entries = new Map(); // key → { answer, at, good, words, query }
 const bad = new Map(); // key → { answer, at }
 const STOP = new Set('a an the is are was were be to of in on for and or with my me i you do does can how what why when where which it its this that please pls hey hi perchbot bot'.split(' '));
 const DEICTIC = /\b(it|this|that|these|those|they|them|he|she|his|her|above|earlier|previous|same|again|also|too|eso|esto|ese|esa|este|esta|aquello|lo de|tambi[eé]n|otra vez)\b/i;
-const PERSONAL = new Set(['summarize_thread', 'get_recent_chats', 'read_conversation', 'web_search', 'read_web_page', 'about_me', 'forget_me', 'get_announcements', 'generate_image', 'get_official_media', 'get_videos', 'render_table_image']);
+// An answer is cached only when EVERY tool behind it answers with public product knowledge.
+const PUBLIC_TOOLS = new Set(['search_docs', 'get_doc_page', 'get_pricing', 'list_models', 'get_model_info', 'get_feature_info', 'get_troubleshooting', 'get_release_notes', 'compare_plans', 'recommend_model', 'estimate_pt_usage', 'get_bot_commands', 'get_perchbot_privacy', 'get_known_issues', 'search_solved_posts', 'search_github_issues']);
 
 const normalize = (s) => String(s || '').toLowerCase()
   .replace(/<@[!&]?\d+>|<#\d+>|<a?:\w+:\d+>/g, ' ')
@@ -54,12 +55,14 @@ function fresh() {
 function cacheable({ prompt, media = [], repliedTo = null, isForum = false, auto = null, analysis = {}, history = [], channelId = '', isPublic = null }) {
   if (cfg().enabled === false) return false;
   if (media.length || repliedTo || isForum || auto) return false;
+  if (!channelId) return false;
+  if (analysis.staff || analysis.owner) return false;
   if (!['question', 'howto', 'pricing'].includes(analysis.intent)) return false;
   const n = normalize(prompt);
   if (n.split(' ').length < 4 || n.length > 400) return false;
   if (DEICTIC.test(n) || STATUSY.test(n)) return false;
   if ((history || []).some(m => m.role !== 'model' && m.role !== 'assistant' && String(m.content || '').trim())) return false;
-  const pub = isPublic || (channelId ? require('../tools').isPublicChannel : () => true);
+  const pub = isPublic || require('../tools').isPublicChannel;
   return Boolean(pub(channelId));
 }
 
@@ -90,7 +93,7 @@ function get(prompt) {
 function put(prompt, result, { personal = false, authorName = '' } = {}) {
   if (cfg().enabled === false || personal) return false;
   if (!result?.answer || result.status !== 'ok' || result.images?.length) return false;
-  if ((result.tools || []).some(t => PERSONAL.has(t))) return false;
+  if ((result.tools || []).some(t => !PUBLIC_TOOLS.has(t))) return false;
   const first = String(authorName || '').split(/\s+/)[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   if (first && first.length > 2 && new RegExp(`(?<![\\p{L}\\p{N}])${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(result.answer)) return false;
   fresh();
@@ -130,4 +133,4 @@ function badNote(prompt) {
 function reset() { entries.clear(); bad.clear(); seenVersion = null; }
 const size = () => entries.size;
 
-module.exports = { cacheable, get, put, markBad, markGood, badNote, normalize, reset, size };
+module.exports = { cacheable, get, put, markBad, markGood, badNote, normalize, reset, size, PUBLIC_TOOLS };

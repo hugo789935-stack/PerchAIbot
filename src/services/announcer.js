@@ -54,7 +54,7 @@ function compose(draft) {
   const text = [ping, d.title ? `## ${d.title}` : '', d.body].filter(Boolean).join('\n');
   d.tooLong = text.length > 2000 ? text.length : 0;
   const payload = {
-    content: text.slice(0, 2000) || undefined,
+    content: require('../bot/formatter').fitMessage(text, 2000) || undefined,
     allowedMentions: d.ping === 'everyone' || d.ping === 'here' ? { parse: ['everyone'] } : d.ping === 'role' ? { parse: [], roles: [d.roleId] } : { parse: [] }
   };
   if (d.poll) {
@@ -88,7 +88,14 @@ async function post(client, draft, { by = '' } = {}) {
   // Only public, real announcements become "news" the bot tells members about.
   const everyone = ch.guild?.roles?.everyone;
   let isPublic = true;
-  try { isPublic = !everyone || Boolean(ch.permissionsFor?.(everyone)?.has('ViewChannel')); } catch (e) { isPublic = false; }
+  try {
+    if (ch.type === 12 || ch.isDMBased?.()) isPublic = false;
+    else {
+      // A thread answers permissions for its parent.
+      const where = ch.isThread?.() && ch.parent ? ch.parent : ch;
+      isPublic = !everyone || Boolean(where.permissionsFor?.(everyone)?.has('ViewChannel'));
+    }
+  } catch (e) { isPublic = false; }
   const isTest = /^\s*\[test\]/i.test(d.title || d.poll?.question || '');
   if (isPublic && !isTest) db.recordAnnouncement({
     id: `discord-${msg.id}`,
@@ -115,14 +122,20 @@ function saveQueue(q) {
   db.kvSet(QUEUE_KEY, q);
 }
 
+const POSTING_KEY = 'announce_posting';
+function posting() {
+  const q = db.kvGet(POSTING_KEY, []);
+  return Array.isArray(q) ? q : [];
+}
+
 /** Schedule a draft for a time (ms epoch). Returns the queued item. */
-function schedule(draft, at, { by = '' } = {}) {
+function schedule(draft, at, { by = '', guildId = '', userId = '' } = {}) {
   const { draft: d } = compose(draft);
   if (d.tooLong) throw new Error(`The announcement is ${d.tooLong} characters; Discord allows 2000. Shorten it or split it in two.`);
   const when = Number(at);
   if (!Number.isFinite(when) || when < Date.now() + 30 * 1000) throw new Error('Pick a time at least a minute from now.');
   if (when > Date.now() + 60 * 86400000) throw new Error('Schedule at most 60 days ahead.');
-  const item = { id: `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: when, draft: d, by, createdAt: Date.now() };
+  const item = { id: `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, at: when, draft: d, by, guildId, userId, createdAt: Date.now() };
   saveQueue([...queue(), item].sort((a, b) => a.at - b.at));
   return item;
 }
@@ -145,8 +158,10 @@ async function runDue(client, now = Date.now()) {
   const due = queue().filter(i => i.at <= now);
   if (!due.length) return 0;
   running = true;
-  // Take the due items off the queue before posting, so a slow send can never post twice.
+  // Take the due items off the queue before posting, so a slow send can never post twice. They wait in
+  // POSTING_KEY until they're sent: a restart halfway puts them back in the queue (start()).
   const dueIds = new Set(due.map(i => i.id));
+  db.kvSet(POSTING_KEY, [...posting(), ...due]);
   saveQueue(queue().filter(i => !dueIds.has(i.id)));
   let posted = 0;
   const retry = [];
@@ -159,6 +174,7 @@ async function runDue(client, now = Date.now()) {
         console.warn(`[ANNOUNCE] scheduled ${item.id} failed: ${err.message}`);
         if (now - item.at < 10 * 60 * 1000) retry.push(item);
       }
+      db.kvSet(POSTING_KEY, posting().filter(i => i.id !== item.id));
     }
   } finally {
     if (retry.length) saveQueue([...queue(), ...retry].sort((a, b) => a.at - b.at));
@@ -169,6 +185,10 @@ async function runDue(client, now = Date.now()) {
 
 function start(client) {
   if (timer) return;
+  // Taken off the queue to post when the bot stopped: back in line (at most an hour late, like a retry).
+  const stuck = posting().filter(i => Date.now() - i.at < 3600e3 && !queue().some(q => q.id === i.id));
+  if (stuck.length) { saveQueue([...queue(), ...stuck].sort((a, b) => a.at - b.at)); console.log(`[ANNOUNCE] ${stuck.length} scheduled post(s) interrupted by a restart: queued again`); }
+  db.kvSet(POSTING_KEY, []);
   timer = setInterval(() => runDue(client).catch(err => console.warn('[ANNOUNCE] timer:', err.message)), 30 * 1000);
   timer.unref?.();
 }
@@ -207,6 +227,7 @@ function parseWhen(input, now = new Date()) {
   }
   const hm = s.match(/^(\d{1,2}):(\d{2})$/);
   if (hm) {
+    if (Number(hm[1]) > 23 || Number(hm[2]) > 59) throw new Error('I could not read that time. Use "30m", "2h", "1d", "18:30" or a date like 2026-11-20 18:00.');
     const t = new Date(now);
     t.setHours(Number(hm[1]), Number(hm[2]), 0, 0);
     if (t.getTime() <= now.getTime()) t.setDate(t.getDate() + 1);

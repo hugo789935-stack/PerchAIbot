@@ -31,14 +31,14 @@ const webServer = startServer();
 startBot();
 
 let shuttingDown = false;
-function shutdown(signal) {
+function shutdown(signal, code = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`\n[${signal}] Shutting down...`);
   try { stopBot(); } catch (e) { /* ignore */ }
   const done = () => {
     try { db.close(); } catch (e) { /* ignore */ }
-    process.exit(0);
+    process.exit(code);
   };
   if (webServer) webServer.close(done);
   else done();
@@ -50,6 +50,9 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('unhandledRejection', (reason) => {
   console.error('[PROCESS] Unhandled promise rejection:', reason instanceof Error ? reason.stack : reason);
 });
+// After an uncaught exception Node's state can't be trusted (timers, listeners, half-done writes): stop
+// cleanly and let Docker (restart: unless-stopped) start a fresh copy.
 process.on('uncaughtException', (err) => {
-  console.error('[PROCESS] Uncaught exception:', err.stack || err.message);
+  console.error('[PROCESS] Uncaught exception, restarting:', err.stack || err.message);
+  shutdown('uncaughtException', 1);
 });

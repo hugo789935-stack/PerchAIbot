@@ -1,0 +1,359 @@
+{
+  "chatgpt": {
+    "id": "chatgpt",
+    "name": "ChatGPT (OpenAI)",
+    "category": "General AI assistant with coding agent (Codex) and agentic work (ChatGPT Work)",
+    "pricing_model": "Freemium monthly subscriptions per user (Go, Plus, three Pro tiers) plus per-seat Business plans billed monthly or annually, with purchasable credits for extra Codex and ChatGPT Work usage; Enterprise and Edu are sales-led.",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0/mo",
+        "limits": "Unlimited everyday text chats with GPT-6 (pricing page lists GPT-6 Luna for Free; help center says GPT-5.6 Luna powers Instant and Think for Free), subject to abuse guardrails; limited uploads, image creation, voice, deep research, memory; limited Codex and ChatGPT Work on desktop; GPT Instant context window 27K."
+      },
+      {
+        "name": "Go",
+        "price": "$8/mo (monthly only, may include ads)",
+        "limits": "Everything in Free plus more messages with tools, uploads, image creation, voice chats and longer memory; Think uses GPT-5.6 Luna (no GPT-5.6 Sol or GPT-6 Sol); limited Codex for lightweight tasks; GPT Instant context 54K, reasoning context 256K. Price shown on OpenAI's Codex pricing docs; the chatgpt.com pricing page loads prices dynamically by country."
+      },
+      {
+        "name": "Plus",
+        "price": "$20/mo (no annual option)",
+        "limits": "Everything in Go plus GPT-6 Sol thinking (Medium and High, not Extra High or Pro), GPT-6.2, GPT-6 Astra and GPT-6.1 Sol in Work and Codex, expanded messages, uploads, deep research and memory, projects, scheduled tasks, custom GPTs. Codex on web, CLI, IDE extension and iOS; estimated local Codex messages per 5-hour window: GPT-6.2 Sol 17-180, GPT-6.1 Sol 15-160, GPT-6 Luna 350-3,000, GPT-6.2 Astra 6-50; weekly limits may also apply. Extra usage via purchased credits."
+      },
+      {
+        "name": "Pro 100",
+        "price": "$100/mo",
+        "limits": "Everything in Plus plus GPT-6 Pro (powered by GPT-6 Astra) with a weekly message limit shared with GPT-5.6 Sol Pro, unlimited GPT-5.6 Sol/Terra/Luna chat (abuse guardrails), no 5-hour Codex limit (weekly allowance applies), 128K Instant and 400K reasoning context, Dots always-on agent, monthly API credits. No Ultrafast."
+      },
+      {
+        "name": "Pro 200",
+        "price": "$200/mo",
+        "limits": "More Work and Codex usage and higher GPT-6 Pro weekly limit than Pro 100; Ultrafast only for GPT-6.2 Sol in Codex; when the GPT-6 Pro weekly limit is reached ChatGPT switches to GPT-5.6 Thinking at Medium; monthly API credits."
+      },
+      {
+        "name": "Pro 500",
+        "price": "$500/mo",
+        "limits": "Highest included usage of the Pro tiers; includes Ultrafast for GPT-6 Astra and GPT-6.1 Sol (consumes included usage at 8x the Standard rate, credits at 6x); monthly API credits."
+      },
+      {
+        "name": "Business Standard seat",
+        "price": "$25/user/mo monthly or $20/user/mo billed annually",
+        "limits": "ChatGPT, ChatGPT Work and Codex with baseline limits (same Codex 5-hour estimates as Plus), GPTs, Projects, Company Knowledge, ChatGPT Agent, Deep Research, SAML SSO, MFA, no training on business data by default; workspace credits extend usage. Help center says a workspace can start with 1 paid seat (Codex docs still say 2+ users)."
+      },
+      {
+        "name": "Business Premium seat",
+        "price": "$125/user/mo monthly or $100/user/mo billed annually",
+        "limits": "Same access as Standard with higher ChatGPT Work and Codex usage and no five-hour usage limit; seats can be mixed and reassigned; workspace credits for overage."
+      },
+      {
+        "name": "Enterprise / Edu",
+        "price": "Contact sales",
+        "limits": "Everything in Business plus priority processing, SCIM, EKM, RBAC, Compliance API, data retention and residency controls; with flexible pricing there are no fixed rate limits and usage scales with credits."
+      }
+    ],
+    "key_features": [
+      "Codex coding agent included on every plan (desktop app, CLI, IDE extension, cloud, GitHub code review, Slack and Linear integrations)",
+      "ChatGPT Work agentic product sharing allowance and credits with Codex",
+      "Pay-as-you-go credits after included limits (for example GPT-6.2 Sol 50 credits per 1M input tokens, 250 per 1M output); USD billing for GPT-6.2 Sol $2 input / $10 output per 1M tokens",
+      "Fast (2x to 2.5x allowance) and Ultrafast (6x to 8x) speed modes",
+      "Deep research, image generation, voice with video, memory, projects, scheduled tasks, Sites, plugins and skills",
+      "Pro tiers include monthly API credits and Dots always-on agent",
+      "Sign in with ChatGPT lets third-party tools draw from a user's plan allowance"
+    ],
+    "strengths": "Broadest consumer tier ladder from $0 to $500 with a coding agent (Codex) bundled into every plan, and published per-5-hour Codex message estimates for Plus and Business. Usage beyond the plan can be extended with credits instead of forcing an upgrade.",
+    "limitations": "Exact chat message caps are not published for paid plans (limits described as Limited, Expanded or estimates), and GPT-6 Pro has weekly limits even on Pro. Go, Plus and Pro are monthly only with no annual discount, and Go may show ads.",
+    "sources": [
+      {
+        "url": "https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus",
+        "quote": "ChatGPT Plus is a subscription plan that provides enhanced access to the ChatGPT web app for $20/month."
+      },
+      {
+        "url": "https://help.openai.com/en/articles/9793128-what-is-chatgpt-pro",
+        "quote": "Plan Monthly price (USD) Ultrafast Pro 100 $100 Not included Pro 200 $200 GPT-6.2 Sol in Codex only Pro 500 $500 Included"
+      },
+      {
+        "url": "https://learn.chatgpt.com/docs/pricing",
+        "quote": "Go Use Codex for lightweight coding tasks. $8 /month ... Plus Power a few focused coding sessions each week. $20 /month"
+      },
+      {
+        "url": "https://learn.chatgpt.com/docs/pricing",
+        "quote": "The estimates below show local messages per five-hour period for Plus and Standard Business. Pro plans currently have no five-hour limit."
+      },
+      {
+        "url": "https://help.openai.com/en/articles/8792828-chatgpt-business-overview",
+        "quote": "Standard seat Monthly plan: $25 per user per month Annual plan: $20 per user per month, billed annually"
+      },
+      {
+        "url": "https://help.openai.com/en/articles/8792828-chatgpt-business-overview",
+        "quote": "Premium seats cost $100 per user per month when billed annually, or $125 per user per month when billed monthly."
+      },
+      {
+        "url": "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt",
+        "quote": "GPT-6 Pro has usage limits. A Pro subscription does not include unlimited use of the GPT-6 Pro model."
+      },
+      {
+        "url": "https://chatgpt.com/pricing",
+        "quote": "Unlimited text chats with GPT-6 Limited messages with uploads Limited image creation"
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "claude": {
+    "id": "claude",
+    "name": "Claude (Anthropic)",
+    "category": "General AI assistant with bundled coding agent (Claude Code) and agentic work (Claude Cowork)",
+    "pricing_model": "Freemium individual subscriptions (Pro, Max, Ultra) and per-seat Team plans with 5-hour and weekly usage limits shared across chat and Claude Code, optional usage credits at API rates after limits, and Enterprise at $20 per seat plus usage billed at API rates.",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0/mo",
+        "limits": "Limited usage every 5 hours and every week; Sonnet and Haiku (no Opus, no Fable); up to 5 Projects; chat, web search, file creation and code execution, memory, connectors, Artifacts, Claude Design, Slides and Docs. No Claude Code."
+      },
+      {
+        "name": "Pro",
+        "price": "$20/mo monthly, or $17/mo with annual billing ($200 billed up front)",
+        "limits": "Baseline paid usage (1x) every 5 hours and every week; at least 5x Free usage per 5-hour session; Opus, Sonnet, Haiku; Fable only paid with usage credits; Claude Code (terminal and IDE) shares the same limits as chat; Research, Projects, Claude in Chrome and Microsoft 365, scheduled tasks; context up to 1M tokens depending on model. Usage credits available after hitting limits."
+      },
+      {
+        "name": "Max",
+        "price": "$100/mo (monthly only)",
+        "limits": "5x Pro usage every 5 hours and every week; separate weekly Fable limit (Fable included up to 50% of weekly limits); priority access at high traffic and early access to features; $100/month in Claude API credits (cannot be used in Claude Code or the apps)."
+      },
+      {
+        "name": "Ultra",
+        "price": "$200/mo (monthly only)",
+        "limits": "10x Pro usage every week with no 5-hour limit for verified accounts (temporary 5-hour limit until verified); separate weekly Fable limit (up to 50% of weekly limits); $200/month in API credits. Replaces the former Max 20x plan at the same price."
+      },
+      {
+        "name": "Team Standard seat",
+        "price": "$25/seat/mo monthly, or $20/seat/mo billed annually",
+        "limits": "For teams of 2 to 150; more usage than Pro; Claude Code and Claude Cowork, Design, Data, Science, enterprise search, SSO, central billing, no model training on content by default; usage credits available; up to $500/month pooled API credits per team."
+      },
+      {
+        "name": "Team Premium seat",
+        "price": "$125/seat/mo monthly, or $100/seat/mo billed annually",
+        "limits": "5x the usage of Standard seats; Fable up to 50% of weekly limits on premium seats; seat types can be mixed."
+      },
+      {
+        "name": "Enterprise",
+        "price": "$20/seat/mo billed annually plus usage at API rates (20 seat minimum)",
+        "limits": "All Team features plus admin spend limits, RBAC, SCIM, audit logs, Compliance API, custom data retention, IP allowlisting, HIPAA-ready option, Claude Security (beta); usage cost scales with model and task. Self-serve or sales-assisted."
+      }
+    ],
+    "key_features": [
+      "Claude Code included in all paid plans (terminal, VS Code, Cursor, JetBrains) drawing from the same usage pool as chat",
+      "Usage limits are a 5-hour session window plus a weekly cap, with a separate weekly Fable cap on Max and Ultra",
+      "Usage credits let paid plans keep working at standard API rates after hitting limits; Claude Console API credits as an alternative",
+      "Monthly API credits included: $100 on Max, $200 on Ultra, up to $500 pooled on Team",
+      "Claude Cowork for long background tasks, Research, Projects, Artifacts, Claude Design, Slides, Docs, Data, Sheets and Whiteboards (beta)",
+      "Context window up to 1M tokens on newest models for paid plans",
+      "API pricing for reference: Opus 5.5 $4 input / $20 output per million tokens, Sonnet 5.5 $2 / $10, Fable 5.2 $8 / $40"
+    ],
+    "strengths": "Simple multiplier-based tiers (Max 5x Pro, Ultra 10x Pro weekly, Team Premium 5x Standard) with Claude Code bundled into every paid plan and a single shared usage pool. Ultra removes the 5-hour window for verified accounts and higher tiers include monthly API credits.",
+    "limitations": "Anthropic publishes no fixed message counts, only relative multipliers, and reserves the right to add weekly, monthly or model-specific caps. Max and Ultra are monthly only, Fable is not included in Pro except via paid usage credits, and included API credits cannot be spent in Claude Code or the apps.",
+    "sources": [
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Pro For everyday work $17 Per month with annual subscription discount ( $200 billed up front). $20 if billed monthly."
+      },
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Max For all-day work $100 Per month ... 5x Pro usage every 5 hours and every week*"
+      },
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Ultra For your longest tasks $200 Per month ... No 5-hour limit ‡ 10x Pro usage every week*"
+      },
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Standard seat All Claude features, plus more usage than Pro* $20 Per seat / month if billed annually. $25 if billed monthly. Premium seat 5x more usage than standard seats* $100 Per seat / month if billed annually. $125 if billed monthly."
+      },
+      {
+        "url": "https://claude.com/pricing",
+        "quote": "Seat price + usage at API rates US$20/seat/month, billed annually, 20 seat minimum."
+      },
+      {
+        "url": "https://support.claude.com/en/articles/11049741-what-is-the-max-plan",
+        "quote": "The Max plan is available for $100 per month."
+      },
+      {
+        "url": "https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan",
+        "quote": "The Ultra plan is available for $200 per month."
+      },
+      {
+        "url": "https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan",
+        "quote": "Pro and Max plans have a five-hour session limit and a weekly limit. Ultra plans have a weekly limit, and verified Ultra accounts don't have a five-hour session limit."
+      },
+      {
+        "url": "https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work",
+        "quote": "Paid plans have two types of usage limits: a session limit that resets every five hours, and weekly limits that reset once every week."
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "gemini": {
+    "id": "gemini",
+    "name": "Google Gemini (Google AI plans)",
+    "category": "General AI assistant bundled with Google One storage, Workspace apps and coding agents (Jules, Antigravity)",
+    "pricing_model": "Freemium monthly Google AI subscriptions (Plus, Pro, two Ultra tiers) sold through Google One with compute-based limits that refresh every 5 hours up to a weekly cap, optional AI credits on Pro and Ultra, and per-seat business editions via Google Workspace and Gemini Enterprise.",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0/mo",
+        "limits": "Standard compute-based limits refreshing every 5 hours up to a weekly limit; 32K token context window; auto model selection, image generation, Deep Research (may be unavailable at high demand), Gemini Live, Canvas, Skills, limited Google Flow; 15 GB storage. Jules free tier: 15 tasks per rolling 24 hours, 3 concurrent. Antigravity: baseline agent quota refreshed weekly."
+      },
+      {
+        "name": "Google AI Plus",
+        "price": "$4.99/mo (US)",
+        "limits": "2x Free usage limits; Gemini 4 Hydrogen; 128K token context window; video generation and Daily Brief; 200 Google Flow credits; Gemini in Gmail, Vids and more; Chrome auto browse; 400 GB storage; share with up to 5 family members."
+      },
+      {
+        "name": "Google AI Pro",
+        "price": "$19.99/mo (US)",
+        "limits": "4x Free usage limits; Gemini 4 Neon and Gemini 4 Hydrogen; 1M token context window (about 1,500 pages or 30,000 lines of code); 1,000 Flow credits; Antigravity agent quota refreshed every 5 hours with higher weekly limits; Jules in Pro: 100 tasks per rolling 24 hours, 15 concurrent; 200 Colab compute units per month; $10 monthly Google Cloud credits; YouTube Premium Lite; 5 TB storage; AI credits purchasable after limits."
+      },
+      {
+        "name": "Google AI Ultra (5x)",
+        "price": "$99.99/mo (US)",
+        "limits": "5x AI Pro usage limits; highest access to Gemini 4 Carbon, Neon and Hydrogen; 10,000 Flow credits; higher Antigravity rate limits; Jules in Ultra: 300 tasks per rolling 24 hours, 60 concurrent; Project Genie; Tasks in Gemini early access; 2,000 Colab compute units; $40 monthly Google Cloud credits; YouTube Premium family plan; storage from 20 TB."
+      },
+      {
+        "name": "Google AI Ultra (20x)",
+        "price": "$199.99/mo (US)",
+        "limits": "20x AI Pro usage limits; 25,000 Flow credits; highest Antigravity rate limits; otherwise same benefits as Ultra 5x."
+      },
+      {
+        "name": "Gemini with Google Workspace (business)",
+        "price": "From $14/seat/mo",
+        "limits": "Gemini app, Gemini Notebook, AI in Gmail, Docs, Sheets, Meet; data not used for training or ads; 2 TB pooled storage per user; up to 300 seats."
+      },
+      {
+        "name": "Gemini Enterprise",
+        "price": "From $30/seat/mo",
+        "limits": "Higher Gemini usage limits, enterprise connectors (Microsoft 365, Jira, HubSpot), agent builder and prebuilt agents, VPC-SC and CMEK, up to 75 GiB pooled storage per seat, unlimited seats; Business edition for up to 300 users; Antigravity available to eligible Standard/Plus customers."
+      }
+    ],
+    "key_features": [
+      "Limits refresh every 5 hours until a weekly cap is reached; multipliers are 2x (Plus), 4x (Pro), and 5x or 20x of Pro (Ultra)",
+      "After hitting a limit, subscribers continue on Flash-Lite; Pro and Ultra can buy AI credits charged at standard API pricing",
+      "Jules asynchronous coding agent with daily task caps (15 / 100 / 300) and concurrency caps (3 / 15 / 60)",
+      "Google Antigravity agentic development platform (app, CLI, IDE extensions, SDK) with 5-hour refreshed quotas on Pro and Ultra and access to Claude and GPT-OSS models",
+      "Bundled Google One storage (400 GB to 20 TB+), YouTube Premium, Google Home Premium and family sharing up to 5 people",
+      "Google Flow video studio credits, Deep Research, Gemini in Chrome auto browse, Gemini in Gmail and Docs"
+    ],
+    "strengths": "Cheapest paid entry point ($4.99 Plus) and strong bundle value with storage, YouTube Premium and Workspace app integration, plus published coding agent quotas for Jules. The 1M token context on Pro and Ultra is clearly documented.",
+    "limitations": "Exact message counts are not published, only multipliers of an unspecified standard limit, and Google states limits may change without notice. Business plans are separate products (Workspace and Gemini Enterprise), and paid Jules plans are only available on personal @gmail.com accounts.",
+    "sources": [
+      {
+        "url": "https://gemini.google/us/subscriptions/?hl=en",
+        "quote": "Google AI Plus ... $4.99 / month Get 2x higher usage access than Free"
+      },
+      {
+        "url": "https://gemini.google/us/subscriptions/?hl=en",
+        "quote": "Google AI Pro ... $19.99 / month Get 4x higher usage access than Free"
+      },
+      {
+        "url": "https://gemini.google/us/subscriptions/?hl=en",
+        "quote": "Starting at: $99.99 / month $99.99 / month: 5x higher usage limits vs. AI Pro $199.99 / month: 20x higher usage limits vs. AI Pro"
+      },
+      {
+        "url": "https://gemini.google/us/subscriptions/?hl=en",
+        "quote": "Gemini with Google Workspace ... Starting at: $14 USD per seat per month ... Gemini Enterprise ... Starting at: $30 USD per seat per month"
+      },
+      {
+        "url": "https://support.google.com/gemini/answer/16275805?hl=en",
+        "quote": "Your limit refreshes every 5 hours until you reach your weekly limit. ... AI Ultra 5x or 20x higher than AI Pro limits depending on your subscription"
+      },
+      {
+        "url": "https://jules.google/docs/usage-limits/",
+        "quote": "Daily Tasks (rolling 24 hours) 15 100 300 Concurrent Tasks 3 15 60"
+      },
+      {
+        "url": "https://antigravity.google/pricing",
+        "quote": "Google AI Pro ... Generous agent quota refreshed every 5 hours and higher weekly limits"
+      },
+      {
+        "url": "https://one.google.com/about/google-ai-plans/?hl=en&gl=US",
+        "quote": "10 US$ en créditos mensuales de Google Cloud de Google Developer Program"
+      }
+    ],
+    "verified": true,
+    "checked": "2026-11-24"
+  },
+  "supergrok": {
+    "id": "supergrok",
+    "name": "SuperGrok (xAI Grok)",
+    "category": "General AI assistant with image and video generation (Grok Imagine) and coding agent (Grok Build)",
+    "pricing_model": "Freemium monthly subscriptions (SuperGrok and SuperGrok Heavy) with weekly usage limits and purchasable extra usage credits, plus a Business plan; prices could not be read from an official page.",
+    "plans": [
+      {
+        "name": "Free",
+        "price": "$0/mo",
+        "limits": "Free tier listed in grok.com structured data (offer price 0 USD); text and voice chat, image and video generation, real-time web search, code. Exact caps not readable."
+      },
+      {
+        "name": "SuperGrok",
+        "price": "Unverified (not displayed in page HTML; internal product ID on grok.com/plans is grok.pro.monthly.30)",
+        "limits": "Benefits listed in grok.com/plans config: longer conversations in Chat, higher usage on Grok Imagine 1.0, higher usage on Voice Mode and Companions, early access to new features. Weekly usage limits per help center article titles; numbers not readable."
+      },
+      {
+        "name": "SuperGrok Heavy",
+        "price": "Unverified (not displayed; internal product ID supergrok.pro.monthly.300)",
+        "limits": "Grok Build (coding agent) on web is gated with the message 'SuperGrok Heavy subscription required'; Heavy mode is described as 'Team of Experts · Grok 4.7'. A config flag suggests X Premium+ also reaches the Heavy paywall. Exact limits not readable."
+      },
+      {
+        "name": "Business / Teams",
+        "price": "Unverified (grok.com/plans/business renders client-side only)",
+        "limits": "Help center sitemap lists Teams articles (what are teams, managing team members, auto-adding users by organization domain); details not readable."
+      }
+    ],
+    "key_features": [
+      "Grok 4.7 models with a Heavy 'Team of Experts' mode",
+      "Grok Imagine 1.0 image and video generation",
+      "Voice Mode with many voices and Companions",
+      "Grok Build coding agent (npm package @xai-official/grok) gated to SuperGrok Heavy on web",
+      "Weekly usage limits with extra usage credits, top-ups and auto top-up (per official help center article titles)",
+      "Connectors, skills, projects, scheduled tasks and file uploads up to 150 MB"
+    ],
+    "strengths": "Bundles chat, image and video generation and a coding agent in one subscription, with a top Heavy tier for multi-agent reasoning. Official help center indicates extra usage can be bought via credits instead of upgrading.",
+    "limitations": "Prices and exact limits could not be verified: grok.com/plans and /plans/business render prices client-side, grok.com/help pages redirect to the home page, and x.ai and help.x.com returned Cloudflare 403 blocks. Grok Build appears restricted to the most expensive Heavy tier on web.",
+    "sources": [
+      {
+        "url": "https://grok.com/plans",
+        "quote": "\"id\":\"grok.pro.monthly.30\" ... \"tier\":\"grokPro\" ... \"Longer conversations in Chat\",\"Higher usage on Grok Imagine 1.0\""
+      },
+      {
+        "url": "https://grok.com/plans",
+        "quote": "\"id\":\"supergrok.pro.monthly.300\" ... \"tier\":\"superGrokPro\""
+      },
+      {
+        "url": "https://grok.com/plans",
+        "quote": "\"message\":\"SuperGrok Heavy subscription required\""
+      },
+      {
+        "url": "https://grok.com/sitemap.xml",
+        "quote": "https://grok.com/help/usage-and-limits/how-do-supergroks-weekly-usage-limits-work"
+      },
+      {
+        "url": "https://grok.com/plans/business",
+        "quote": "Page text is only 'Plans - Grok Skip to main content'; prices load client-side (unread)"
+      },
+      {
+        "url": "https://grok.com/help/models-and-usage/usage-limits",
+        "quote": "HTTP 302 redirect to https://grok.com/ (unread)"
+      },
+      {
+        "url": "https://x.ai/grok",
+        "quote": "Cloudflare 'Sorry, you have been blocked' (HTTP 403, unread)"
+      },
+      {
+        "url": "https://help.x.com/en/using-x/x-premium",
+        "quote": "HTTP 403 (unread)"
+      }
+    ],
+    "verified": false,
+    "checked": "2026-11-24"
+  }
+}

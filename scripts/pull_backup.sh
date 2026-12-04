@@ -5,7 +5,9 @@
 # Each copy is checked (gzip and SQLite's quick_check) before it counts; a broken one is kept aside as
 # *.corrupt and the older good ones stay.
 set -e
-HOST="${PERCH_HOST:-root@172.104.249.218}"
+# The server lives in .perch-host (not in git) or PERCH_HOST.
+HOST="${PERCH_HOST:-$(cat "$(dirname "$0")/../.perch-host" 2>/dev/null)}"
+[ -n "$HOST" ] || { echo "Set PERCH_HOST=user@server or write it to .perch-host" >&2; exit 2; }
 KEY="${PERCH_SSH_KEY:-$HOME/.ssh/perch_repro_ed25519}"
 DEST="${PERCH_BACKUP_DIR:-$HOME/PerchBot-backups}"
 mkdir -p "$DEST"

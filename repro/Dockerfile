@@ -27,7 +27,7 @@ RUN set -e; for m in $NODE_MAJORS; do \
     mkdir -p /opt/node/22 && ln -s /usr/local/bin /opt/node/22/bin
 
 WORKDIR /runner
-COPY runner.js ./
+COPY runner.js weblogin.js signedInGuard.js ./
 RUN mkdir -p /jobs /cache && chown node:node /jobs /cache
 USER node
 ENV JOBS_DIR=/jobs CACHE_DIR=/cache NODE_DIR=/opt/node

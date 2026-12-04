@@ -137,7 +137,7 @@ function backgroundModels() {
 /** What answers a normal text question right now, for the bot's "what model are you?" line. */
 function describeModel(models) {
   const first = buildChain(models, { contents: [{ role: 'user', parts: [{ text: 'hi' }] }] })[0] || (models || [])[0] || '';
-  if (oai.isOai(first)) return `${oai.label(first)}, through ${oai.providerLabel(first)}`;
+  if (oai.isOai(first)) return oai.label(first) === oai.providerLabel(first) ? oai.label(first) : `${oai.label(first)}, through ${oai.providerLabel(first)}`;
   return `Google's ${modelLabel(first)} via Google Cloud`;
 }
 
@@ -349,7 +349,7 @@ async function generateOai(model, body, { timeoutMs, signal }) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const res = await fetch(`${p.baseUrl}/chat/completions`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', ...(p.apiKey ? { authorization: `Bearer ${p.apiKey}` } : {}) },
+        headers: { 'content-type': 'application/json', ...(p.headers || {}), ...(p.apiKey ? { authorization: `Bearer ${p.apiKey}` } : {}) },
         body: JSON.stringify(req),
         signal: controller.signal
       });

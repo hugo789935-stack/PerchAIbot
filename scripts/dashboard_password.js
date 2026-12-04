@@ -27,17 +27,17 @@ function askHidden(question) {
     stdin.resume();
     stdin.setEncoding('utf8');
     let value = '';
-    const onData = (ch) => {
-      if (ch === '\u0003') { stdout.write('\n'); process.exit(130); } // Ctrl+C
-      if (ch === '\r' || ch === '\n' || ch === '\u0004') {
-        stdin.setRawMode(false);
-        stdin.pause();
-        stdin.removeListener('data', onData);
-        stdout.write('\n');
-        return resolve(value);
+    const done = () => { stdin.setRawMode(false); stdin.pause(); stdin.removeListener('data', onData); stdout.write('\n'); };
+    // A paste arrives as one chunk, often wrapped in bracketed-paste escapes and ending in a line break:
+    // read it key by key, drop escape sequences and stop at the first Enter.
+    const onData = (chunk) => {
+      const keys = String(chunk).replace(/\u001b\[[0-9;]*[~A-Za-z]/g, '');
+      for (const ch of keys) {
+        if (ch === '\u0003') { done(); process.exit(130); } // Ctrl+C: the terminal goes back to normal first
+        if (ch === '\r' || ch === '\n' || ch === '\u0004') { done(); return resolve(value); }
+        if (ch === '\u007f' || ch === '\b') { value = value.slice(0, -1); continue; }
+        if (ch >= ' ') value += ch;
       }
-      if (ch === '\u007f' || ch === '\b') { value = value.slice(0, -1); return; }
-      value += ch;
     };
     stdin.on('data', onData);
   });
@@ -56,7 +56,7 @@ async function main() {
   if (problem) throw new Error(problem);
   const second = await askHidden('Type it again: ');
   if (first !== second) throw new Error('The two passwords do not match. Nothing changed.');
-  auth.setPassword(first);
+  await auth.setPassword(first);
   console.log(`Saved. Sign in to the dashboard with the new password (stored as a hash in ${auth.authFile()}).`);
 }
 

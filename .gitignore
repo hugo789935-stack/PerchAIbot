@@ -33,3 +33,10 @@ data/phishing_domains.txt
 # Rendered tutorial videos
 output/
 .modal-venv/
+__pycache__/
+
+# Deploy target (server address)
+.perch-host
+
+# Built legal site (scripts/build_legal_site.js)
+legal/site/

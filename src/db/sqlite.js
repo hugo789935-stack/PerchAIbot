@@ -331,6 +331,23 @@ const MIGRATIONS = [
       // Profiles were learned without asking until now: none is kept, members opt in with "remember me".
       database.exec('DELETE FROM member_profiles;');
     }
+  },
+  {
+    version: 8,
+    name: 'implicit feedback: the asker replying "thanks, that worked" or "that is wrong"',
+    up(database) {
+      // +1 / -1 from the asker's own reply to an answer (src/services/feedback.js).
+      addColumn(database, 'answer_feedback', 'implicit', 'INTEGER DEFAULT 0');
+    }
+  },
+  {
+    version: 9,
+    name: 'forum_reports.status_changed_at: when the status really changed, not any edit',
+    up(database) {
+      addColumn(database, 'forum_reports', 'status_changed_at', 'INTEGER');
+      // What is already there: the best known time is the last edit.
+      database.exec('UPDATE forum_reports SET status_changed_at = updated_at WHERE status_changed_at IS NULL');
+    }
   }
 ];
 
@@ -488,6 +505,13 @@ function isMessageArchived(id) {
 
 // Keys, passwords, card numbers and IBANs are never stored, whatever table (linkSafety.redactSecrets).
 const scrub = (v) => { try { return require('../services/linkSafety').redactSecrets(v); } catch (e) { return v; } };
+/** The same through every string in an object or array (a model's analysis can quote what it read). */
+const scrubDeep = (v, depth = 0) => {
+  if (typeof v === 'string') return scrub(v);
+  if (!v || typeof v !== 'object' || depth > 8) return v;
+  if (Array.isArray(v)) return v.map(x => scrubDeep(x, depth + 1));
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scrubDeep(x, depth + 1)]));
+};
 
 function archiveMessage(msg) {
   try {
@@ -496,33 +520,36 @@ function archiveMessage(msg) {
     const priv = config.helpForum?.privacy?.channelId;
     if (priv && (msg.channel?.parentId === priv || msg.channelId === priv || msg.channel?.id === priv)) return false;
     // Older than the retention window: housekeeping would delete it again right away.
-    const days = Number(config.retention?.messagesDays ?? 90);
-    if (msg.createdTimestamp && days > 0 && msg.createdTimestamp < Date.now() - days * 86400000) return false;
+    const retentionDays = days(config.retention?.messagesDays, 90);
+    if (msg.createdTimestamp && msg.createdTimestamp < Date.now() - retentionDays * 86400000) return false;
     getDb();
-    const res = stmt(`
-      INSERT INTO messages (id, channel_id, guild_id, author_id, author_tag, content, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO NOTHING
-    `).run(
-      String(msg.id),
-      String(msg.channelId || msg.channel?.id || ''),
-      String(msg.guildId || ''),
-      String(msg.author?.id || msg.authorId || 'unknown'),
-      msg.author?.tag || msg.author?.username || msg.authorTag || 'User',
-      scrub(msg.content || ''),
-      msg.createdTimestamp || Date.now()
-    );
-    if (res.changes === 0) return false;
-
-    if (msg.attachments && msg.attachments.size > 0) {
-      const ins = stmt(`
-        INSERT INTO attachments (id, message_id, filename, url, size, content_type)
-        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
-      `);
-      for (const [, att] of msg.attachments) {
-        ins.run(String(att.id), String(msg.id), att.name || 'attachment', att.url, att.size || 0, att.contentType || '');
+    let exists = false;
+    tx(() => {
+      const res = stmt(`
+        INSERT INTO messages (id, channel_id, guild_id, author_id, author_tag, content, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO NOTHING
+      `).run(
+        String(msg.id),
+        String(msg.channelId || msg.channel?.id || ''),
+        String(msg.guildId || ''),
+        String(msg.author?.id || msg.authorId || 'unknown'),
+        msg.author?.tag || msg.author?.username || msg.authorTag || 'User',
+        scrub(msg.content || ''),
+        msg.createdTimestamp || Date.now()
+      );
+      exists = res.changes === 0;
+      if (msg.attachments && msg.attachments.size > 0) {
+        const ins = stmt(`
+          INSERT INTO attachments (id, message_id, filename, url, size, content_type)
+          VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
+        `);
+        for (const [, att] of msg.attachments) {
+          ins.run(String(att.id), String(msg.id), att.name || 'attachment', att.url, att.size || 0, att.contentType || '');
+        }
       }
-    }
+    });
+    if (exists) return false;
     return true;
   } catch (err) {
     console.error('[DB] Failed to archive message:', err.message);
@@ -533,9 +560,37 @@ function archiveMessage(msg) {
 function updateArchivedMessage(msg) {
   try {
     if (!msg?.id || typeof msg.content !== 'string') return false;
-    return stmt('UPDATE messages SET content = ? WHERE id = ?').run(scrub(msg.content), String(msg.id)).changes > 0;
+    let changed = false;
+    tx(() => {
+      changed = stmt('UPDATE messages SET content = ? WHERE id = ?').run(scrub(msg.content), String(msg.id)).changes > 0;
+      // An edit can add or remove files: mirror the collection. A partial message carries no attachments info: leave them alone.
+      if (msg.attachments && typeof msg.attachments.keys === 'function') {
+        const ids = [...msg.attachments.keys()].map(String);
+        const kept = ids.length ? `(${ids.map(() => '?').join(',')})` : "('')";
+        stmt(`DELETE FROM attachments WHERE message_id = ? AND id NOT IN ${kept}`).run(String(msg.id), ...ids);
+        const ins = stmt(`INSERT INTO attachments (id, message_id, filename, url, size, content_type) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`);
+        for (const [, att] of msg.attachments) {
+          ins.run(String(att.id), String(msg.id), att.name || 'attachment', att.url, att.size || 0, att.contentType || '');
+        }
+      }
+    });
+    return changed;
   } catch (e) {
     return false;
+  }
+}
+
+function deleteArchivedChannel(channelId) {
+  try {
+    const id = String(channelId);
+    let n = 0;
+    tx(() => {
+      stmt('DELETE FROM attachments WHERE message_id IN (SELECT id FROM messages WHERE channel_id = ?)').run(id);
+      n = stmt('DELETE FROM messages WHERE channel_id = ?').run(id).changes;
+    });
+    return n;
+  } catch (e) {
+    return 0;
   }
 }
 
@@ -566,8 +621,29 @@ function searchMessages(query, limit = 50, { channelId = null } = {}) {
     return channelId ? stmt(base).all(fts, channelId, safeLimit) : stmt(base).all(fts, safeLimit);
   } catch (err) {
     const like = `%${String(query).slice(0, 100)}%`;
-    return stmt('SELECT * FROM messages WHERE content LIKE ? OR author_tag LIKE ? ORDER BY created_at DESC LIMIT ?')
-      .all(like, like, safeLimit);
+    return channelId
+      ? stmt('SELECT * FROM messages WHERE (content LIKE ? OR author_tag LIKE ?) AND channel_id = ? ORDER BY created_at DESC LIMIT ?').all(like, like, channelId, safeLimit)
+      : stmt('SELECT * FROM messages WHERE content LIKE ? OR author_tag LIKE ? ORDER BY created_at DESC LIMIT ?').all(like, like, safeLimit);
+  }
+}
+
+/** How many messages of a channel the archive has. */
+function countChannelMessages(channelId) {
+  try { getDb(); return stmt('SELECT COUNT(*) AS n FROM messages WHERE channel_id = ?').get(String(channelId ?? '')).n; } catch (e) { return 0; }
+}
+
+/** The first `first` and the last `last` messages of a channel, oldest → newest, none twice (a thread's start and its latest). */
+function channelMessageEnds(channelId, first = 5, last = 25) {
+  try {
+    getDb();
+    const id = String(channelId ?? '');
+    const head = first > 0 ? stmt('SELECT * FROM messages WHERE channel_id = ? ORDER BY created_at ASC, id ASC LIMIT ?').all(id, Math.floor(first)) : [];
+    const tail = last > 0 ? stmt('SELECT * FROM messages WHERE channel_id = ? ORDER BY created_at DESC, id DESC LIMIT ?').all(id, Math.floor(last)).reverse() : [];
+    const seen = new Set(head.map(m => m.id));
+    return [...head, ...tail.filter(m => !seen.has(m.id))];
+  } catch (err) {
+    console.error('[DB] channelMessageEnds error:', err.message);
+    return [];
   }
 }
 
@@ -606,14 +682,23 @@ function getAnswerFeedback(messageId) {
   try { getDb(); return stmt('SELECT * FROM answer_feedback WHERE message_id = ?').get(String(messageId)) || null; } catch (e) { return null; }
 }
 
-function setAnswerFeedback(messageId, { up, down, removed }) {
+function setAnswerFeedback(messageId, { up, down, removed, implicit }) {
   try {
     getDb();
     const r = stmt('SELECT * FROM answer_feedback WHERE message_id = ?').get(String(messageId));
     if (!r) return null;
-    stmt('UPDATE answer_feedback SET up = ?, down = ?, removed = ?, updated_at = ? WHERE message_id = ?')
-      .run(up ?? r.up, down ?? r.down, removed ?? r.removed, Date.now(), String(messageId));
-    return { ...r, up: up ?? r.up, down: down ?? r.down, removed: removed ?? r.removed };
+    stmt('UPDATE answer_feedback SET up = ?, down = ?, removed = ?, implicit = ?, updated_at = ? WHERE message_id = ?')
+      .run(up ?? r.up, down ?? r.down, removed ?? r.removed, implicit ?? r.implicit ?? 0, Date.now(), String(messageId));
+    return { ...r, up: up ?? r.up, down: down ?? r.down, removed: removed ?? r.removed, implicit: implicit ?? r.implicit ?? 0 };
+  } catch (e) { return null; }
+}
+
+/** The newest answer the bot gave this member in this channel, if it is recent. */
+function lastAnswerTo(channelId, userId, withinMs = 30 * 60000) {
+  try {
+    getDb();
+    return stmt('SELECT * FROM answer_feedback WHERE channel_id = ? AND user_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 1')
+      .get(String(channelId), String(userId), Date.now() - withinMs) || null;
   } catch (e) { return null; }
 }
 
@@ -642,6 +727,91 @@ function setMemberProfile(userId, fields) {
       .run(String(userId), v.guild_id || '', v.name || '', v.summary || '', v.messages_seen || 0, v.last_message_at || null, v.opted_out ? 1 : 0, v.opted_in ? 1 : 0, Date.now());
     return getMemberProfile(userId);
   } catch (e) { return null; }
+}
+
+/**
+ * Erasure of one member's rows, for an erasure request handled by the operator (scripts/erase_member.js)
+ * — not for the "forget me" chat phrase, which only deletes the optional profile (privacy policy).
+ * Deletes everything keyed by the member's user id except the records the privacy policy keeps for
+ * their stated period (moderation: mod_actions, automod_logs, user_warnings). The member_profiles row
+ * itself is stripped to the opt-out flag (no name, no summary) — only in the real run.
+ * dryRun: the same keys with the number of rows that WOULD be deleted; nothing changes.
+ */
+function forgetMemberData(userId, { dryRun = false } = {}) {
+  const id = String(userId);
+  if (!id) return {};
+  getDb();
+  const count = (sql) => stmt(sql).get(id).n;
+  if (dryRun) {
+    return {
+      toolExecutions: count('SELECT COUNT(*) n FROM tool_executions WHERE answer_id IN (SELECT id FROM ai_answers WHERE user_id = ?)'),
+      answers: count('SELECT COUNT(*) n FROM ai_answers WHERE user_id = ?'),
+      feedback: count('SELECT COUNT(*) n FROM answer_feedback WHERE user_id = ?'),
+      events: count('SELECT COUNT(*) n FROM bot_events WHERE user_id = ?'),
+      attachments: count('SELECT COUNT(*) n FROM attachments WHERE message_id IN (SELECT id FROM messages WHERE author_id = ?)'),
+      messages: count('SELECT COUNT(*) n FROM messages WHERE author_id = ?'),
+      surveys: count("SELECT COUNT(*) n FROM kv WHERE key LIKE 'survey:%' AND json_extract(value, '$.author') = ?"),
+      reminders: (() => { const list = kvGet('reminders', []); return Array.isArray(list) ? list.filter(r => String(r.userId) === id).length : 0; })(),
+      welcome: stmt("SELECT COUNT(*) n FROM kv WHERE key LIKE 'welcomed_%_' || ? OR key LIKE 'welcome_skip_%_' || ?").get(id, id).n,
+      imageCaps: stmt("SELECT COUNT(*) n FROM kv WHERE key LIKE 'imggen:' || ? || ':%'").get(id).n,
+      amaQuestions: (() => {
+        let n = 0;
+        for (const row of stmt("SELECT value FROM kv WHERE key LIKE 'ama_%'").all()) {
+          try { const st = JSON.parse(row.value); n += (st?.questions || []).filter(q => String(q.by) === id).length; } catch (e) { /* skip */ }
+        }
+        return n;
+      })(),
+      amaVotes: (() => {
+        let n = 0;
+        for (const row of stmt("SELECT value FROM kv WHERE key LIKE 'ama_%'").all()) {
+          try {
+            const st = JSON.parse(row.value);
+            for (const q of (st?.questions || [])) if (String(q.by) !== id && (q.voters || []).map(String).includes(id)) n += 1;
+          } catch (e) { /* skip */ }
+        }
+        return n;
+      })(),
+      moodAlerts: stmt("SELECT COUNT(*) n FROM bot_events WHERE type = 'mood_alert' AND json_extract(details, '$.userId') = ?").get(id).n
+    };
+  }
+  const out = {};
+  tx(() => {
+    out.toolExecutions = stmt('DELETE FROM tool_executions WHERE answer_id IN (SELECT id FROM ai_answers WHERE user_id = ?)').run(id).changes;
+    out.answers = stmt('DELETE FROM ai_answers WHERE user_id = ?').run(id).changes;
+    out.feedback = stmt('DELETE FROM answer_feedback WHERE user_id = ?').run(id).changes;
+    out.events = stmt('DELETE FROM bot_events WHERE user_id = ?').run(id).changes;
+    out.attachments = stmt('DELETE FROM attachments WHERE message_id IN (SELECT id FROM messages WHERE author_id = ?)').run(id).changes;
+    out.messages = stmt('DELETE FROM messages WHERE author_id = ?').run(id).changes;
+    out.surveys = stmt("DELETE FROM kv WHERE key LIKE 'survey:%' AND json_extract(value, '$.author') = ?").run(id).changes;
+    const rem = kvGet('reminders', []);
+    if (Array.isArray(rem)) {
+      const kept = rem.filter(r => String(r.userId) !== id);
+      out.reminders = rem.length - kept.length;
+      if (out.reminders) kvSet('reminders', kept);
+    } else out.reminders = 0;
+    out.welcome = stmt("DELETE FROM kv WHERE key LIKE 'welcomed_%_' || ? OR key LIKE 'welcome_skip_%_' || ?").run(id, id).changes;
+    out.imageCaps = stmt("DELETE FROM kv WHERE key LIKE 'imggen:' || ? || ':%'").run(id).changes;
+    out.amaQuestions = 0;
+    out.amaVotes = 0;
+    for (const row of stmt("SELECT key, value FROM kv WHERE key LIKE 'ama_%'").all()) {
+      try {
+        const st = JSON.parse(row.value);
+        const before = (st?.questions || []).length;
+        st.questions = (st?.questions || []).filter(q => String(q.by) !== id);
+        let changed = before !== st.questions.length;
+        out.amaQuestions += before - st.questions.length;
+        for (const q of st.questions) {
+          if (!Array.isArray(q.voters)) continue;
+          const kept = q.voters.filter(v => String(v) !== id);
+          if (kept.length !== q.voters.length) { out.amaVotes += q.voters.length - kept.length; q.voters = kept; changed = true; }
+        }
+        if (changed) kvSet(row.key, st);
+      } catch (e) { /* skip */ }
+    }
+    out.moodAlerts = stmt("DELETE FROM bot_events WHERE type = 'mood_alert' AND json_extract(details, '$.userId') = ?").run(id).changes;
+    stmt('UPDATE member_profiles SET name = ?, summary = ?, messages_seen = 0, last_message_at = NULL, opted_in = 0 WHERE user_id = ?').run('', '', id);
+  });
+  return out;
 }
 
 function countMemberProfiles() {
@@ -687,6 +857,11 @@ function getAttachments(messageId) {
 function recordAiAnswer(data) {
   try {
     getDb();
+    // Every row carries its intent and language (the answer log and the weekly reports group by them).
+    if (!data.intent || !data.language) {
+      const a = require('../ai/analyzer').analyzeMessage(String(data.query || ''));
+      data = { ...data, intent: data.intent || a.intent || 'question', language: data.language || a.language || 'en' };
+    }
     const id = data.id || newId();
     stmt(`
       INSERT INTO ai_answers (id, user_id, channel_id, query, answer, effort, provider, model, tokens_used,
@@ -725,7 +900,7 @@ function recordModAction(data) {
     stmt(`INSERT INTO mod_actions (id, user_id, moderator_id, action, reason, details, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
       id, String(data.userId || 'unknown'), String(data.moderatorId || 'system'), data.action || 'warn',
-      data.reason || '', json(data.details) || '', Date.now()
+      scrub(String(data.reason || '')), json(scrubDeep(data.details)) || '', Date.now()
     );
     return id;
   } catch (err) {
@@ -767,7 +942,7 @@ function recordBotEvent(data) {
     stmt(`INSERT INTO bot_events (id, type, user_id, channel_id, title, details, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
       id, data.type || 'info', data.userId ? String(data.userId) : null, data.channelId ? String(data.channelId) : null,
-      data.title || '', json(data.details) || '', Date.now()
+      scrub(String(data.title || '')), json(scrubDeep(data.details)) || '', Date.now()
     );
     return id;
   } catch (err) {
@@ -819,18 +994,22 @@ function kvSet(key, value) {
 // Retention
 // -----------------------------------------------------------------------------
 
+// A retention of 0, negative, NaN or '' must never wipe a table: fall back to the default instead.
+const days = (value, fallback) => { const n = Number(value); return Number.isFinite(n) && n >= 1 ? Math.floor(n) : fallback; };
+
 function pruneOldData({ messagesDays, telemetryDays } = {}) {
-  const mDays = Number(messagesDays ?? config.retention?.messagesDays ?? 90);
-  const tDays = Number(telemetryDays ?? config.retention?.telemetryDays ?? 30);
+  const mDays = days(messagesDays ?? config.retention?.messagesDays, 90);
+  const tDays = days(telemetryDays ?? config.retention?.telemetryDays, 30);
   const out = {};
   try {
     getDb();
     const mCut = Date.now() - mDays * 86400000;
     const tCut = Date.now() - tDays * 86400000;
     const day = 86400000;
-    const aCut = Date.now() - Number(config.retention?.answersDays ?? 90) * day;
-    const rCut = Date.now() - Number(config.retention?.ticketsDays ?? 365) * day;
-    const modCut = Date.now() - Number(config.retention?.moderationDays ?? 365) * day;
+    const aDays = days(config.retention?.answersDays, 90);
+    const aCut = Date.now() - aDays * day;
+    const rCut = Date.now() - days(config.retention?.ticketsDays, 365) * day;
+    const modCut = Date.now() - days(config.retention?.moderationDays, 365) * day;
     tx(() => {
       out.answers = stmt('DELETE FROM ai_answers WHERE created_at < ?').run(aCut).changes;
       stmt('DELETE FROM answer_feedback WHERE created_at < ?').run(aCut);
@@ -838,6 +1017,36 @@ function pruneOldData({ messagesDays, telemetryDays } = {}) {
       out.moderation = stmt('DELETE FROM mod_actions WHERE created_at < ?').run(modCut).changes
         + stmt('DELETE FROM automod_logs WHERE created_at < ?').run(modCut).changes
         + stmt('DELETE FROM user_warnings WHERE created_at < ?').run(modCut).changes;
+      out.surveys = 0;
+      for (const row of stmt("SELECT key, value, updated_at FROM kv WHERE key LIKE 'survey:%'").all()) {
+        try {
+          const v = JSON.parse(row.value);
+          const at = Number(v?.askedAt || 0) || Number(row.updated_at) || 0;
+          if (at && at < aCut) {
+            stmt('DELETE FROM kv WHERE key = ?').run(row.key);
+            out.surveys += 1;
+            try {
+              const log = kvGet('survey_log', []);
+              if (Array.isArray(log) && log.includes(row.key.slice(7))) kvSet('survey_log', log.filter(x => x !== row.key.slice(7)));
+            } catch (e) { /* best effort */ }
+          }
+        } catch (e) { /* keep */ }
+      }
+      out.solutions = 0;
+      try {
+        if (stmt("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'solutions'").get()) {
+          out.solutions = stmt('DELETE FROM solutions WHERE report_id NOT IN (SELECT id FROM forum_reports)').run().changes;
+        }
+      } catch (e) { /* a database without the table is fine */ }
+      out.redditDrafts = 0;
+      try {
+        const drafts = kvGet('reddit_drafts', null);
+        if (Array.isArray(drafts)) {
+          const kept = drafts.filter(d => { const at = Number(d?.at || d?.createdAt || 0); return !at || at >= aCut; });
+          out.redditDrafts = drafts.length - kept.length;
+          if (out.redditDrafts) kvSet('reddit_drafts', kept);
+        }
+      } catch (e) { /* no drafts */ }
       stmt('DELETE FROM attachments WHERE message_id IN (SELECT id FROM messages WHERE created_at < ?)').run(mCut);
       out.messages = stmt('DELETE FROM messages WHERE created_at < ?').run(mCut).changes;
       out.toolExecutions = stmt('DELETE FROM tool_executions WHERE created_at < ?').run(tCut).changes;
@@ -1028,15 +1237,17 @@ function searchKnowledgeDocsFts(query, limit = 5, { category = null } = {}) {
   const fts = buildFtsQuery(query);
   if (!fts) return [];
   const uiBoost = UI_LOCATION_RE.test(String(query || '')) ? 1.6 : 1.0;
+  // The CLI's screens (data/perch_cli_ui.md) rank up only when the question is about the CLI.
+  const cliBoost = /\b(cli|terminal command|perch run|slash commands?)\b/i.test(String(query || '')) ? 1.6 : 1.0;
   try {
     // bm25() is negative (lower = better), so a factor > 1 ranks a category higher.
     const rows = stmt(`
       SELECT k.id, k.title, k.page, k.url, k.category, k.snippet, k.content, k.word_count,
         bm25(knowledge_docs_fts, 6.0, 3.0, 1.0)
-          * CASE k.category WHEN 'research' THEN 0.45 WHEN 'pricing' THEN 1.15 WHEN 'app-ui' THEN ? ELSE 1.0 END AS rank
+          * CASE k.category WHEN 'research' THEN 0.45 WHEN 'pricing' THEN 1.15 WHEN 'app-ui' THEN ? WHEN 'cli-ui' THEN ? ELSE 1.0 END AS rank
       FROM knowledge_docs_fts f JOIN knowledge_docs k ON k.rowid = f.rowid
       WHERE knowledge_docs_fts MATCH ? ${category ? 'AND k.category = ?' : ''}
-      ORDER BY rank LIMIT ?`).all(...(category ? [uiBoost, fts, category, safeLimit] : [uiBoost, fts, safeLimit]));
+      ORDER BY rank LIMIT ?`).all(...(category ? [uiBoost, cliBoost, fts, category, safeLimit] : [uiBoost, cliBoost, fts, safeLimit]));
     return rows;
   } catch (err) {
     console.warn('[DB] Knowledge FTS query failed:', err.message);
@@ -1107,13 +1318,15 @@ function recordAutoModViolation(data) {
     const id = newId();
     const now = Date.now();
     const caseNo = tx(() => {
-      const next = (stmt('SELECT COALESCE(MAX(case_no), 0) + 1 AS n FROM automod_logs').get()?.n) || 1;
+      const counter = Number(kvGet('automod_case_seq') || 0);
+      const next = Math.max((stmt('SELECT COALESCE(MAX(case_no), 0) AS n FROM automod_logs').get()?.n) || 0, counter) + 1;
+      kvSet('automod_case_seq', next);
       stmt(`INSERT INTO automod_logs (id, case_no, guild_id, user_id, user_tag, channel_id, message_id, rule, severity, action,
           duration_minutes, message_snippet, reason, signals, warning_id, status, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`).run(
         id, next, String(data.guildId || ''), String(data.userId || 'unknown'), data.userTag || 'UnknownUser', String(data.channelId || ''),
         String(data.messageId || ''), data.rule || 'unknown', data.severity || '', data.action || 'delete',
-        data.durationMinutes ?? null, String(data.snippet || '').slice(0, 500), data.reason || '', json(data.signals) || '',
+        data.durationMinutes ?? null, scrub(String(data.snippet || '')).slice(0, 500), scrub(String(data.reason || '')), json(scrubDeep(data.signals)) || '',
         data.warningId || null, now, now
       );
       return next;
@@ -1175,7 +1388,7 @@ function addUserWarning(data) {
     const id = newId();
     stmt(`INSERT INTO user_warnings (id, user_id, guild_id, reason, moderator_id, active, created_at)
       VALUES (?, ?, ?, ?, ?, 1, ?)`).run(
-      id, String(data.userId), String(data.guildId || ''), data.reason || 'AutoMod violation', String(data.moderatorId || 'system'), Date.now()
+      id, String(data.userId), String(data.guildId || ''), scrub(String(data.reason || 'AutoMod violation')), String(data.moderatorId || 'system'), Date.now()
     );
     return id;
   } catch (err) {
@@ -1357,13 +1570,14 @@ function createForumReport(data) {
   const existing = getForumReportByThread(data.thread_id);
   if (existing) return existing;
   stmt(`INSERT INTO forum_reports (thread_id, forum_id, guild_id, author_id, author_name, title, content, category, severity, area,
-      summary, verdict, analysis, status, model, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      summary, verdict, analysis, status, model, created_at, updated_at, status_changed_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     String(data.thread_id), data.forum_id || null, data.guild_id || null, data.author_id || null, data.author_name || null,
     scrub(String(data.title || 'Untitled')).slice(0, 300), scrub(String(data.content || '')).slice(0, 8000), data.category || 'other',
-    data.severity || 'low', data.area || null, data.summary || null, data.verdict || null, json(data.analysis) || null,
-    data.status || 'open', data.model || null, now, now
+    data.severity || 'low', data.area || null, data.summary ? scrub(String(data.summary)) : null, data.verdict ? scrub(String(data.verdict)) : null, json(scrubDeep(data.analysis)) || null,
+    data.status || 'open', data.model || null, now, now, now
   );
+  reportWrites += 1;
   return getForumReportByThread(data.thread_id);
 }
 
@@ -1373,10 +1587,21 @@ function updateForumReport(id, fields) {
   if (!keys.length) return getForumReport(id);
   // node:sqlite throws on undefined and objects: a model reply missing "summary" must not lose the update.
   const bind = (v) => (v === undefined ? null : v !== null && typeof v === 'object' ? JSON.stringify(v) : typeof v === 'boolean' ? Number(v) : v);
-  const values = keys.map(k => (k === 'analysis' ? json(fields[k]) : bind(fields[k])));
-  stmt(`UPDATE forum_reports SET ${keys.map(k => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...values, Date.now(), id);
+  const TEXT = ['title', 'content', 'summary', 'verdict', 'author_name'];
+  const values = keys.map(k => (k === 'analysis' ? json(scrubDeep(fields[k])) : bind(TEXT.includes(k) && typeof fields[k] === 'string' ? scrub(fields[k]) : fields[k])));
+  // A status change is stamped on its own: edits after a closure must not move it, so /changes can tell
+  // "closed in this period" from "closed long ago, edited since".
+  const now = Date.now();
+  let statusSql = '';
+  const before = keys.includes('status') ? stmt('SELECT status FROM forum_reports WHERE id = ?').get(Number(id)) : null;
+  if (keys.includes('status') && before && before.status !== fields.status) statusSql = ', status_changed_at = ?';
+  stmt(`UPDATE forum_reports SET ${keys.map(k => `${k} = ?`).join(', ')}, updated_at = ?${statusSql} WHERE id = ?`).run(...values, now, ...(statusSql ? [now] : []), id);
+  reportWrites += 1;
   return getForumReport(id);
 }
+
+/** A ticket staff opened with "[TEST]" in the title: never on the board, the list or the API. */
+const isTestReport = (r) => !r || /^\s*\[TEST\]/i.test(String(r.title || ''));
 
 function parseReport(row) {
   if (!row) return null;
@@ -1390,6 +1615,11 @@ function getForumReport(id) {
 
 function getForumReportByThread(threadId) {
   try { getDb(); return parseReport(stmt('SELECT * FROM forum_reports WHERE thread_id = ?').get(String(threadId))); } catch (e) { return null; }
+}
+
+/** The ticket whose staff card (or the card's thread, same id) is this message. */
+function getForumReportByTriageMessage(messageId) {
+  try { getDb(); return parseReport(stmt('SELECT * FROM forum_reports WHERE triage_message_id = ?').get(String(messageId))); } catch (e) { return null; }
 }
 
 /** Earlier reports that look like this one (for duplicate detection). */
@@ -1408,12 +1638,36 @@ function findRelatedReports(text, { excludeThreadId = null, limit = 3 } = {}) {
   }
 }
 
+/** Report ids matching the words, best first (bm25 over title, post and summary). */
+function searchForumReports(text, limit = 200) {
+  const fts = buildFtsQuery(String(text || ''), { maxTerms: 12, expand: false });
+  if (!fts) return [];
+  try {
+    getDb();
+    return stmt('SELECT f.rowid AS id, bm25(forum_reports_fts, 5.0, 1.0, 2.0) AS rank FROM forum_reports_fts f WHERE forum_reports_fts MATCH ? ORDER BY rank LIMIT ?').all(fts, Math.min(500, Math.max(1, Number(limit) || 200)));
+  } catch (e) {
+    return [];
+  }
+}
+
+/** Changes whenever a report is added, updated or removed: lets readers reuse what they loaded. */
+let reportWrites = 0; // writes by this process: two updates in the same millisecond still change the stamp
+function forumReportsStamp() {
+  // data_version changes when another connection (a script, another process) commits anything.
+  try { getDb(); const r = stmt('SELECT COUNT(*) AS n, MAX(updated_at) AS u, MAX(id) AS m FROM forum_reports').get(); return `${reportWrites}:${stmt('PRAGMA data_version').get().data_version}:${r.n}:${r.u}:${r.m}`; } catch (e) { return null; }
+}
+
+/** Every report, newest first, with its analysis read (no limit: the API's lists and counts). */
+function allForumReports() {
+  try { getDb(); return stmt('SELECT * FROM forum_reports ORDER BY created_at DESC').all().map(parseReport); } catch (e) { return []; }
+}
+
 function listForumReports({ limit = 50, status = null } = {}) {
   try {
     getDb();
     return status
-      ? stmt('SELECT * FROM forum_reports WHERE status = ? ORDER BY created_at DESC LIMIT ?').all(status, clampLimit(limit, 50))
-      : stmt('SELECT * FROM forum_reports ORDER BY created_at DESC LIMIT ?').all(clampLimit(limit, 50));
+      ? stmt('SELECT * FROM forum_reports WHERE status = ? ORDER BY created_at DESC LIMIT ?').all(status, clampLimit(limit, 50, 5000))
+      : stmt('SELECT * FROM forum_reports ORDER BY created_at DESC LIMIT ?').all(clampLimit(limit, 50, 5000));
   } catch (e) {
     return [];
   }
@@ -1421,27 +1675,37 @@ function listForumReports({ limit = 50, status = null } = {}) {
 
 module.exports = {
   createForumReport,
+  isTestReport,
   updateForumReport,
   getForumReport,
   getForumReportByThread,
+  getForumReportByTriageMessage,
   findRelatedReports,
+  searchForumReports,
+  forumReportsStamp,
+  allForumReports,
   listForumReports,
   getDb,
+  transaction: tx,
   close,
   buildFtsQuery,
   archiveMessage,
   updateArchivedMessage,
+  deleteArchivedChannel,
   deleteArchivedMessage,
   isMessageArchived,
   searchMessages,
   getChannelMessages,
+  countChannelMessages,
+  channelMessageEnds,
   getAttachments,
   recordAnswerMessage,
-  getAnswerFeedback,
+  getAnswerFeedback, lastAnswerTo,
   setAnswerFeedback,
   feedbackSince,
   getMemberProfile,
   setMemberProfile,
+  forgetMemberData,
   countMemberProfiles,
   activeAuthors,
   getUserMessages,

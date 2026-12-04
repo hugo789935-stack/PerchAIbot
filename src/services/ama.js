@@ -1,5 +1,7 @@
 'use strict';
 
+const { MessageFlags } = require('discord.js');
+
 /**
  * AMA / Q&A sessions. Staff run `/ama start topic:… [minutes] [host]` in a channel: the bot posts the
  * session with an "Ask a question" button. Each question becomes a message in the session's thread
@@ -44,12 +46,12 @@ const rankText = (list, n = 10) => list.slice(0, n).map((q, i) => `**${i + 1}.**
 async function start(interaction) {
   const guildId = interaction.guildId;
   const cur = get(guildId);
-  if (cur?.open) return interaction.reply({ content: `An AMA is already running: ${cur.topic}. Stop it first with \`/ama stop\`.`, ephemeral: true });
+  if (cur?.open) return interaction.reply({ content: `An AMA is already running: ${cur.topic}. Stop it first with \`/ama stop\`.`, flags: MessageFlags.Ephemeral });
   const topic = clip(interaction.options.getString('topic', true), 120);
   const minutes = interaction.options.getInteger('minutes') || 60;
   const host = interaction.options.getUser('host') || interaction.user;
   const endsAt = Date.now() + minutes * 60000;
-  await interaction.deferReply({ ephemeral: true });
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const msg = await interaction.channel.send({
     content: `## 🎤 AMA: ${topic}\nWith **${host.globalName || host.username}** · questions close <t:${Math.floor(endsAt / 1000)}:R>\nPress **Ask a question**, then vote with 👍 on the ones you want answered. The same question asked twice is merged, so vote instead of repeating.`,
     components: askRow(guildId), allowedMentions: { parse: [] }
@@ -69,7 +71,7 @@ async function stop(client, guildId, { by = null } = {}) {
   if (msg) await msg.edit({ components: askRow(guildId, true) }).catch(() => {});
   const list = await ranking(client, s);
   const thread = await client.channels.fetch(s.threadId).catch(() => null);
-  if (thread?.send) await thread.send({ content: `🏁 **Questions closed**${by ? ` by ${by}` : ''}. Final ranking:\n${rankText(list, 15)}`.slice(0, 1990), allowedMentions: { parse: [] } }).catch(() => {});
+  if (thread?.send) await thread.send({ content: require('../bot/formatter').fitMessage(`🏁 **Questions closed**${by ? ` by ${by}` : ''}. Final ranking:\n${rankText(list, 15)}`), allowedMentions: { parse: [] } }).catch(() => {});
   return list;
 }
 
@@ -78,19 +80,19 @@ async function handleCommand(interaction) {
   const sub = interaction.options.getSubcommand();
   if (sub === 'start') return start(interaction);
   const s = get(interaction.guildId);
-  if (!s) return interaction.reply({ content: 'No AMA has been run here yet. Start one with `/ama start`.', ephemeral: true });
+  if (!s) return interaction.reply({ content: 'No AMA has been run here yet. Start one with `/ama start`.', flags: MessageFlags.Ephemeral });
   if (sub === 'questions') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const list = await ranking(interaction.client, s);
-    return interaction.editReply({ content: `**${s.topic}** · ${list.length} question${list.length === 1 ? '' : 's'}${s.open ? '' : ' · closed'}\n${rankText(list, 15)}`.slice(0, 1990) });
+    return interaction.editReply({ content: require('../bot/formatter').fitMessage(`**${s.topic}** · ${list.length} question${list.length === 1 ? '' : 's'}${s.open ? '' : ' · closed'}\n${rankText(list, 15)}`) });
   }
   if (sub === 'stop') {
-    if (!s.open) return interaction.reply({ content: 'That AMA is already closed.', ephemeral: true });
-    await interaction.deferReply({ ephemeral: true });
+    if (!s.open) return interaction.reply({ content: 'That AMA is already closed.', flags: MessageFlags.Ephemeral });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const list = await stop(interaction.client, interaction.guildId, { by: interaction.member?.displayName || interaction.user.username });
     return interaction.editReply({ content: `Closed. ${list?.length || 0} questions; the ranking is posted in the thread.` });
   }
-  return interaction.reply({ content: 'Unknown subcommand.', ephemeral: true });
+  return interaction.reply({ content: 'Unknown subcommand.', flags: MessageFlags.Ephemeral });
 }
 
 /** Buttons and the question form. Returns true when the interaction was ours. */
@@ -100,22 +102,24 @@ async function handleInteraction(interaction, deps = {}) {
   const guildId = interaction.guildId;
   const s = get(guildId);
   if (interaction.isButton?.()) {
-    if (!s?.open) { await interaction.reply({ content: 'Questions for this AMA are closed.', ephemeral: true }); return true; }
+    if (!s?.open) { await interaction.reply({ content: 'Questions for this AMA are closed.', flags: MessageFlags.Ephemeral }); return true; }
     const modal = new ModalBuilder().setCustomId(`ama:q:${guildId}`).setTitle(clip(`Ask: ${s.topic}`, 45))
       .addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('q').setLabel('Your question').setStyle(TextInputStyle.Paragraph).setMinLength(8).setMaxLength(300).setRequired(true)));
     await interaction.showModal(modal);
     return true;
   }
   // Modal submit
-  if (!s?.open) { await interaction.reply({ content: 'Questions for this AMA just closed, sorry.', ephemeral: true }); return true; }
-  const text = clip(interaction.fields.getTextInputValue('q'), 300);
+  if (!s?.open) { await interaction.reply({ content: 'Questions for this AMA just closed, sorry.', flags: MessageFlags.Ephemeral }); return true; }
+  const check = require('../bot/automod').checkText(interaction.fields.getTextInputValue('q'), { member: interaction.member, channel: interaction.channel });
+  if (!check.ok) { await interaction.reply({ content: "I can't post that: it looks like it breaks the server rules.", flags: MessageFlags.Ephemeral }); return true; }
+  const text = clip(check.text, 300);
   const uid = interaction.user.id;
-  if (s.questions.filter(q => q.by === uid).length >= 3) { await interaction.reply({ content: 'You can ask up to 3 questions per AMA. Vote with 👍 on the others!', ephemeral: true }); return true; }
+  if (s.questions.filter(q => q.by === uid).length >= 3) { await interaction.reply({ content: 'You can ask up to 3 questions per AMA. Vote with 👍 on the others!', flags: MessageFlags.Ephemeral }); return true; }
   // Discord gives an interaction 3 s: acknowledge now, the duplicate check below can take longer.
-  if (typeof interaction.deferReply === 'function') await interaction.deferReply({ ephemeral: true }).catch(() => {});
+  if (typeof interaction.deferReply === 'function') await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
   const answer = (content) => (interaction.deferred || interaction.replied
     ? interaction.editReply({ content })
-    : interaction.reply({ content, ephemeral: true }));
+    : interaction.reply({ content, flags: MessageFlags.Ephemeral }));
   // Same question already asked? Merge it into that one as a vote.
   let dup = null;
   const sol = deps.solutions || require('./solutions');

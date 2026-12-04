@@ -1,6 +1,16 @@
 'use strict';
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Every change is sent as JSON from this page (the server refuses anything else), DELETE included.
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (url, opts = {}) => {
+    const method = String(opts.method || 'GET').toUpperCase();
+    if (method === 'GET' || method === 'HEAD') return nativeFetch(url, opts);
+    const headers = new Headers(opts.headers || {});
+    if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    return nativeFetch(url, { ...opts, headers, body: opts.body == null ? '{}' : opts.body });
+  };
+
   // Authentication Elements
   const loginModal = document.getElementById('login-modal');
   const loginForm = document.getElementById('login-form');
@@ -30,14 +40,30 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.authenticated) {
         loginModal.classList.add('hidden');
         appContainer.classList.remove('hidden');
+        showSignedIn(data.user);
         initDashboard();
       } else {
-        loginModal.classList.remove('hidden');
-        appContainer.classList.add('hidden');
+        showLogin(data.methods || {});
       }
     } catch (err) {
       loginModal.classList.remove('hidden');
     }
+  }
+
+  function showSignedIn(user) {
+    const el = document.getElementById('signed-in-as');
+    if (el) el.textContent = !user ? '' : user.via === 'password' ? 'Signed in with the password' : `Signed in as ${user.name}`;
+  }
+
+  // Only the ways of signing in this address allows: Discord for owners, the password on the SSH tunnel.
+  function showLogin(methods) {
+    loginModal.classList.remove('hidden');
+    appContainer.classList.add('hidden');
+    document.getElementById('discord-login')?.classList.toggle('hidden', !methods.discord);
+    loginForm.classList.toggle('hidden', !methods.password);
+    const note = document.getElementById('login-note');
+    const none = !methods.discord && !methods.password;
+    if (note) { note.textContent = none ? "Sign in with Discord isn't set up on the server yet." : ''; note.classList.toggle('hidden', !none); }
   }
 
   // Login handler
@@ -54,9 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       const data = await res.json();
       if (res.ok && data.ok) {
-        loginModal.classList.add('hidden');
-        appContainer.classList.remove('hidden');
-        initDashboard();
+        checkAuth();
       } else {
         loginError.textContent = data.error || 'Authentication failed.';
       }
@@ -91,21 +115,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
       item.classList.add('active');
       const pane = document.getElementById(`tab-${targetTab}`);
-      if (pane) pane.classList.add('active');
+      if (pane) { pane.classList.add('active'); delete pane.dataset.dirty; }
 
       if (targetTab === 'overview') loadOverview();
       if (targetTab === 'ai') loadAiTab();
-      if (targetTab === 'moderation') { loadModeration(); loadChannels(); }
+      if (targetTab === 'moderation') { loadChannels().then(loadModeration); }
       if (targetTab === 'triggers') loadTriggers();
       if (targetTab === 'send-message') loadChannels();
       if (targetTab === 'roles') { loadChannels(); }
-      if (targetTab === 'forum') { loadForum(); loadChannels(); }
+      if (targetTab === 'forum') { loadChannels().then(loadForum); }
       if (targetTab === 'configuration') loadConfig();
       if (targetTab === 'archive') loadArchive();
       if (targetTab === 'diagnostics') { runDiagnostics(); loadEvents(); }
       if (targetTab === 'api') loadApiKeys();
+      if (targetTab === 'settings') loadSettings();
     });
   });
+
+  // A form someone is editing is never overwritten by the 8-second refresh.
+  const editing = (tab) => { const pane = document.getElementById(`tab-${tab}`); return Boolean(pane && (pane.dataset.dirty || pane.contains(document.activeElement))); };
+  for (const tab of ['moderation', 'forum', 'configuration', 'ai', 'settings']) {
+    document.getElementById(`tab-${tab}`)?.addEventListener('input', (e) => { e.currentTarget.dataset.dirty = '1'; });
+  }
 
   function startLiveSync() {
     if (syncTimer) clearInterval(syncTimer);
@@ -117,13 +148,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activeTabName === 'overview') {
           await loadOverview();
         } else if (activeTabName === 'forum') {
-          await loadForum();
+          if (!editing('forum')) await loadForum();
         } else if (activeTabName === 'diagnostics') {
           await loadEvents();
         } else if (activeTabName === 'ai') {
           await loadAiStats();
         } else if (activeTabName === 'moderation') {
-          await loadModeration();
+          if (!editing('moderation')) await loadModeration();
         }
         lastSyncTimestamp = Date.now();
         const syncLabel = document.getElementById('sync-status-text');
@@ -156,7 +187,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function initDashboard() {
     const params = new URLSearchParams(window.location.search);
     const targetTab = params.get('tab');
-    if (targetTab && targetTab !== 'overview') {
+    // Forms that need the signed-in config load now, never before sign-in (their defaults would be saved over it).
+    loadAutoAssist();
+    annLoadScheduled();
+    if (targetTab && /^[a-z-]{1,30}$/.test(targetTab) && targetTab !== 'overview') {
       const tabBtn = document.querySelector(`[data-tab="${targetTab}"]`);
       if (tabBtn) {
         tabBtn.click();
@@ -718,7 +752,6 @@ document.addEventListener('DOMContentLoaded', () => {
       console.warn('Auto-assist load error:', e);
     }
   }
-  loadAutoAssist();
   document.getElementById('aa-save-btn')?.addEventListener('click', async () => {
     const chk = (id) => Boolean(document.getElementById(id)?.checked);
     const num = (id, d) => { const n = parseInt(document.getElementById(id)?.value, 10); return Number.isFinite(n) ? n : d; };
@@ -767,7 +800,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }));
     } catch (e) { box.textContent = 'Could not load the schedule.'; }
   }
-  annLoadScheduled();
   document.getElementById('ann-preview-btn')?.addEventListener('click', async () => {
     const r = await fetch('/api/announcements/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draft: annDraft() }) });
     const d = await r.json();
@@ -1182,6 +1214,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('forum-channel-select').value = f.channelId;
       }
       document.getElementById('forum-auto-reply').checked = f.autoReply !== false;
+      const autoTag = document.getElementById('forum-auto-tagging'); if (autoTag) autoTag.checked = f.autoTag !== false;
       document.getElementById('forum-require-tag').checked = Boolean(f.requireQuestionTag);
       document.getElementById('forum-reply-ai').checked = f.replyWithAi !== false;
       // Staff channels for the selected forum (per-category routes).
@@ -1484,6 +1517,7 @@ document.addEventListener('DOMContentLoaded', () => {
       questionTagName: document.getElementById('forum-tag-question-select').value.trim(),
       solvedTagName: document.getElementById('forum-tag-solved-select').value.trim(),
       autoReply: document.getElementById('forum-auto-reply').checked,
+      autoTag: document.getElementById('forum-auto-tagging')?.checked !== false,
       requireQuestionTag: document.getElementById('forum-require-tag').checked,
       replyWithAi: document.getElementById('forum-reply-ai').checked,
       triageChannel: document.getElementById('forum-triage-channel')?.value || '',
@@ -1605,7 +1639,7 @@ document.addEventListener('DOMContentLoaded', () => {
         fastModel: document.getElementById('cfg-ai-fast').value.trim() || 'gemini-4-hydrogen',
         deepModel: document.getElementById('cfg-ai-deep').value.trim() || 'gemini-4-carbon',
         imageModel: document.getElementById('cfg-ai-image').value.trim() || 'gemini-3.1-flash-image',
-        temperature: Math.min(1.5, Math.max(0, parseFloat(document.getElementById('cfg-ai-temp').value) || 0.4)),
+        temperature: (() => { const t = parseFloat(document.getElementById('cfg-ai-temp').value); return Number.isFinite(t) ? Math.min(1.5, Math.max(0, t)) : 0.4; })(),
         enabled: document.getElementById('cfg-ai-enabled').checked,
         imageGeneration: document.getElementById('cfg-ai-images').checked,
         systemPromptExtra: document.getElementById('cfg-ai-extra').value.trim()
@@ -2010,6 +2044,98 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
 
   // Initial authentication check
+  // ---------------------------------------------------------------------------
+  // Settings: every other setting, grouped; each group is saved on its own
+  // ---------------------------------------------------------------------------
+  async function loadSettings() {
+    const box = document.getElementById('settings-groups');
+    if (!box) return;
+    try {
+      const res = await fetch('/api/settings');
+      const d = await res.json();
+      if (!res.ok || !d.ok) throw new Error(d.error || 'The settings could not be loaded.');
+      box.replaceChildren(...d.groups.map(settingsCard));
+    } catch (e) {
+      box.textContent = e.message;
+    }
+  }
+
+  function settingsCard(g) {
+    const card = document.createElement('div');
+    card.className = 'card settings-card';
+    const title = document.createElement('h3');
+    title.textContent = g.group;
+    card.appendChild(title);
+    for (const s of g.items) {
+      const id = `set-${s.path.replace(/\./g, '-')}`;
+      let input;
+      if (s.type === 'boolean') {
+        input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = s.value === true;
+      } else if (s.type === 'choice') {
+        input = document.createElement('select');
+        for (const o of s.options) { const op = document.createElement('option'); op.value = o; op.textContent = o; input.appendChild(op); }
+        input.value = s.value;
+      } else {
+        input = document.createElement('input');
+        input.type = s.type === 'number' ? 'number' : 'text';
+        if (s.type === 'number') { input.min = String(s.min); input.max = String(s.max); input.step = '1'; input.inputMode = 'numeric'; }
+        if (s.type === 'channel') input.placeholder = 'Channel id, or empty';
+        input.value = s.value ?? '';
+      }
+      input.id = id;
+      input.dataset.path = s.path;
+      input.dataset.type = s.type;
+      const label = document.createElement('label');
+      label.htmlFor = id;
+      label.className = 'setting-label';
+      const name = document.createElement('strong');
+      name.textContent = s.restart ? `${s.label} (after a restart)` : s.label;
+      const help = document.createElement('span');
+      help.className = 'small-desc';
+      help.textContent = s.help;
+      label.append(name, help);
+      const row = document.createElement('div');
+      row.className = `setting-row setting-${s.type}`;
+      row.append(label, input);
+      card.appendChild(row);
+    }
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'btn btn-primary';
+    save.textContent = `Save ${g.group.toLowerCase()}`;
+    const status = document.createElement('span');
+    status.className = 'status-msg';
+    status.setAttribute('role', 'status');
+    save.addEventListener('click', async () => {
+      const values = {};
+      for (const el of card.querySelectorAll('[data-path]')) {
+        values[el.dataset.path] = el.dataset.type === 'boolean' ? el.checked : el.dataset.type === 'number' ? Number(el.value) : el.value.trim();
+      }
+      save.disabled = true;
+      status.textContent = 'Saving…';
+      status.className = 'status-msg';
+      try {
+        const res = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values }) });
+        const r = await res.json();
+        status.textContent = r.ok ? r.message : (r.error || 'Not saved.');
+        status.className = `status-msg ${r.ok ? 'success' : 'error'}`;
+        if (r.ok) delete document.getElementById('tab-settings')?.dataset.dirty;
+      } catch (e) {
+        status.textContent = `Not saved: ${e.message}`;
+        status.className = 'status-msg error';
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const actions = document.createElement('div');
+    actions.className = 'settings-actions';
+    actions.append(save, status);
+    card.appendChild(actions);
+    return card;
+  }
+
   checkAuth();
 
   // ---------------------------------------------------------------------------
@@ -2024,7 +2150,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const base = d.base || location.origin;
       document.getElementById('api-llms-link').href = `${base}/api/v1/llms.txt`;
       document.getElementById('api-base-note').textContent = /127\.0\.0\.1|localhost/.test(base) ? 'This dashboard is only reachable through the SSH tunnel, so these links work from this computer only until the API is published on a public HTTPS address.' : `Base address: ${base}`;
-      body.innerHTML = (d.keys || []).length ? d.keys.map(k => `<tr><td>${escapeHtml(k.name)}</td><td><code>${escapeHtml(k.prefix)}…</code></td><td>${escapeHtml(apiFmt(k.created))}</td><td>${escapeHtml(apiFmt(k.lastUsed))}</td><td><button class="btn btn-secondary btn-sm" data-revoke="${escapeHtml(k.id)}">Revoke</button></td></tr>`).join('') : '<tr><td colspan="5">No keys yet.</td></tr>';
+      body.innerHTML = (d.keys || []).length ? d.keys.map(k => `<tr><td>${escapeHtml(k.name)}</td><td><code>${escapeHtml(k.prefix)}…</code></td><td>${escapeHtml(apiFmt(k.created))}</td><td>${escapeHtml(apiFmt(k.lastUsed))}</td><td>${escapeHtml(k.expires ? `${new Date(k.expires).toLocaleDateString()}${Number(k.expires) <= Date.now() ? ' (expired)' : ''}` : 'never')}</td><td><button class="btn btn-secondary btn-sm" data-revoke="${escapeHtml(k.id)}">Revoke</button></td></tr>`).join('') : '<tr><td colspan="6">No keys yet.</td></tr>';
       body.querySelectorAll('[data-revoke]').forEach(b => b.addEventListener('click', async () => {
         if (!confirm('Revoke this key? Tools using it stop working right away.')) return;
         await fetch(`/api/api-keys/${encodeURIComponent(b.dataset.revoke)}`, { method: 'DELETE' });
@@ -2032,7 +2158,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }));
       return base;
     } catch (e) {
-      body.innerHTML = '<tr><td colspan="5">Could not load the keys.</td></tr>';
+      body.innerHTML = '<tr><td colspan="6">Could not load the keys.</td></tr>';
       return location.origin;
     }
   }
@@ -2043,7 +2169,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const res = await fetch('/api/api-keys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) });
     const d = await res.json();
     const base = await loadApiKeys();
-    if (!d.token) return;
+    // No key was made (20 keys already): say why instead of doing nothing.
+    if (!d.token) { if (d.error) alert(d.error); return; }
     document.getElementById('api-key-new').hidden = false;
     document.getElementById('api-key-token').textContent = d.token;
     document.getElementById('api-key-claude').textContent = `claude mcp add --transport http perchbot ${base}/mcp --header "Authorization: Bearer ${d.token}"`;

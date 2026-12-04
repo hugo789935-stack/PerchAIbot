@@ -46,7 +46,7 @@ function render(template, member, botId = '') {
     .replace(/\{user\}/g, `<@${member.id}>`)
     .replace(/\{name\}/g, escapeMd(name))
     .replace(/\{server\}/g, escapeMd(guild.name || 'the server'))
-    .replace(/\{count\}/g, guild.memberCount ? String(guild.memberCount) : '')
+    .replace(/\{count\}/g, guild.memberCount ? Number(guild.memberCount).toLocaleString('en-US') : '')
     .replace(/\{bot\}/g, botId ? `<@${botId}>` : 'PerchBot')
     .replace(/👋/g, () => require('./emojis').text('perch_wave', guild.id || null))
     .slice(0, 1900);

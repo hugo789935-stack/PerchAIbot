@@ -91,7 +91,14 @@ function promptBrief() {
     f.product?.about ? `- About Perch: ${f.product.about}` : '',
     f.features?.agentModes ? `- ${f.features.agentModes}` : '',
     f.features?.gitGithub ? `- ${f.features.gitGithub}` : '',
+    // Asked often ("can I run my skill on Desktop?"), and the docs page alone got half-answered.
+    f.features?.skills ? `- ${f.features.skills}` : '',
+    // Also asked often in chat: what the helpers run on, and reopening a CLI thread.
+    f.features?.subagentModel ? `- ${f.features.subagentModel}` : '',
+    f.features?.cliThreads ? `- ${f.features.cliThreads}` : '',
     f.roost ? `- ${f.roost}` : '',
+    // Smaller models kept saying GPT goes through Roost: the same fact once more, as a rule.
+    /not routed by roost/i.test(f.roost || '') ? '- Never say GPT, Claude or Gemini models run through Roost or that Roost picks them: Roost only routes open-weight models; on Pro and Ultra you choose GPT, Claude and Gemini yourself (model picker or /model).' : '',
     `- Surfaces: ${(f.product?.surfaces || []).map(s => `${s.name} (${s.where})`).join('; ')}. ${f.product?.oneAccount || ''}`,
     `- ${f.pt?.definition || ''}`,
     p.starter ? `- Starter: ${p.starter.price}; ${p.starter.included}. Models: ${(p.starter.models || []).join(', ')}.` : '',
@@ -135,9 +142,11 @@ function discordChannelsLine(f) {
     m('showcase') && `share projects built with Perch in ${m('showcase')}`,
     m('changelog') && `new versions in ${m('changelog')}${m('releasesFeedback') ? ` (talk about them in ${m('releasesFeedback')})` : ''}`,
     m('faq') && `FAQ ${m('faq')}`,
-    m('rules') && `rules ${m('rules')}`
+    m('rules') && `rules ${m('rules')}`,
+    m('roles') && `pick roles in ${m('roles')} (what you run Perch on, and pings for News, Releases and Promos & free weekends instead of @everyone)`,
+    f.support?.discordServer?.tag && `the server's tag is ${f.support.discordServer.tag}, which members can wear next to their name (${f.support.discordServer.tagHowTo || "Discord's User Settings → Profiles → Server Tag"})`
   ].filter(Boolean);
-  return parts.length ? `- This Discord server: ${parts.join('; ')}. Write these channel mentions exactly as given.` : '';
+  return parts.length ? `- This Discord server: ${parts.join('; ')}. Write these channel mentions exactly as given. These are facts about this server itself: give them without a source line.` : '';
 }
 
 module.exports = { getFacts, saveFacts, promptBrief, shortBrief, discordChannelsLine, activePromotions, recentlyEndedPromotions, discordNotes, FACTS_PATH };

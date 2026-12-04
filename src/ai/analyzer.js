@@ -19,7 +19,7 @@ const ES_MARKERS = /[¿¡ñ]|\b(hola|buenas|que|como|cual|cuanto|cuanta|donde|cu
 const PT_MARKERS = /\b(voce|obrigad[oa]|nao|tambem|preciso|ola)\b/;
 const FR_MARKERS = /\b(bonjour|merci|pourquoi|combien|je|vous|est-ce)\b/;
 
-const COMPETITORS = /\b(command ?code|open ?code|open ?design|cursor|windsurf|codeium|copilot|devin|aider|cline|roo ?code|claude code|chatgpt|openai plus|gpt plus|claude pro|gemini (app|advanced)|super ?grok|grok)\b/;
+const COMPETITORS = /\b(command ?code|open ?code|open ?design|cursor|windsurf|codeium|copilot|devin|aider|cline|roo ?code|claude code|chatgpt|openai plus|gpt plus|claude pro|gemini (app|advanced)|super ?grok|grok|mistral|le ?chat)\b/;
 
 function detectLanguage(text) {
   const t = norm(text);

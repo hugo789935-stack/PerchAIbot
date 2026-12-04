@@ -1,6 +1,6 @@
 {
   "_comment": "Single source of truth for PerchBot. Verified against https://www.perchai.app/llms-full.txt, /pricing, /faq, /press and @PerchTerminal on X. Edit here (or from the dashboard) and every tool, /faq and the AI prompt pick it up.",
-  "verifiedAt": "2026-11-19",
+  "verifiedAt": "2026-11-28",
   "product": {
     "name": "Perch AI",
     "tagline": "A team of agents that finishes the work.",
@@ -68,7 +68,7 @@
       "name": "Pro",
       "price": "$10/month during Early Access (list price $20/month). Early Access subscribers keep $10 on renewal.",
       "included": "Up to $150 of usage a month, up to $75 of it on models you pick by hand",
-      "limits": "Two separate lanes. Roost: fair use, which the Perch CLI's own defaults put at $5 (5,000 PT) every 5 hours and $20 (20,000 PT) per rolling 7 days; the docs only say fair use; no fixed monthly cap. Manual model selection: 15,000 PT every 5 hours, 37,500 PT per rolling 7 days, 75,000 PT per billing period. Hitting one lane never pauses the other.",
+      "limits": "Roost lane: fair use (the Perch CLI's own defaults show $5, 5,000 PT, every 5 hours and $20, 20,000 PT, per rolling 7 days; the docs only say fair use), no fixed monthly cap. Manual lane (models you pick by hand, DeepSeek V4.1 Flash included): 15,000 PT per 5 hours, 37,500 PT per rolling 7 days and 75,000 PT per billing period, all three at once (they are limits of one lane, not separate lanes). Roost and manual are the two lanes, and using up one never pauses the other. The 5-hour limits run in fixed five-hour blocks that start again from zero when a block ends (not a sliding window); the 7-day windows are rolling, so usage frees gradually as it gets older than seven days. Through Dec 31, 2026 the DeepSeek bonus adds $75 a month for DeepSeek V4.1 Flash picked by hand.",
       "models": [
         "Gemini 4 Hydrogen",
         "Gemini 4 Carbon",
@@ -130,7 +130,7 @@
       "name": "Ultra",
       "price": "$30/month, billed monthly",
       "included": "Up to $450 of usage a month, up to $225 of it on models you pick by hand (3x Pro)",
-      "limits": "No 5-hour limit on either lane. Roost: one rolling 7-day fair-use limit with 3x Pro's weekly room (about 60,000 PT), no fixed cap. Manual model selection: 112,500 PT per rolling 7 days and 225,000 PT per billing period. Heads-up notices at 50% and 80% of each weekly limit.",
+      "limits": "No 5-hour limit on either lane. Roost: one rolling 7-day fair-use limit with 3x Pro's weekly room (about 60,000 PT), no fixed cap. Manual model selection: 112,500 PT per rolling 7 days and 225,000 PT per billing period. Heads-up notices at 50% and 80% of each weekly limit. The 7-day windows are rolling: usage frees gradually as it gets older than seven days.",
       "models": [
         "Every Pro model",
         "Claude Fable 5.2 (Ultra only, 1M context, 128K output)",
@@ -169,6 +169,14 @@
     "buy": "https://chat.perchai.app/?pass=unlimited"
   },
   "currentPromotions": [
+    {
+      "text": "Kimi K3.1 Pro free and unlimited this weekend (announced Nov 27, 2026): on Pro and Ultra, \"Kimi K3.1 Pro (Promo)\" in the model picker is free and unlimited through Sunday night, Nov 29, midnight ET; on Starter it is available within the plan's usage limits. The announcement promises no five-hour or weekly limit on Pro and Ultra, so if a Pro or Ultra member hits one on the (Promo) entry, that is NOT intended as far as anyone has said: never call it intentional. Check they picked the entry marked (Promo) (the plain \"Kimi K3.1 Pro\" and sub-agents pinned to it use the normal manual allowance), mention the promo runs at most 3 requests at once, and otherwise ask them to post a screenshot of the limit in the help forum so the team can check. Announcement: https://www.perchai.app/announcements#2026-11-28-kimi-k31-pro-weekend",
+      "until": "2026-11-30T05:00:00Z"
+    },
+    {
+      "text": "Payments paused (since Nov 29, 2026, about 2 AM ET): Stripe closed Perch AI's account with no warning, so new purchases, Unlimited DeepSeek passes and subscription renewals can't go through right now. The founder said existing plans keep working as normal and nobody is affected, and he is moving Perch to another payment processor. If someone asks to buy Pro, Ultra or a pass, or why a payment or renewal failed, explain this and point to the announcement in Discord and on X (https://x.com/PerchTerminal/status/2126932138691850332). Never suggest paying another way and never say when it will be back.",
+      "until": "2026-12-13T05:00:00Z"
+    },
     {
       "text": "Free DeepSeek Weekend, chosen by the community poll: DeepSeek V4.1 Flash is free on Pro and Ultra from Saturday, November 14 until Sunday, November 15, 2026 at 11:59 PM ET, and none of it counts toward the plan's limits. Starter limits are doubled for the weekend. On Nov 15 it was extended to everyone, Starter included, as unlimited DeepSeek V4.1 Flash until midnight ET, with priority speeds for paid users. Pro runs up to 3 requests at once. When it gets busy, requests are served in this order: Unlimited pass, Ultra, Pro, Starter; speeds are expected to stay above about 100 tok/s. Fair use applies: using an adapter, a proxy or reselling is abuse and gets accounts banned. Announced on Nov 14, 2026: https://x.com/PerchTerminal/status/2121490377454825979 · Discord event: https://discord.com/events/1525671166595825714/1571099943911948378",
       "until": "2026-11-16T04:59:00Z"
@@ -388,7 +396,10 @@
     "localModels": "Local models (every plan, Desktop and CLI, since Nov 15, 2026): run the agent on a model on your own machine through Ollama or LM Studio; it is not metered. Open Settings → Models: Perch lists what Ollama and LM Studio have on this computer. Click Use: Perch runs a real test first (loads the model, sends a real prompt, checks it can call tools). Then pick it in the model picker and give it a job. In the terminal: perch byolm use.",
     "deepResearch": "/deepresearch (or /research) on Desktop and CLI: plans sub-questions, searches your files and the web in rounds, returns a cited report with a claim ledger.",
     "steerQueue": "While Perch works: Enter adds your message to the running task, Tab queues it next, Esc stops.",
-    "mcp": "Connects to external data via the Model Context Protocol; ships with legal research and browser automation servers, and you can add your own."
+    "mcp": "Connects to external data via the Model Context Protocol; ships with legal research and browser automation servers, and you can add your own.",
+    "skills": "Skills (https://www.perchai.app/docs/concepts/skills): a skill is working rules + preferred tools + a verification standard for one kind of work. Built-in ones (workspace, spreadsheets, documents, presentations, pdf, diagrams, data-quality, research, github, browser-operator, wait-operator, about-perch, skill-creator…) and your own SKILL.md in .perch/skills/<name>, .agents/skills/<name>, ~/.perch/skills or an Agent Plugins package (.perch/plugins). How one runs: Perch loads the ones a turn needs by matching the request against each skill's description, and on every turn the model also sees each available skill's name and description and can load one itself; a loaded skill stays on for the rest of the chat. So to use a specific skill, name it in your message (\"use my release-notes skill to…\"): that is the way on every surface, but it is a request to the model, not a guaranteed force-run. There is no command that runs a skill anywhere: in the CLI `/skills [name]` only lists skills or prints one, and `perch skills new|eject|disable|enable` manage them; Perch Desktop has no /skills, its Skills pill above the message box (with a folder open) lists the folder's skills with their source (Built-in, This folder, Personal, Plugin), turns each off for that folder, and has New skill and Add from a folder.",
+    "subagentModel": "Choosing what model sub-agents run on: the composer's model menu has a Sub-agents row in Desktop, and the CLI has /subagent-model [name|inherit]. On Inherit, helpers follow the chat's model (or Roost routing on its Standard tier). Pick a model and every helper Perch spawns runs on that one, including background agents.",
+    "cliThreads": "Threads in the CLI: /thread [new|id] shows, resets or sets the current thread id, and `perch --thread <id>` continues a specific thread from the command line."
   },
   "permissionModes": {
     "summary": "Desktop and CLI run a full agent harness (shell, search, file editing, background jobs, a sealed sandbox, plan mode) with risk-tiered permissions. Use /permission in the CLI to switch modes.",
@@ -419,7 +430,13 @@
       "releasesFeedback": "1569449997085184111",
       "faq": "1569067482931527690",
       "rules": "1569433601764761791",
-      "announcements": "1525679042622263497"
+      "announcements": "1525679042622263497",
+      "roles": "1576251483110899975"
+    },
+    "discordServer": {
+      "tag": "PRCH",
+      "tagHowTo": "in Discord: User Settings → Profiles → Server Tag, pick Perch AI; or click the PRCH tag next to a member's name and adopt it",
+      "since": "2026-11-28"
     }
   },
   "links": {
@@ -520,6 +537,118 @@
           "cloud agents",
           "youtube"
         ]
+      },
+      {
+        "key": "video-gpus-launch",
+        "title": "Video GPUs launch film: a chat asks for a 15-second film, a GPU is turned on by the minute, chained MiniMax H3 clips play with their own sound, and a photo becomes a clip",
+        "url": "https://www.perchai.app/docs/using-perch/video-gpus",
+        "mp4": "https://www.perchai.app/demos/video-gpus-launch.mp4",
+        "topics": [
+          "video gpus",
+          "video generation",
+          "minimax h3",
+          "gpu",
+          "make videos"
+        ],
+        "autoPost": "\\bvideo gpus?\\b|\\b(generate|make|create)\\w* (a )?(video|clip)s?\\b.{0,30}\\bperch\\b|\\bminimax h3\\b"
+      },
+      {
+        "key": "local-models-launch",
+        "title": "Local models film: Settings finds Ollama and LM Studio, a local model passes its connection test, and Perch does a job on it",
+        "url": "https://www.perchai.app/docs/using-perch/local-models",
+        "mp4": "https://www.perchai.app/demos/local-models-launch.mp4",
+        "topics": [
+          "local models",
+          "ollama",
+          "lm studio",
+          "llama.cpp",
+          "byolm",
+          "offline"
+        ],
+        "autoPost": "\\blocal (models?|llms?)\\b|\\b(ollama|lm ?studio|llama\\.cpp|byolm)\\b"
+      },
+      {
+        "key": "languages-launch",
+        "title": "Speak your language film: the app switches through eight languages, a message is dictated in Spanish, and Perch answers in Spanish",
+        "url": "https://www.perchai.app/docs/using-perch/languages",
+        "mp4": "https://www.perchai.app/demos/languages-launch.mp4",
+        "topics": [
+          "languages",
+          "language",
+          "dictation",
+          "voice",
+          "translation",
+          "spanish"
+        ],
+        "autoPost": "\\bvoice dictation\\b|\\bdictation\\b|\\b(app|interface|ui) (in|language)\\b.{0,20}\\b(spanish|chinese|japanese|language)"
+      },
+      {
+        "key": "browser-launch",
+        "title": "Agent browser film: Perch checks a pricing page at phone size in the browser panel, fixes the layout and reloads it, while a second chat works in its own tab",
+        "url": "https://www.perchai.app/docs/concepts/browser",
+        "mp4": "https://www.perchai.app/demos/browser-launch.mp4",
+        "topics": [
+          "agent browser",
+          "browser",
+          "responsive",
+          "phone size",
+          "dev server"
+        ],
+        "autoPost": "\\bagent browser\\b|\\bbrowser panel\\b"
+      },
+      {
+        "key": "subsessions-launch",
+        "title": "Sub-sessions film: two fixes, each started as a chat of its own, one steered partway, both reporting back to the chat that started them",
+        "url": "https://www.perchai.app/docs/concepts/sub-agents#sub-sessions",
+        "mp4": "https://www.perchai.app/demos/subsessions-launch.mp4",
+        "topics": [
+          "sub-sessions",
+          "subsessions",
+          "sub sessions",
+          "parallel chats"
+        ],
+        "autoPost": "\\bsub-?\\s?sessions?\\b"
+      },
+      {
+        "key": "subagents-launch",
+        "title": "Subagents film: one job split across agents, each with a narrow task and its own context, returning only its findings",
+        "url": "https://www.perchai.app/docs/concepts/sub-agents",
+        "mp4": "https://www.perchai.app/demos/subagents-launch.mp4",
+        "topics": [
+          "subagents",
+          "sub-agents",
+          "agents",
+          "explore agent",
+          "parallel"
+        ],
+        "autoPost": "\\bsub-?\\s?agents?\\b"
+      },
+      {
+        "key": "steer-launch",
+        "title": "Steer and queue film: talking to Perch while it works (Enter joins the running task, Tab queues the message, Esc stops)",
+        "url": "https://www.perchai.app/docs/using-perch/steer-and-queue",
+        "mp4": "https://www.perchai.app/demos/steer-launch.mp4",
+        "topics": [
+          "steer",
+          "queue",
+          "interrupt",
+          "talk while it works"
+        ],
+        "autoPost": "\\bsteer(ing)?\\b.{0,20}\\bqueue\\b|\\bsteer and queue\\b|\\bqueue (a )?messages?\\b"
+      },
+      {
+        "key": "routines-launch",
+        "title": "Routines film: a task written once that Perch runs on its own, on a schedule or when your code calls it, in a private cloud workspace",
+        "url": "https://www.perchai.app/docs/using-perch/routines",
+        "mp4": "https://www.perchai.app/demos/routines-launch.mp4",
+        "topics": [
+          "routines",
+          "routine",
+          "schedule",
+          "cron",
+          "scheduled"
+        ],
+        "autoPost": "\\broutines?\\b|\\b/schedule\\b|\\bscheduled (tasks?|agents?|runs?)\\b"
       }
     ],
     "images": {
@@ -562,6 +691,18 @@
       "ultraModels": {
         "file": "cards/ultra-model-usage.png",
         "caption": "Perch Ultra vs Pro manual allowance"
+      },
+      "valueChart": {
+        "file": "charts/deepseek-v4-1-flash-plans.png",
+        "caption": "How much DeepSeek V4.1 Flash usage your money gets you: Perch AI, OpenCode, Command Code, OpenDesign and Mistral (official pricing, Nov 24, 2026)"
+      },
+      "providersChart": {
+        "file": "charts/deepseek-v4-1-flash-providers.png",
+        "caption": "DeepSeek V4.1 Flash 1017 at five providers: usage per $1, where it runs, precision, speed, context and price (official sources, Nov 23, 2026)"
+      },
+      "glmChart": {
+        "file": "charts/glm-5-3-plans.png",
+        "caption": "How much GLM-5.3 usage your money gets you: Perch AI, OpenCode, Command Code and Mistral (official pricing, Nov 24, 2026)"
       }
     }
   },
@@ -655,6 +796,63 @@
         ],
         "said": "2026-11-12",
         "text": "About Perch: the old tagline 'The AI you can actually cite' dates from when Perch was a citation checker. The coding agent side took off since, though a big share of use is still not coding. The founder built Perch alone until November 1, 2026 and still does the building; the team is growing."
+      },
+      {
+        "tags": [
+          "features",
+          "starter",
+          "guidance"
+        ],
+        "said": "2026-11-22",
+        "text": "Custom instructions (Guidance files, the global and project PERCH.md in Settings → Memory) are paid-only in the web app only. In Perch Terminal (desktop) and the CLI they work on every plan, Starter included. (The founder in the #53 suggestion thread.)"
+      },
+      {
+        "tags": [
+          "desktop",
+          "ui",
+          "sidebar"
+        ],
+        "said": "2026-11-24",
+        "text": "Perch Terminal's left sidebar has a pin button at its top. Pinned, the sidebar stays open; unpinned (turn the pin around), it hides on its own and comes back when you hover over it. It is not a plain minimize button. (The founder in #general, Nov 24, 2026.)"
+      },
+      {
+        "tags": [
+          "promo",
+          "subagents",
+          "limits",
+          "kimi"
+        ],
+        "said": "2026-11-28",
+        "text": "Promo models and sub-agents: to have sub-agents use a promo model (e.g. \"Kimi K3.1 Pro (Promo)\"), leave the model picker's Agents row (CLI: /subagent-model) on Inherit. Picking the plain model there (e.g. \"Kimi K3.1 Pro\" without \"(Promo)\") runs the sub-agents on the normal model, billed to the manual-model allowance, not the promo. Inherit is the only way to keep the promo for helpers: never suggest pinning the model by name for them. Usage shows under \"Where your usage went\" in Plan & usage."
+      },
+      {
+        "tags": [
+          "promo",
+          "subagents",
+          "limits",
+          "kimi"
+        ],
+        "said": "2026-11-28",
+        "text": "A Perch moderator said Kimi K3.1 Pro (Promo) runs at most 3 requests in flight per account, so only about 3 sub-agents run on it at the same time and the number can change during a task. To run more helpers at once, set the Agents row (CLI: /subagent-model) to DeepSeek V4.1 Flash, which uses the plan's normal allowance.",
+        "until": "2026-11-30T05:00:00Z"
+      },
+      {
+        "tags": [
+          "kimi",
+          "models"
+        ],
+        "said": "2026-11-28",
+        "text": "The founder said Kimi K3.1 Pro is Perch's first self-hosted massive model."
+      },
+      {
+        "tags": [
+          "pricing",
+          "discount",
+          "promo",
+          "plans"
+        ],
+        "said": "2026-12-01",
+        "text": "The founder said there are no discounts planned for the subscriptions (Starter, Pro, Ultra): the plans are already heavily subsidized, so it is hard to discount them further. Perch will keep running promos through December 2026 instead, such as unlimited weekends. When asked about a discount, say this plainly and point to the promos; do not promise or hint at a future discount."
       }
     ]
   }

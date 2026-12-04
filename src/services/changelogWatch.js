@@ -21,12 +21,29 @@ const channelId = () => cfg().channelId || getFacts().support?.discordChannels?.
 const helpId = () => getFacts().support?.discordChannels?.help || '';
 const queue = () => { const q = db.kvGet(QUEUE, []); return Array.isArray(q) ? q : []; };
 
+/**
+ * Release notes written before the release shipped (knowledge/preparedChangelog.js), unless already
+ * consumed for that id. Lazy require so tests can swap the module.
+ */
+function prepared() {
+  try {
+    const p = require('../knowledge/preparedChangelog');
+    return p && p.id && p.kind && p.content && !db.kvGet(`changelog_prepared_done_${p.id}`) ? p : null;
+  } catch (e) { return null; }
+}
+
+/** The wait before posting: minutes when prepared notes exist for the kind, the usual hours otherwise. */
+function delayMs(kind, prep = prepared()) {
+  if (prep && prep.kind === kind) return Math.max(1, Number(cfg().preparedDelayMinutes ?? 30)) * 60000;
+  return Math.max(0.25, Number(cfg().delayHours ?? 3)) * 3600e3;
+}
+
 /** Queue a release; deduped by kind + version. */
 function schedule({ kind, version, previous = null, at = Date.now() }) {
   if (cfg().autoPost === false || !version) return null;
   const q = queue();
   if (q.some(i => i.kind === kind && i.version === version) || db.kvGet(`changelog_done_${kind}_${version}`)) return null;
-  const item = { kind, version, previous, detectedAt: at, due: at + Math.max(0.25, Number(cfg().delayHours ?? 3)) * 3600e3 };
+  const item = { kind, version, previous, detectedAt: at, due: at + delayMs(kind) };
   db.kvSet(QUEUE, [...q, item].slice(-20));
   return item;
 }
@@ -48,30 +65,36 @@ async function teamPosted(ch, item, botId) {
     && (m.createdTimestamp >= item.detectedAt - 6 * 3600e3 || String(m.content || '').includes(item.version)));
 }
 
-/** The post. Perch's own recent news goes in as links, never rewritten. */
+/** The post. Prepared notes win when they exist for the kind; otherwise Perch's own recent news goes in as links, never rewritten. */
 async function compose(item, { fetchImpl = fetch } = {}) {
   const lines = [];
   let since = item.detectedAt - 3 * 86400e3;
+  const prep = prepared();
+  const notes = prep && prep.kind === item.kind ? prep.content : null;
   if (item.kind === 'cli') {
     const { at, times } = await publishedAt(item.version, fetchImpl);
     if (item.previous && times[item.previous]) since = Date.parse(times[item.previous]) - 6 * 3600e3;
     lines.push(`## 🆕 perchai-cli ${item.version}`);
-    lines.push(`-# Out since <t:${Math.floor((at || item.detectedAt) / 1000)}:R> · a quick note from PerchBot, the team may add details`);
+    lines.push(`-# Out since <t:${Math.floor((at || item.detectedAt) / 1000)}:R>${notes ? '' : ' · a quick note from PerchBot, the team may add details'}`);
     lines.push('**Update:** `npm install -g perchai-cli@latest` (or `perch update`)');
   } else {
     lines.push(`## 🆕 Perch Terminal ${item.version}`);
-    lines.push(`-# Seen <t:${Math.floor(item.detectedAt / 1000)}:R> · a quick note from PerchBot, the team may add details`);
+    lines.push(`-# Seen <t:${Math.floor(item.detectedAt / 1000)}:R>${notes ? '' : ' · a quick note from PerchBot, the team may add details'}`);
     lines.push('**Update:** the desktop app updates itself on the next start. Downloads: <https://www.perchai.app/download>');
   }
-  const news = db.getRecentAnnouncements(20)
-    .filter(a => a.created_at >= since && a.source !== 'discord')
-    .slice(0, 3);
-  if (news.length) {
-    lines.push('**What Perch shared lately:**');
-    for (const a of news) lines.push(`• ${clip(a.title, 110)}${a.post_url ? ` · <${a.post_url}>` : ''}`);
+  if (notes) lines.push(notes);
+  else {
+    const news = db.getRecentAnnouncements(20)
+      .filter(a => a.created_at >= since && a.source !== 'discord')
+      .slice(0, 3);
+    if (news.length) {
+      lines.push('**What Perch shared lately:**');
+      for (const a of news) lines.push(`• ${clip(a.title, 110)}${a.post_url ? ` · <${a.post_url}>` : ''}`);
+    }
   }
   if (helpId()) lines.push(`-# Something broke after updating? Make a post in <#${helpId()}>.`);
-  return lines.join('\n').slice(0, 1990);
+  // Too long for one message: cut at a line end, never inside a bullet, link or mention.
+  return require('../bot/formatter').fitMessage(lines.join('\n'));
 }
 
 /** Post what's due (unless the team already did). */
@@ -82,23 +105,64 @@ async function tick(client, deps = {}) {
   if (!due.length || !client?.isReady?.()) return [];
   const ch = channelId() ? await client.channels.fetch(channelId()).catch(() => null) : null;
   const done = [];
+  const retry = [];
   for (const item of due) {
-    if (ch?.send && !(await teamPosted(ch, item, client.user?.id))) {
+    // No channel (Discord down, a permission, a wrong id) or a failed send: tried again in 15 minutes,
+    // 6 times at most, rather than the release going unannounced.
+    const again = (why) => {
+      const tries = (item.tries || 0) + 1;
+      if (tries < 6) { retry.push({ ...item, tries, due: now + 15 * 60000 }); console.warn(`[CHANGELOG] ${item.kind} ${item.version}: ${why}, trying again in 15 min`); return true; }
+      console.warn(`[CHANGELOG] ${item.kind} ${item.version}: ${why}, giving up after ${tries} tries`);
+      return false;
+    };
+    if (!ch?.send) { if (again(channelId() ? 'the #changelog channel could not be read' : 'no #changelog channel set')) { done.push(item); continue; } }
+    else if (!(await teamPosted(ch, item, client.user?.id))) {
       const content = await compose(item, deps);
-      const sent = await ch.send({ content, allowedMentions: { parse: [] } }).catch(err => { console.warn('[CHANGELOG] post failed:', err.message); return null; });
+      // Members with the Releases role asked to be pinged for exactly this.
+      const pingRole = require('../config').roles?.definitions?.releases?.roleId;
+      const pinged = pingRole ? `<@&${pingRole}>
+${content}` : content;
+      const sent = await ch.send({ content: pinged, allowedMentions: pingRole ? { parse: [], roles: [pingRole] } : { parse: [] } }).catch(err => { console.warn('[CHANGELOG] post failed:', err.message); return null; });
       if (sent) console.log(`[CHANGELOG] posted ${item.kind} ${item.version}`);
-    } else if (ch) console.log(`[CHANGELOG] ${item.kind} ${item.version}: the team already posted, skipping`);
+      else if (again('the post failed')) { done.push(item); continue; }
+    } else console.log(`[CHANGELOG] ${item.kind} ${item.version}: the team already posted, skipping`);
+    // The prepared notes are for this one release: whether the bot posted them or the team beat it
+    // to it, they are stale for whatever comes after.
+    const prep = prepared();
+    if (prep && prep.kind === item.kind) db.kvSet(`changelog_prepared_done_${prep.id}`, now);
     db.kvSet(`changelog_done_${item.kind}_${item.version}`, now);
     done.push(item);
   }
-  db.kvSet(QUEUE, q.filter(i => !done.includes(i)));
-  return done;
+  // Re-read: a release queued meanwhile (reproWatch) isn't lost; the retried ones go back with their new time.
+  const doneKeys = new Set(done.map(i => `${i.kind}:${i.version}`));
+  db.kvSet(QUEUE, [...queue().filter(i => !doneKeys.has(`${i.kind}:${i.version}`)), ...retry].slice(-20));
+  return done.filter(i => !retry.some(r => r.kind === i.kind && r.version === i.version));
+}
+
+// One pass at a time: a slow Discord can't make two passes post the same release.
+let ticking = null;
+function safeTick(client, deps) {
+  if (ticking) return ticking;
+  ticking = tick(client, deps).finally(() => { ticking = null; });
+  return ticking;
 }
 
 function start(client) {
   if (timer || cfg().autoPost === false) return;
-  timer = setInterval(() => tick(client).catch(e => console.warn('[CHANGELOG]', e.message)), 10 * 60000);
+  // A release detected before the prepared notes shipped sits in the queue with the long generic
+  // wait: shorten it to the prepared wait, so the notes still land soon after the deploy.
+  const prep = prepared();
+  if (prep) {
+    const q = queue();
+    let changed = false;
+    for (const i of q) {
+      const fastDue = i.detectedAt + delayMs(prep.kind, prep);
+      if (i.kind === prep.kind && i.due > fastDue) { i.due = fastDue; changed = true; }
+    }
+    if (changed) db.kvSet(QUEUE, q);
+  }
+  timer = setInterval(() => safeTick(client).catch(e => console.warn('[CHANGELOG]', e.message)), 10 * 60000);
   timer.unref?.();
 }
 
-module.exports = { schedule, tick, compose, start, channelId };
+module.exports = { schedule, tick, safeTick, compose, start, channelId, prepared };

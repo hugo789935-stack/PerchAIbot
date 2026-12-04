@@ -10,7 +10,9 @@
 # network (docker-compose.yml, 172.30.250.0/24) off private ranges and the cloud metadata
 # service. Safe to run again.
 set -e
-HOST="${PERCH_HOST:-root@172.104.249.218}"
+# The server lives in .perch-host (not in git) or PERCH_HOST.
+HOST="${PERCH_HOST:-$(cat "$(dirname "$0")/../.perch-host" 2>/dev/null)}"
+[ -n "$HOST" ] || { echo "Set PERCH_HOST=user@server or write it to .perch-host" >&2; exit 2; }
 KEY="${PERCH_SSH_KEY:-$HOME/.ssh/perch_repro_ed25519}"
 SSH="ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10"
 

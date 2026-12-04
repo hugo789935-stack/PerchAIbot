@@ -19,13 +19,28 @@ services:
       - DASHBOARD_HOST=0.0.0.0
       # Server time for /announce times like "18:30" (the team schedules in Spain time).
       - TZ=Europe/Madrid
-    # Dashboard only on localhost; put a reverse proxy with HTTPS in front to expose it.
+      # Reports API, MCP and console for the Perch team (src/web/publicApi.js). Reached from the internet
+      # only through the Cloudflare Tunnel below. The admin dashboard (3000) is reached there too, at
+      # admin.perchaibot.com, and opens only after an owner signs in with Discord (src/web/dashboardAccess.js).
+      - PUBLIC_API_PORT=3100
+      - PUBLIC_API_URL=${PUBLIC_API_URL:-https://api.perchaibot.com}
+      # The admin dashboard's own address through the tunnel (Sign in with Discord, owners only).
+      - DASHBOARD_PUBLIC_URL=${DASHBOARD_PUBLIC_URL:-https://admin.perchaibot.com}
+    # Both ports on localhost only (SSH tunnel for the operator); the tunnel container reaches 3100 inside Docker.
     ports:
       - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3100:3100"
     volumes:
       - ./data:/app/data
       # Job files for the repro sandbox below (empty and unused where the sandbox doesn't run).
       - ./repro-jobs:/app/repro-jobs
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Node needs no capability (no chown/setuid in the entrypoint, no ports under 1024); 512 pids and
+    # 2 GB are far above what it uses (~16 pids, ~100 MB) and stop a fork bomb or a leak.
+    pids_limit: 512
+    mem_limit: 2g
     depends_on:
       - searxng
 
@@ -81,6 +96,28 @@ services:
       - repro-cache:/cache
     networks:
       - repro
+
+  # Cloudflare Tunnel, only with `docker compose --profile tunnel` and TUNNEL_TOKEN=... in .env.tunnel (its own
+  # file, so the bot never sees the token): an outbound-only connection to Cloudflare, so the server opens
+  # no port. Public hostnames: app.perchaibot.com and api.perchaibot.com -> http://perchbot:3100,
+  # admin.perchaibot.com -> http://perchbot:3000.
+  tunnel:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:2026.11.2
+    container_name: perch-tunnel
+    restart: unless-stopped
+    logging: *logs
+    command: tunnel --no-autoupdate run
+    env_file:
+      - path: .env.tunnel
+        required: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    depends_on:
+      - perchbot
 
 networks:
   repro:

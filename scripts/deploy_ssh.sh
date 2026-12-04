@@ -15,7 +15,9 @@
 # are there. Never run two copies of the bot at once (Mac, Google VM, this server): every message
 # would be answered twice.
 set -e
-HOST="${PERCH_HOST:-root@172.104.249.218}"
+# The server lives in .perch-host (not in git) or PERCH_HOST.
+HOST="${PERCH_HOST:-$(cat "$(dirname "$0")/../.perch-host" 2>/dev/null)}"
+[ -n "$HOST" ] || { echo "Set PERCH_HOST=user@server or write it to .perch-host" >&2; exit 2; }
 KEY="${PERCH_SSH_KEY:-$HOME/.ssh/perch_repro_ed25519}"
 SSH_OPTS="-i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10"
 WITH_FACTS=0
@@ -78,7 +80,9 @@ ssh $SSH_OPTS "$HOST" "
   rm src.tar.gz
   if [ $BUILD_ONLY = 1 ]; then docker compose $PROFILE build -q && echo 'Images built (bot not started).'; exit 0; fi
   [ -f .env ] || { echo 'No .env on the server: copy it first.' >&2; exit 1; }
-  docker compose $PROFILE up -d --build 2>&1 | tail -3
+  # The Cloudflare Tunnel (app./api.perchaibot.com) runs once its token is in .env.tunnel.
+  TUNNEL=\$(grep -q '^TUNNEL_TOKEN=.' .env.tunnel 2>/dev/null && echo '--profile tunnel' || true)
+  docker compose $PROFILE \$TUNNEL up -d --build 2>&1 | tail -3
   # Old image layers and build cache older than a week pile up with every deploy (GBs): drop them.
   docker image prune -f >/dev/null 2>&1 || true
   docker builder prune -f --filter until=168h >/dev/null 2>&1 || true

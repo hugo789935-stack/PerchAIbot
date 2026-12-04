@@ -25,10 +25,20 @@ const jobsDir = () => process.env.REPRO_JOBS_DIR || config.helpForum?.repro?.run
 function readSafe(file, max) {
   let fd;
   try {
-    fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    // O_NONBLOCK: a FIFO the sandbox could plant must never block the bot on open or read.
+    fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
     const st = fs.fstatSync(fd);
     if (!st.isFile() || st.size > max) return null;
-    return fs.readFileSync(fd);
+    // A bounded read loop, never readFileSync(fd): a file that grows after the fstat still caps at max + one chunk.
+    const buf = Buffer.alloc(Math.min(st.size, max) + 65536);
+    let total = 0;
+    for (;;) {
+      const n = fs.readSync(fd, buf, total, Math.min(65536, max + 1 - total), null);
+      if (n <= 0) break;
+      total += n;
+      if (total > max) return null;
+    }
+    return Buffer.from(buf.subarray(0, total));
   } catch (e) {
     return null;
   } finally {
@@ -75,15 +85,23 @@ function cleanup(dir, id) {
 
 /**
  * Queue a job and wait for its result. Returns { ok, ms, result, error, files: [{ name, data }] }.
- * The sandbox runs one job at a time, so `ms` covers waiting in line too.
+ * `ms` counts from when the sandbox picks the job up; waiting in line behind other jobs has its own
+ * limit (`queueMs`), after which the job is taken back out of the line.
  */
-async function submit(type, payload = {}, { dir = jobsDir(), ms = 300000, pollMs = 1000 } = {}) {
+async function submit(type, payload = {}, { dir = jobsDir(), ms = 300000, queueMs = 20 * 60000, pollMs = 1000 } = {}) {
   const id = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+  const queued = path.join(dir, `${id}.job.json`);
   writeJobFile(dir, `${id}.job.json`, { ...payload, id, type, at: Date.now() });
-  const deadline = Date.now() + ms;
+  const lineEnds = Date.now() + queueMs;
+  let deadline = Date.now() + ms;
   try {
     while (Date.now() < deadline) {
       await sleep(pollMs);
+      if (fs.existsSync(queued)) {
+        if (Date.now() > lineEnds) return { ok: false, error: 'the sandbox did not answer in time (it was busy with other checks)', files: [] };
+        deadline = Date.now() + ms;
+        continue;
+      }
       const buf = readSafe(path.join(dir, `${id}.result.json`), 1024 * 1024);
       if (!buf) continue;
       let res;
@@ -114,7 +132,7 @@ async function session(type, payload = {}, { dir = jobsDir(), startMs = 180000, 
   const readShot = (name) => {
     const folder = name && SHOT.test(name) ? jobFolder(dir, id) : null;
     if (!folder) return null;
-    const data = readSafe(path.join(folder, name), 8 * 1024 * 1024);
+    const data = readSafe(path.join(folder, name), name.endsWith('.mp4') ? 9 * 1024 * 1024 : 8 * 1024 * 1024);
     return data && looksRight(name, data) ? { name, data } : null;
   };
   const readObs = async (n, ms) => {
@@ -149,12 +167,25 @@ async function session(type, payload = {}, { dir = jobsDir(), startMs = 180000, 
     } catch (e) { /* already gone */ }
     return { ok: Boolean(res?.ok), result: res?.result || {}, error: res?.error || (res ? '' : 'the sandbox did not answer in time'), files };
   };
-  const first = await readObs(0, startMs);
+  // Waiting in line behind other sessions is not part of the start timeout: the clock starts when the
+  // sandbox picks the job up (the job file is gone). A job never picked up in startMs is a timeout as before.
+  const jobFile = path.join(dir, `${id}.job.json`);
+  let pickedUp = !fs.existsSync(jobFile);
+  const queueEnds = Date.now() + startMs;
+  while (!pickedUp && Date.now() < queueEnds) {
+    if (fs.existsSync(path.join(dir, `${id}.obs-0.json`)) || fs.existsSync(path.join(dir, `${id}.result.json`))) { pickedUp = true; break; }
+    if (!fs.existsSync(jobFile)) { pickedUp = true; break; }
+    await sleep(pollMs);
+  }
+  let n = 0;
+  const first = pickedUp ? await readObs(0, startMs) : null;
   if (!first) {
+    // A session that did start (it answered commands or simply got picked up) is told to end, so the
+    // sandbox does not keep it running while its folder goes away.
+    if (pickedUp) { n += 1; try { writeJobFile(dir, `${id}.cmd-${n}.json`, { action: 'end' }); } catch (e) { /* gone */ } }
     const r = await finish(5000);
     return { id, ok: false, error: r.error || 'the app session did not start', result: r.result };
   }
-  let n = 0;
   return {
     id,
     ok: true,
@@ -172,4 +203,4 @@ async function session(type, payload = {}, { dir = jobsDir(), startMs = 180000, 
   };
 }
 
-module.exports = { status, submit, session, readSafe, jobsDir };
+module.exports = { status, submit, session, readSafe, writeJobFile, jobsDir };

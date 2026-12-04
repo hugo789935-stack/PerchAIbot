@@ -29,14 +29,16 @@ function guildState(guildId) {
   return state.get(guildId);
 }
 
-const SUSPICIOUS_NAME = /(free ?nitro|nitro ?(gift|drop)|giveaway|onlyfans|only ?fans|fansly|18\+|nsfw|nudes?|porn|sex|hot ?girls?|xxx|e-?girl|crypto|airdrop|bitcoin|forex|investment|steam ?support|discord ?(staff|mod|support|team|official|security|trust)|hypesquad ?events|support ?team|admin ?team)/i;
+// Substring matching (impersonators squash names: PerchSupport, xXfreenitroXx); only a leading letter before
+// "sex" is excluded, so Essex/Sussex/Middlesex stay clean while sexygirl99 does not.
+const SUSPICIOUS_NAME = /(free ?nitro|nitro ?(gift|drop)|giveaway|onlyfans|only ?fans|fansly|18\+|nsfw|nudes?|porn|(?<![a-z])sex|hot ?girls?|xxx|e-?girl|crypto|airdrop|bitcoin|forex|investment|steam ?support|discord ?(staff|mod|support|team|official|security|trust)|hypesquad ?events|support ?team|admin ?team)/i;
 
 /** Red flags in a new member's names/avatar. */
 function nameFlags(member) {
   const names = [member.user?.username, member.user?.globalName, member.displayName].filter(Boolean).map(n => L.foldForFilter(n));
   const flags = [];
   if (names.some(n => SUSPICIOUS_NAME.test(n))) flags.push('suspicious name');
-  if (names.some(n => /(perch|discord)/.test(n.replace(/[^a-z]/g, '')) && /(staff|support|team|official|mod|admin|helpdesk)/.test(n.replace(/[^a-z]/g, '')))) flags.push('impersonates staff');
+  if (names.some(n => /(perch|discord)/.test(n.replace(/[^a-z]/g, '')) && /(staff|support|team|official|admin|helpdesk|mod(?!el))/.test(n.replace(/[^a-z]/g, '')))) flags.push('impersonates staff');
   const raw = [member.user?.username, member.user?.globalName, member.displayName, member.nickname].filter(Boolean).join(' ');
   if (config.automod?.badWords?.enabled && L.findFilteredWord(raw, config.automod.badWords.words || [])) flags.push('offensive name');
   if (!member.user?.avatar) flags.push('default avatar');
@@ -95,6 +97,7 @@ async function trigger(guild, reason, { manual = false, by = '' } = {}) {
   const s = guildState(guild.id);
   if (s.raid) { s.raid.lastActivity = Date.now(); return s.raid; }
   s.raid = { since: Date.now(), reason, manual, joined: [], actioned: 0, lastActivity: Date.now(), prevVerification: null, slowmodes: new Map(), timer: null };
+  const raid = s.raid;
   const me = guild.members.me;
   const changes = [];
 
@@ -102,7 +105,7 @@ async function trigger(guild, reason, { manual = false, by = '' } = {}) {
     s.raid.prevVerification = guild.verificationLevel;
     await guild.setVerificationLevel(GuildVerificationLevel.High, `Raid detected: ${reason}`)
       .then(() => changes.push('verification level → High'))
-      .catch(err => { s.raid.prevVerification = null; console.warn('[RAID] verification change failed:', err.message); });
+      .catch(err => { raid.prevVerification = null; console.warn('[RAID] verification change failed:', err.message); });
   }
   const slow = Number(cfg.slowmodeSeconds || 0);
   for (const id of cfg.lockdownChannelIds || []) {
@@ -110,8 +113,10 @@ async function trigger(guild, reason, { manual = false, by = '' } = {}) {
     const ch = guild.channels.cache.get(id);
     if (!ch || typeof ch.setRateLimitPerUser !== 'function') continue;
     s.raid.slowmodes.set(id, ch.rateLimitPerUser || 0);
-    await ch.setRateLimitPerUser(slow, 'Raid lockdown').then(() => changes.push(`slowmode ${slow}s in <#${id}>`)).catch(() => s.raid.slowmodes.delete(id));
+    await ch.setRateLimitPerUser(slow, 'Raid lockdown').then(() => changes.push(`slowmode ${slow}s in <#${id}>`)).catch(() => raid.slowmodes.delete(id));
   }
+
+  if (s.raid !== raid) return raid; // ended while the lockdown was being applied
 
   const alertRole = cfg.alertRoleId || config.automod?.alertRoleId || '';
   const ping = alertRole && process.env.PERCHBOT_LIVE_TEST !== '1' ? `<@&${alertRole}> ` : '';
@@ -125,6 +130,7 @@ async function trigger(guild, reason, { manual = false, by = '' } = {}) {
   db.recordBotEvent?.({ type: 'raid_start', title: reason, details: { manual } });
   console.warn(`[RAID] ${guild.name}: raid mode ON — ${reason}`);
 
+  if (s.raid !== raid) return raid;
   s.raid.timer = setInterval(() => {
     const r = guildState(guild.id).raid;
     if (r && !r.manual && Date.now() - r.lastActivity > (rc().autoEndMinutes || 10) * 60 * 1000) end(guild).catch(() => {});

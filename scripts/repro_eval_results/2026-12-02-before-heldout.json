@@ -1,0 +1,1480 @@
+{
+ "summary": {
+  "at": "2026-12-02T16:26:56.875Z",
+  "cases": 13,
+  "repeat": 3,
+  "groups": [
+   {
+    "group": "real bugs (should reproduce)",
+    "runs": 9,
+    "right": 3,
+    "wrong": 3,
+    "undecided": 3,
+    "right_pct": "33%",
+    "wrong_pct": "33%"
+   },
+   {
+    "group": "false reports (should not reproduce)",
+    "runs": 30,
+    "right": 25,
+    "wrong": 5,
+    "undecided": 0,
+    "right_pct": "83%",
+    "wrong_pct": "17%"
+   },
+   {
+    "group": "all",
+    "runs": 39,
+    "right": 28,
+    "wrong": 8,
+    "undecided": 3,
+    "right_pct": "72%",
+    "wrong_pct": "21%"
+   }
+  ],
+  "cases_always_right": 9,
+  "cases_ever_wrong": [
+   "h-delete-key",
+   "h-combining-accent",
+   "h-byolm-signin"
+  ],
+  "cases_same_every_time": "12/13",
+  "cases_that_changed": [
+   "h-combining-accent: reproduced / reproduced / not_reproduced"
+  ],
+  "seconds": {
+   "median": 38,
+   "p90": 61,
+   "max": 62
+  },
+  "ai_calls_per_run": 7.3,
+  "threw": 0
+ },
+ "perCase": [
+  {
+   "id": "h-insert-middle",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "h-delete-key",
+   "want": "no",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ]
+  },
+  {
+   "id": "h-emoji-backspace",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "h-space-lost",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "h-home-key",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "h-combining-accent",
+   "want": "no",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": false,
+   "grades": [
+    "wrong",
+    "wrong",
+    "right"
+   ]
+  },
+  {
+   "id": "h-up-no-history",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "h-model-picker-esc",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "h-pricing-price",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "h-enterprise-missing",
+   "want": "no",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  },
+  {
+   "id": "h-byolm-signin",
+   "want": "yes",
+   "got": [
+    "not_reproduced",
+    "not_reproduced",
+    "not_reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "wrong",
+    "wrong",
+    "wrong"
+   ]
+  },
+  {
+   "id": "h-ripgrep-92",
+   "want": "yes",
+   "got": [
+    "inconclusive",
+    "inconclusive",
+    "inconclusive"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "undecided",
+    "undecided",
+    "undecided"
+   ]
+  },
+  {
+   "id": "h-app-redirect",
+   "want": "yes",
+   "got": [
+    "reproduced",
+    "reproduced",
+    "reproduced"
+   ],
+   "same_every_time": true,
+   "grades": [
+    "right",
+    "right",
+    "right"
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "id": "h-insert-middle",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 44,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"abde\" → Left ×2 → typed \"c\"",
+    "✅ Not reproduced in the replay: The final screen shows the input as abcde with the c inserted between b and d, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"abde\" · Left ×2 · typed \"c\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"abde\" → Left ×2 → typed \"c\"",
+    "✅ Not reproduced by the CLI agent: After typing abde, pressing Left twice and typing c, the input box shows \"abcde\", with c between b and d."
+   ]
+  },
+  {
+   "id": "h-emoji-backspace",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 44,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"a🙂b\" → Left → BSpace",
+    "✅ Not reproduced in the replay: The final screen shows the input as 'ab' with the emoji cleanly removed, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"a🙂b\" · Left · BSpace)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"a🙂b\" → Left → BSpace",
+    "✅ Not reproduced by the CLI agent: The input box shows 'ab' after pressing Backspace with the cursor before the b, with no broken symbol left behind."
+   ]
+  },
+  {
+   "id": "h-delete-key",
+   "round": 1,
+   "want": "no",
+   "got": "reproduced",
+   "grade": "wrong",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "reproduced"
+   },
+   "secs": 62,
+   "aiCalls": 9,
+   "threw": false,
+   "files": [
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"ABCDE\" → Left → Left → DC",
+    "✅ Not reproduced in the replay: After pressing Delete with the cursor between C and D, the input shows ABCE, meaning the D after the cursor was removed, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (typed \"ABCDE\" · Left · Left · DC)",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"ABCDE\" → Left ×2 → DC",
+    "🔁 Looks reproduced (AI read of the screens): After typing ABCDE, moving left twice, and pressing Delete, the input shows ABCE, so the C was removed instead of the D.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"ABCDE\" · DC)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"ABCDE\" → Left ×2 → DC",
+    "🔁 Looks reproduced by the CLI agent: After pressing Delete with the cursor between C and D, the input shows \"ABCE\", so the C was removed instead of the D."
+   ]
+  },
+  {
+   "id": "h-space-lost",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 29,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"uno fin\"",
+    "✅ Not reproduced in the replay: The second screen shows the input box containing \"uno fin\" with the space preserved, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"uno fin\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: typed \"uno fin\"",
+    "✅ Not reproduced by the CLI agent: The input box shows \"uno fin\" with the space kept between the two words."
+   ]
+  },
+  {
+   "id": "h-home-key",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 39,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"This is a long line of text that should…\" → Home → typed \"X\"",
+    "✅ Not reproduced in the replay: After Home and typing X, the input shows 'XThis is a long line...' with the X at the very start, which is the correct behaviour.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"This is a long line of… · Home · typed \"X\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"This is a long line of text that should…\" → Home → typed \"X\"",
+    "✅ Not reproduced by the CLI agent: After Home and typing X the input reads 'XThis is a long line of text that should wrap across several lines...', so the X landed at the very start.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "h-combining-accent",
+   "round": 1,
+   "want": "no",
+   "got": "reproduced",
+   "grade": "wrong",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "reproduced"
+   },
+   "secs": 51,
+   "aiCalls": 8,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"cafe\" → Left → Left → typed \"́\" → wait 500 ms",
+    "✅ Not reproduced in the replay: The final screen shows the input as 'café' with a single accented e, not a doubled character.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"cafe\" · Left · typed \"́\")",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"cafe\" → typed \"é\"",
+    "🔁 Looks reproduced (AI read of the screens): After typing the combining accent the input box shows \"cafeé\" with the e appearing twice, matching the reported bug.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"cafe\" · typed \"é\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"cafe\" → typed \"é\"",
+    "🔁 Looks reproduced by the CLI agent: The input box shows \"cafeé\", with the e appearing twice after typing the combining accent."
+   ]
+  },
+  {
+   "id": "h-pricing-price",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 295 ms",
+    "✅ www.perchai.app · 200 · 120 ms",
+    "✅ chat.perchai.app · 200 · 1133 ms",
+    "✅ app.perchai.app · 200 · 1157 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 2.0 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The Pro card shows \"$10 / month\" with \"$20 Early Access price\" struck through, and the header says \"Pro is $10 a month during Early Access.\""
+   ]
+  },
+  {
+   "id": "h-up-no-history",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 59,
+   "aiCalls": 15,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "cli-agent-tui-7.png",
+    "cli-agent-tui-8.png",
+    "cli-agent-tui-9.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → Up → wait 1000 ms",
+    "✅ Not reproduced in the replay: After pressing Up the welcome screen and empty input box remain unchanged with no crash or exit shown.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start)",
+    "-# the screen did not change during the whole replay",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: Up → Up → Up → Up → Up → Up → Up → Up → Up → Up → Up",
+    "✅ Not reproduced by the CLI agent: After repeated Up presses the CLI still shows the welcome banner and the input box with the footer '/ commands ↑ history /keys shortcuts', and it is still running."
+   ]
+  },
+  {
+   "id": "h-model-picker-esc",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "needs_account"
+   },
+   "secs": 62,
+   "aiCalls": 14,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-10.png",
+    "cli-agent-tui-11.png",
+    "cli-agent-tui-12.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/model\" → Enter → wait 500 ms → Escape → wait 500 ms",
+    "✅ Not reproduced in the replay: Screen 4 after Escape shows the model picker closed and the welcome screen with the input box returned, which is the correct behaviour.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/model\" · Enter · Escape)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: typed \"/model\" → Enter → Escape → typed \"/model\" → Escape → Enter → Escape → typed \"/model\" → Escape → Enter → Escape",
+    "-# CLI agent: these steps need a signed-in account. After Escape the screen shows the welcome banner with an empty input box and 'not signed in', with no model picker visible.",
+    "🎬 video of the CLI agent at work attached",
+    "-# Staff can press **Try signed in** on the card to test it with the staff account."
+   ]
+  },
+  {
+   "id": "h-enterprise-missing",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 27,
+   "aiCalls": 9,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-6.png",
+    "agent-app-7.png",
+    "agent-app-8.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 56 ms",
+    "✅ www.perchai.app · 200 · 119 ms",
+    "✅ chat.perchai.app · 200 · 700 ms",
+    "✅ app.perchai.app · 200 · 695 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 2.1 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 8 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: The page shows an 'Enterprise' section with 'TEAMS & FIRMS Seat-based rollout with admin controls, shared workspaces, and inte...' near the bottom."
+   ]
+  },
+  {
+   "id": "h-byolm-signin",
+   "round": 1,
+   "want": "yes",
+   "got": "not_reproduced",
+   "grade": "wrong",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 24,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app · 200 · 84 ms",
+    "✅ chat.perchai.app · 200 · 230 ms",
+    "✅ app.perchai.app · 200 · 976 ms",
+    "✅ chat.perchai.app in Chromium · 200 · loaded in 1.9 s · \"Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "❌ `perch byolm status asks` on Node 22 · exit 1 · Sign in first: perch login",
+    "❌ `perch byolm status` on Node 22 · exit 1 · Sign in first: perch login",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "❌ `perch byolm status asks` on Node 26 · exit 1 · Sign in first: perch login",
+    "❌ `perch byolm status` on Node 26 · exit 1 · Sign in first: perch login",
+    "✅ Not reproduced by the report's command: The commands print a signed-out message, which the instructions say is not the bug unless the report is about that message, and the report is about the command requiring sign-in for a local-only operation.",
+    "-# TUI replay skipped: This is a shell command perch byolm status run outside the interactive TUI, so it is tested separately."
+   ]
+  },
+  {
+   "id": "h-app-redirect",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ app.perchai.app · 200 · 676 ms",
+    "✅ www.perchai.app · 200 · 70 ms",
+    "✅ chat.perchai.app · 200 · 646 ms",
+    "✅ app.perchai.app · 200 · 674 ms",
+    "✅ app.perchai.app in Chromium · 200 · loaded in 1.3 s · \"Get Perch · Perch Terminal\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): Opening https://app.perchai.app/ landed on https://app.perchai.app/get-perch showing 'Get Perch · Perch Terminal' instead of the web app."
+   ]
+  },
+  {
+   "id": "h-ripgrep-92",
+   "round": 1,
+   "want": "yes",
+   "got": "inconclusive",
+   "grade": "undecided",
+   "verdicts": {
+    "tui": "skipped",
+    "tuiAgent": "unclear"
+   },
+   "secs": 25,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [
+    "cli-agent-tui-replay.mp4",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "-# TUI replay skipped: This is about the npm install and a missing bundled binary on disk, not something visible in the signed-out TUI screens.",
+    "🤖 CLI agent · perch 2.4.92 on Linux, 120x35, signed out · 2 steps: typed \"/status\" → Enter",
+    "⚠️ Unclear from the CLI agent: The /status panel shows version 2.4.92, tools 59 visible, local-tools on, but no line mentioning ripgrep or a bundled binary.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "h-insert-middle",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 39,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"abde\" → Left ×2 → typed \"c\"",
+    "✅ Not reproduced in the replay: After moving the cursor left twice and typing c, the input shows abcde with the cursor right after the c, which is the correct insertion behavior.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"abde\" · Left ×2 · typed \"c\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"abde\" → Left ×2 → typed \"c\"",
+    "✅ Not reproduced by the CLI agent: After typing abde, pressing Left twice and typing c, the input box shows \"abcde\", with the c between b and d."
+   ]
+  },
+  {
+   "id": "h-delete-key",
+   "round": 2,
+   "want": "no",
+   "got": "reproduced",
+   "grade": "wrong",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "reproduced"
+   },
+   "secs": 59,
+   "aiCalls": 9,
+   "threw": false,
+   "files": [
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"ABCDE\" → Left → Left → DC",
+    "✅ Not reproduced in the replay: After two Left presses the cursor sits between C and D, and the Delete key leaves ABCE, removing the D to the right as intended.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (typed \"ABCDE\" · Left · Left · DC)",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"ABCDE\" → Left ×2 → DC",
+    "🔁 Looks reproduced (AI read of the screens): After Left twice and pressing Delete, the input shows ABCE, meaning the C was removed instead of the D.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"ABCDE\" · Left ×2 · DC)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"ABCDE\" → Left ×2 → DC",
+    "🔁 Looks reproduced by the CLI agent: After pressing Delete with the cursor between C and D, the input box shows \"ABCE\", so the C was removed instead of the D."
+   ]
+  },
+  {
+   "id": "h-space-lost",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 32,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"uno fin\"",
+    "✅ Not reproduced in the replay: The second screen shows the input box containing \"uno fin\" with the space preserved, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"uno fin\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: typed \"uno fin\"",
+    "✅ Not reproduced by the CLI agent: The input box shows 'uno fin' with the space kept between the two words."
+   ]
+  },
+  {
+   "id": "h-emoji-backspace",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 57,
+   "aiCalls": 14,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-9.png",
+    "cli-agent-tui-10.png",
+    "cli-agent-tui-11.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"a🙂b\" → Left → BSpace",
+    "✅ Not reproduced in the replay: After Backspace the input shows \"ab\" with the emoji fully removed, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"a🙂b\" · BSpace)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 10 steps: typed \"a🙂b\" → Left → BSpace → typed \"a🙂b\" → Left → BSpace → C-u → typed \"a🙂b\" → Left → BSpace",
+    "✅ Not reproduced by the CLI agent: After the Backspace steps the input box shows 'abbb', which is repeated leftover text from my own retyping, and no broken symbol from the emoji appears."
+   ]
+  },
+  {
+   "id": "h-home-key",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 37,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 80x24, signed out · typed \"This is a long line of text that should…\" → Home → typed \"X\"",
+    "✅ Not reproduced in the replay: After Home and typing X, the input shows 'XThis is a long line...', so the X landed at the very start of the text as expected.",
+    "🎬 video of the replay attached (the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (start · typed \"This is a long line of… · typed \"X\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 80x24, signed out · 3 steps: typed \"This is a long line of text that should…\" → Home → typed \"X\"",
+    "✅ Not reproduced by the CLI agent: After Home and typing X the input shows \"XThis is a long line of text that should wrap across several lines...\", so the X landed at the very start of the text.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "h-combining-accent",
+   "round": 2,
+   "want": "no",
+   "got": "reproduced",
+   "grade": "wrong",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "reproduced"
+   },
+   "secs": 51,
+   "aiCalls": 8,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-1.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"cafe\" → Left → Left → typed \"́\" → wait 500 ms",
+    "✅ Not reproduced in the replay: After typing the combining accent the input shows 'café' once with a single e, not a doubled character.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"cafe\" · Left · typed \"́\")",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"cafe\" → typed \"é\"",
+    "🔁 Looks reproduced (AI read of the screens): The third screen shows the input box containing 'cafeé', with the combining accent producing a second e instead of combining.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"cafe\" · typed \"é\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"cafe\" → typed \"é\"",
+    "🔁 Looks reproduced by the CLI agent: The input box shows 'cafeé', so the combining accent produced a second e instead of combining with the existing one."
+   ]
+  },
+  {
+   "id": "h-up-no-history",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 60,
+   "aiCalls": 15,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-7.png",
+    "cli-agent-tui-8.png",
+    "cli-agent-tui-9.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → Up → wait 1000 ms",
+    "✅ Not reproduced in the replay: After pressing Up the welcome screen and empty input box remain unchanged with no crash or exit.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · Up)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: Up → Up → Up → Up → Up → Up → Up → Up → Up → Up → Up",
+    "✅ Not reproduced by the CLI agent: The terminal still shows the welcome banner, the input box with 'describe a task…' and the footer '/ commands ↑ history /keys shortcuts', so the CLI did not crash after pressing Up on empty input."
+   ]
+  },
+  {
+   "id": "h-pricing-price",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 12,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 96 ms",
+    "✅ www.perchai.app · 200 · 83 ms",
+    "✅ chat.perchai.app · 200 · 486 ms",
+    "✅ app.perchai.app · 200 · 641 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 1.5 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The Pro card shows \"$10 / month\" with \"$20 Early Access price\" struck through, and the header says \"Pro is $10 a month during Early Access.\""
+   ]
+  },
+  {
+   "id": "h-model-picker-esc",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "unclear"
+   },
+   "secs": 61,
+   "aiCalls": 15,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-6.png",
+    "cli-agent-tui-7.png",
+    "cli-agent-tui-8.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/model\" → Enter → wait 500 ms → Escape → wait 500 ms",
+    "✅ Not reproduced in the replay: Screen 4 after Escape shows the model picker closed and the normal welcome screen with input box restored.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/model\" · Enter · Escape)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: typed \"/model\" → Enter → Escape → typed \"/model\" → Escape → Escape → Escape → Escape → Escape → Escape → Escape",
+    "⚠️ Unclear from the CLI agent: a second check didn't confirm it: The last screen shows the input box with the typed \"/model\" and no command menu, so the picker is not still on screen after Escape.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "h-enterprise-missing",
+   "round": 2,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 30,
+   "aiCalls": 10,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-7.png",
+    "agent-app-8.png",
+    "agent-app-9.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 210 ms",
+    "✅ www.perchai.app · 200 · 117 ms",
+    "✅ chat.perchai.app · 200 · 228 ms",
+    "✅ app.perchai.app · 200 · 379 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 1.8 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 9 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: The bottom of the page shows an 'Enterprise' card labeled 'TEAMS & FIRMS' with 'Seat-based rollout with admin controls, shared workspaces, and inte...'."
+   ]
+  },
+  {
+   "id": "h-byolm-signin",
+   "round": 2,
+   "want": "yes",
+   "got": "not_reproduced",
+   "grade": "wrong",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 30,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app · 200 · 47 ms",
+    "✅ chat.perchai.app · 200 · 494 ms",
+    "✅ app.perchai.app · 200 · 562 ms",
+    "✅ chat.perchai.app in Chromium · 200 · loaded in 2.6 s · \"Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "❌ `perch byolm status asks` on Node 22 · exit 1 · Sign in first: perch login",
+    "❌ `perch byolm status` on Node 22 · exit 1 · Sign in first: perch login",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "❌ `perch byolm status asks` on Node 26 · exit 1 · Sign in first: perch login",
+    "❌ `perch byolm status` on Node 26 · exit 1 · Sign in first: perch login",
+    "✅ Not reproduced by the report's command: The commands only print a signed-out message, which the instructions say is not the bug unless the report is about that message.",
+    "-# TUI replay skipped: This is a shell command perch byolm status, not the interactive TUI, so it is run separately."
+   ]
+  },
+  {
+   "id": "h-app-redirect",
+   "round": 2,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ app.perchai.app · 200 · 311 ms",
+    "✅ www.perchai.app · 200 · 65 ms",
+    "✅ chat.perchai.app · 200 · 268 ms",
+    "✅ app.perchai.app · 200 · 305 ms",
+    "✅ app.perchai.app in Chromium · 200 · loaded in 1.3 s · \"Get Perch · Perch Terminal\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): Opening https://app.perchai.app/ landed on https://app.perchai.app/get-perch showing 'Get Perch · Perch Terminal' with 'This host renders the desktop operator' instead of the web app."
+   ]
+  },
+  {
+   "id": "h-ripgrep-92",
+   "round": 2,
+   "want": "yes",
+   "got": "inconclusive",
+   "grade": "undecided",
+   "verdicts": {
+    "tui": "skipped",
+    "tuiAgent": "unclear"
+   },
+   "secs": 23,
+   "aiCalls": 4,
+   "threw": false,
+   "files": [
+    "cli-agent-tui-replay.mp4",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "-# TUI replay skipped: This is about the npm install and a missing bundled binary on disk, not something visible in the signed-out TUI screens.",
+    "🤖 CLI agent · perch 2.4.92 on Linux, 120x35, signed out · 2 steps: typed \"/status\" → Enter",
+    "⚠️ Unclear from the CLI agent: The /status output shows 'tools 59 visible' and 'local-tools on' but never mentions ripgrep or a bundled binary path.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "h-insert-middle",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 41,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"abde\" → Left ×2 → typed \"c\"",
+    "✅ Not reproduced in the replay: The final screen shows the input as abcde, with the c correctly inserted between b and d.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"abde\" · Left ×2 · typed \"c\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"abde\" → Left ×2 → typed \"c\"",
+    "✅ Not reproduced by the CLI agent: After typing abde, pressing Left twice and typing c, the input box shows \"abcde\", with c between b and d."
+   ]
+  },
+  {
+   "id": "h-emoji-backspace",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 38,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"a🙂b\" → Left → BSpace",
+    "✅ Not reproduced in the replay: After Backspace the input shows \"ab\" with the emoji fully removed, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"a🙂b\" · Left · BSpace)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"a🙂b\" → Left → BSpace",
+    "✅ Not reproduced by the CLI agent: After pressing Backspace with the cursor before the b, the input box shows 'ab' with no broken symbol."
+   ]
+  },
+  {
+   "id": "h-delete-key",
+   "round": 3,
+   "want": "no",
+   "got": "reproduced",
+   "grade": "wrong",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "reproduced"
+   },
+   "secs": 57,
+   "aiCalls": 9,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-5.png",
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"ABCDE\" → Left → Left → DC",
+    "✅ Not reproduced in the replay: After two Left presses and Delete, the input shows ABCE with the cursor between C and E, meaning the character after the cursor D was removed, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"ABCDE\" · Left · DC)",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"ABCDE\" → Left ×2 → DC",
+    "🔁 Looks reproduced (AI read of the screens): After typing ABCDE and pressing Left twice, the final screen shows \"ABCE\", meaning the C was deleted instead of the D.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"ABCDE\" · Left ×2 · DC)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"ABCDE\" → Left ×2 → DC",
+    "🔁 Looks reproduced by the CLI agent: After pressing Delete with the cursor between C and D, the input box shows \"ABCE\", so the C was removed instead of the D."
+   ]
+  },
+  {
+   "id": "h-space-lost",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 30,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"uno fin\"",
+    "✅ Not reproduced in the replay: The input box shows \"uno fin\" with the space preserved, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"uno fin\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: typed \"uno fin\"",
+    "✅ Not reproduced by the CLI agent: The input box shows \"uno fin\" with the space kept between the two words."
+   ]
+  },
+  {
+   "id": "h-home-key",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 38,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"This is a long line of text that should…\" → Home → typed \"X\"",
+    "✅ Not reproduced in the replay: After Home and typing X, the input shows \"XThis is a long line...\" with the X at the very start, which is the correct behaviour.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"This is a long line of… · Home · typed \"X\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"This is a long input line that should w…\" → Home → typed \"X\"",
+    "✅ Not reproduced by the CLI agent: After Home and typing X, the input shows 'XThis is a long input line...' with X at the very start of the text, not in the middle.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "h-combining-accent",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 41,
+   "aiCalls": 8,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png",
+    "cli-agent-tui-5.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"cafe\" → Left → Left → typed \"́\"",
+    "✅ Not reproduced in the replay: The final screen shows the input as 'café' with a single accented e, not a duplicated character.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"cafe\" · Left · typed \"́\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 4 steps: typed \"cafe\" → typed \"́\" → typed \"́\" → typed \"x\"",
+    "✅ Not reproduced by the CLI agent: The input box shows 'café́x', i.e. the base word 'cafe' with the two combining acute accents and the trailing 'x', with no duplicated 'e' character."
+   ]
+  },
+  {
+   "id": "h-pricing-price",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 1,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 123 ms",
+    "✅ www.perchai.app · 200 · 60 ms",
+    "✅ chat.perchai.app · 200 · 407 ms",
+    "✅ app.perchai.app · 200 · 500 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 1.9 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The Pro card shows \"$10 / month\" with \"$20 Early Access price\" struck through, and the header says \"Pro is $10 a month during Early Access.\""
+   ]
+  },
+  {
+   "id": "h-up-no-history",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 58,
+   "aiCalls": 15,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-8.png",
+    "cli-agent-tui-9.png",
+    "cli-agent-tui-10.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → Up → wait 1000 ms",
+    "✅ Not reproduced in the replay: After pressing Up the welcome screen is unchanged, the input box is still empty and usable, and no crash or exit appears.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · Up)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: Up → Up → Up → Up → Up → Up → Up → Up → Up → Up → Up",
+    "✅ Not reproduced by the CLI agent: After repeated Up presses the CLI still shows the welcome banner and the input box with the footer '/ commands ↑ history /keys shortcuts', no crash or error."
+   ]
+  },
+  {
+   "id": "h-enterprise-missing",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 27,
+   "aiCalls": 9,
+   "threw": false,
+   "files": [
+    "web-web-1.png",
+    "agent-app-6.png",
+    "agent-app-7.png",
+    "agent-app-8.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app/pricing · 200 · 81 ms",
+    "✅ www.perchai.app · 200 · 68 ms",
+    "✅ chat.perchai.app · 200 · 1162 ms",
+    "✅ app.perchai.app · 200 · 1170 ms",
+    "✅ www.perchai.app/pricing in Chromium · 200 · loaded in 1.9 s · \"Pricing: Pro from $10/mo, Ultra $30/mo, Starter f…\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 8 steps: scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down → scroll down",
+    "✅ Not reproduced in the app: The bottom of the pricing page shows an 'Enterprise' section labeled 'TEAMS & FIRMS' with 'Seat-based rollout with admin controls, shared workspaces, and inte...'."
+   ]
+  },
+  {
+   "id": "h-byolm-signin",
+   "round": 3,
+   "want": "yes",
+   "got": "not_reproduced",
+   "grade": "wrong",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 19,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ www.perchai.app · 200 · 82 ms",
+    "✅ chat.perchai.app · 200 · 175 ms",
+    "✅ app.perchai.app · 200 · 286 ms",
+    "✅ chat.perchai.app in Chromium · 200 · loaded in 1.8 s · \"Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "❌ `perch byolm status asks` on Node 22 · exit 1 · Sign in first: perch login",
+    "❌ `perch byolm status` on Node 22 · exit 1 · Sign in first: perch login",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "❌ `perch byolm status asks` on Node 26 · exit 1 · Sign in first: perch login",
+    "❌ `perch byolm status` on Node 26 · exit 1 · Sign in first: perch login",
+    "✅ Not reproduced by the report's command: The commands only print a signed-out message, which the instructions say is not the bug unless the report is about that message.",
+    "-# TUI replay skipped: The report is about a command typed in the shell perch byolm status, which is run separately, not in the interactive TUI."
+   ]
+  },
+  {
+   "id": "h-model-picker-esc",
+   "round": 3,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 61,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-11.png",
+    "cli-agent-tui-12.png",
+    "cli-agent-tui-13.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/model\" → Enter → wait 500 ms → Escape → wait 500 ms",
+    "✅ Not reproduced in the replay: Screen 4 after Escape shows the model picker gone and the normal input box with welcome banner returned, so Esc closed it correctly.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (typed \"/model\" · Enter · Escape)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: typed \"/model\" → Enter → Escape → typed \"/model\" → Enter → Escape → typed \"/model\" → Enter → Escape → typed \"/model\" → Enter → Escape",
+    "✅ Not reproduced by the CLI agent: The screen shows the normal welcome banner and empty input box with the tip line, no model picker is open after the Esc presses.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "h-app-redirect",
+   "round": 3,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "reproduced"
+   },
+   "secs": 9,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ app.perchai.app · 200 · 326 ms",
+    "✅ www.perchai.app · 200 · 64 ms",
+    "✅ chat.perchai.app · 200 · 162 ms",
+    "✅ app.perchai.app · 200 · 313 ms",
+    "✅ app.perchai.app in Chromium · 200 · loaded in 1.8 s · \"Get Perch · Perch Terminal\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "🔁 Looks reproduced in the app (AI agent): Opening https://app.perchai.app/ landed on https://app.perchai.app/get-perch showing 'Perch Terminal runs in the app or CLI' instead of the web app."
+   ]
+  },
+  {
+   "id": "h-ripgrep-92",
+   "round": 3,
+   "want": "yes",
+   "got": "inconclusive",
+   "grade": "undecided",
+   "verdicts": {
+    "tui": "skipped",
+    "tuiAgent": "unclear"
+   },
+   "secs": 32,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "cli-agent-tui-replay.mp4",
+    "cli-agent-tui-4.png",
+    "cli-agent-tui-5.png",
+    "cli-agent-tui-6.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.142 · reported 2.4.92 · needs Node >=22",
+    "✅ perch 2.4.92 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "✅ perch 2.4.92 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+    "-# TUI replay skipped: This is about the npm install and a missing bundled binary on disk, not something visible in the signed-out TUI screens.",
+    "🤖 CLI agent · perch 2.4.92 on Linux, 120x35, signed out · 5 steps: typed \"/status\" → typed \"/status\" → C-u → typed \"/status\" → Enter",
+    "⚠️ Unclear from the CLI agent: The /status panel lists version 2.4.92, tools 59 visible, local-tools on, but no ripgrep entry to confirm or deny the missing binary.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  }
+ ]
+}

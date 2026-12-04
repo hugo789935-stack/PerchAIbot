@@ -113,7 +113,10 @@ function save(posts) {
   }
   if (!fresh.length && !updated.length) return Object.assign([], { fresh, updated });
   const all = [...fresh, ...old].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 80);
-  fs.writeFileSync(X_POSTS_PATH(), JSON.stringify({ ...file, posts: all }, null, 2), 'utf8');
+  // Written to a temp file and renamed over: a crash mid-write can't leave half a JSON file.
+  const tmp = `${X_POSTS_PATH()}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ ...file, posts: all }, null, 2), 'utf8');
+  fs.renameSync(tmp, X_POSTS_PATH());
   return Object.assign([...fresh], { fresh, updated });
 }
 
@@ -140,9 +143,13 @@ function start(client) {
   // a while: failures are only logged once in a row, the next run simply tries again.
   const every = Math.max(2, Number(cfg().everyMinutes ?? (cfg().everyHours ? cfg().everyHours * 60 : 5))) * 60000;
   let failing = 0;
-  const run = () => syncNow(client).then(() => { if (failing) console.log(`[X] back after ${failing} failed run(s)`); failing = 0; }).catch((e) => {
-    if (!failing) console.warn('[X]', e.message);
+  // One run at a time: a slow FxTwitter can't make two runs save and announce the same posts.
+  let busy = false;
+  const run = () => { if (busy) return Promise.resolve(); busy = true; return once().finally(() => { busy = false; }); };
+  // FxTwitter misses a run now and then: only 3 in a row (about 15 minutes) are worth a log line.
+  const once = () => syncNow(client).then(() => { if (failing >= 3) console.log(`[X] back after ${failing} failed runs`); failing = 0; }).catch((e) => {
     failing += 1;
+    if (failing === 3) console.warn(`[X] ${e.message} (3 runs in a row)`);
   });
   setTimeout(run, 2 * 60000).unref?.();
   timer = setInterval(run, every);

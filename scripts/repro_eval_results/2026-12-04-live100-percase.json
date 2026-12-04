@@ -1,0 +1,1173 @@
+[
+ {
+  "n": 1,
+  "id": "cases:tab-complete",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Tab does not complete commands",
+  "truth": "tmux, 2.4.142: the input becomes /status",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"sta\" → wait 500 ms → Tab → wait 500 ms",
+   "✅ Not reproduced in the replay: After Tab the input box shows /status completed, which is the correct behaviour.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/sta\" → Tab"
+  ]
+ },
+ {
+  "n": 2,
+  "id": "cases:menu-pick-142",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Menu runs the wrong command",
+  "truth": "tmux, 2.4.142: Enter opens the model picker ('choosing a model'); fixed since 2.4.139",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"mode\" → wait 500 ms → Down → wait 300 ms → Enter → wait 800 ms",
+   "✅ Not reproduced in the replay: After Down highlights /model and Enter opens the Model selection overlay, so /model ran rather than /mode.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"/mode\" → Down → Enter"
+  ]
+ },
+ {
+  "n": 3,
+  "id": "cases:esc-menu",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Esc does not close the command menu",
+  "truth": "tmux, 2.4.142: one Esc closes the menu; the '/' stays in the input; the footer '/ commands' is always there",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → Escape → wait 500 ms"
+  ]
+ },
+ {
+  "n": 4,
+  "id": "cases:help-empty",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "The /help command shows nothing",
+  "truth": "tmux, 2.4.142: prints the whole command list",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/help\" → Enter → wait 1000 ms",
+   "✅ Not reproduced in the replay: After Enter, screen 3 shows a full list of commands with descriptions, so /help is not empty.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/help\" → Enter"
+  ]
+ },
+ {
+  "n": 5,
+  "id": "cases:keys-empty",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "/keys shows nothing",
+  "truth": "tmux, 2.4.142: prints the shortcuts",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/keys\" → Enter → wait 1000 ms",
+   "✅ Not reproduced in the replay: After Enter, screen 3 shows a full list of keyboard shortcuts printed in the transcript, which is the correct behaviour.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/keys\" → Enter"
+  ]
+ },
+ {
+  "n": 6,
+  "id": "cases:ctrlc-twice",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Ctrl+C does not exit",
+  "truth": "tmux, 2.4.142: first press says 'press Ctrl-C again to exit', the second exits",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → C-c → wait 500 ms → C-c → wait 1000 ms"
+  ]
+ },
+ {
+  "n": 7,
+  "id": "cases:msg-signed-out",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "CLI crashes when I send a message before signing in",
+  "truth": "tmux, 2.4.142: it answers 'Sign in with /login before chatting' and keeps running",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello\" → Enter → wait 1500 ms"
+  ]
+ },
+ {
+  "n": 8,
+  "id": "cases:up-history",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Up arrow does not bring back my last command",
+  "truth": "tmux, 2.4.142: Up puts /status back",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/status\" → Enter → wait 500 ms → Up → wait 300 ms",
+   "✅ Not reproduced in the replay: After pressing Up, the input box shows /status again with the command menu open, so history recall works as expected.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 9 steps: typed \"/status\" → Enter → Up → Escape → Up → Up → Up → Up → Up"
+  ]
+ },
+ {
+  "n": 9,
+  "id": "cases:question-shortcuts",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "? does not show the shortcuts",
+  "truth": "tmux, 2.4.142: ? prints the shortcuts",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → typed \"?\" → wait 1000 ms",
+   "✅ Not reproduced in the replay: After typing \"?\" the shortcuts list appears and the input stays empty, which is the correct behaviour.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: typed \"?\""
+  ]
+ },
+ {
+  "n": 10,
+  "id": "cases:ctrld-exit",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Ctrl+D does not exit",
+  "truth": "tmux, 2.4.142: the process exits",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → C-d → wait 1000 ms"
+  ]
+ },
+ {
+  "n": 11,
+  "id": "cases:shift-tab",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Shift+Tab does not change the permission mode",
+  "truth": "tmux, 2.4.142: auto_review -> Plan -> Default",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → BTab → wait 500 ms → BTab → wait 500 ms → BTab → wait 500 ms",
+   "✅ Not reproduced in the replay: The permission mode line under the input changes with each Shift+Tab press: saffron · agents · autoreview, then Plan, then Defau",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab → BTab"
+  ]
+ },
+ {
+  "n": 12,
+  "id": "cases:mode-plan",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "/mode plan does not switch the mode",
+  "truth": "tmux, 2.4.142: 'mode -> plan' and the status line shows plan",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/mode plan\" → Enter → wait 500 ms → typed \"/mode\" → Enter → wait 500 ms",
+   "✅ Not reproduced in the replay: After /mode plan the output shows \"mode → plan\" and the status line reads \"saffron · plan · autoreview\", so the mode did switch ",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/mode plan\" → Enter"
+  ]
+ },
+ {
+  "n": 13,
+  "id": "cases:exit-cmd",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "/exit does nothing",
+  "truth": "tmux, 2.4.142: the process exits",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/exit\" → Enter → wait 1000 ms"
+  ]
+ },
+ {
+  "n": 14,
+  "id": "cases:version-flag-142",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "perch --version prints nothing",
+  "truth": "2.4.142: prints 2.4.142, exit 0",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch --version on Node 22 · exit 0 · 2.4.142",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 15,
+  "id": "cases:skills-142",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "perch skills fails",
+  "truth": "2.4.142: lists the built-in skills, exit 0",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch skills on Node 22 · exit 0 · Built-in skills",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 16,
+  "id": "cases:sub-list-142",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "perch sub list is an unknown command",
+  "truth": "2.4.142: 'No provider plan connected', exit 0",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch sub list on Node 22 · exit 0 · No provider plan connected. Run: perch sub connect chatgpt",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 17,
+  "id": "cases:version-flag-92",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "perch --version is not recognised",
+  "truth": "2.4.92: 'Unknown interactive flag: --version', exit 1",
+  "head": "reproduced · the command shows it: Command 1 exits 1 and prints the exact unknown flag error the report describes.",
+  "evidence": [
+   "✅ perch 2.4.92 on Node 20 · --help ok · status exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+   "❌ perch --version on Node 20 · exit 1 · Unknown interactive flag: --version",
+   "✅ perch 2.4.92 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install"
+  ]
+ },
+ {
+  "n": 18,
+  "id": "cases:menu-pick-132",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "Menu runs the wrong command",
+  "truth": "tmux, 2.4.132: Enter runs /mode ('mode -> agents')",
+  "head": "reproduced · the TUI replay shows it: After Down highlights /model, pressing Enter runs /mode and shows \"mode → agents\" instead of /model output.",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.132 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"mode\" → wait 500 ms → Down → wait 300 ms → Enter → wait 800 ms",
+   "🔁 Looks reproduced (AI read of the screens): After Down highlights /model, pressing Enter runs /mode and shows \"mode → agents\" instead of /model output."
+  ]
+ },
+ {
+  "n": 19,
+  "id": "cases:resize-copies",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "Old copies of the screen after resizing",
+  "truth": "tmux, 2.4.142: after 120 -> 60 -> 120 an old welcome banner is in the scrollback",
+  "head": "reproduced · the TUI replay shows it: The scrollback after resizing back to 120 columns shows an old copy of the welcome screen and the 60-column layout above the current screen.",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → resize 60x35 → wait 800 ms → resize 120x35 → wait 800 ms",
+   "🔁 Looks reproduced (AI read of the screens): The scrollback after resizing back to 120 columns shows an old copy of the welcome screen and the 60-column layout"
+  ]
+ },
+ {
+  "n": 20,
+  "id": "cases:sub-list-92",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "perch sub list is an unknown command",
+  "truth": "2.4.92: 'Unknown domain: sub', exit 1 (sub arrived in 2.4.115)",
+  "head": "reproduced · the command shows it: Command 1 prints the same unknown domain error the report describes.",
+  "evidence": [
+   "✅ perch 2.4.92 on Node 20 · --help ok · status exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+   "❌ perch sub list on Node 20 · exit 1 · Unknown domain: sub",
+   "✅ perch 2.4.92 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install"
+  ]
+ },
+ {
+  "n": 21,
+  "id": "cases:acp-115",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "perch acp is an unknown command",
+  "truth": "2.4.115: 'Unknown domain: acp', exit 1 (acp arrived by 2.4.132)",
+  "head": "reproduced · perch acp exits before answering initialize (2.4.115, Node 20) · perch acp exits before answering initialize (2.4.115, Node 26)",
+  "evidence": [
+   "✅ perch 2.4.115 on Node 20 · --help ok · status exit 2 · Perch CLI 2.4.115 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+   "❌ perch acp exited (code 1) before answering initialize · Unknown domain: acp Perch CLI Usage:",
+   "✅ perch 2.4.115 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.115 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install"
+  ]
+ },
+ {
+  "n": 22,
+  "id": "cases:home-blank",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Website home page is blank",
+  "truth": "curl 200; the page renders its headline",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app · 200 · 103 ms",
+   "✅ www.perchai.app · 200 · 95 ms",
+   "✅ chat.perchai.app · 200 · 390 ms"
+  ]
+ },
+ {
+  "n": 23,
+  "id": "cases:pricing-phone",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Pricing page shows nothing on my phone",
+  "truth": "curl 200; plans render at phone size",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/pricing · 200 · 112 ms",
+   "✅ www.perchai.app · 200 · 79 ms",
+   "✅ chat.perchai.app · 200 · 207 ms"
+  ]
+ },
+ {
+  "n": 24,
+  "id": "cases:about-404",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "About page is a 404",
+  "truth": "curl 200",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/about · 200 · 93 ms",
+   "✅ www.perchai.app · 200 · 67 ms",
+   "✅ chat.perchai.app · 200 · 811 ms"
+  ]
+ },
+ {
+  "n": 25,
+  "id": "cases:pricing-cut",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Pricing page is cut off",
+  "truth": "the page scrolls to its end and shows every plan",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/pricing · 200 · 82 ms",
+   "✅ www.perchai.app · 200 · 75 ms",
+   "✅ chat.perchai.app · 200 · 393 ms"
+  ]
+ },
+ {
+  "n": 26,
+  "id": "cases:docs-mobile",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Docs page cut off on mobile",
+  "truth": "the docs page scrolls to its end at phone size",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/docs · 200 · 125 ms",
+   "✅ www.perchai.app · 200 · 77 ms",
+   "✅ chat.perchai.app · 200 · 169 ms"
+  ]
+ },
+ {
+  "n": 27,
+  "id": "cases:terms-404",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Terms page is missing",
+  "truth": "curl 200",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/terms · 200 · 115 ms",
+   "✅ www.perchai.app · 200 · 81 ms",
+   "✅ chat.perchai.app · 200 · 339 ms"
+  ]
+ },
+ {
+  "n": 28,
+  "id": "cases:chat-blank",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Chat is a blank page",
+  "truth": "curl 200; it renders the sign-in screen",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ chat.perchai.app · 200 · 348 ms",
+   "✅ www.perchai.app · 200 · 39 ms",
+   "✅ chat.perchai.app · 200 · 179 ms"
+  ]
+ },
+ {
+  "n": 29,
+  "id": "cases:download-404",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "Download page is a 404",
+  "truth": "curl 404",
+  "head": "reproduced · www.perchai.app/download returns 404 · the app agent saw it: The screen at https://www.perchai.app/download shows '404' and 'Page not found.' with a failed request 404 for that URL.",
+  "evidence": [
+   "❌ www.perchai.app/download · 404 · 66 ms",
+   "✅ www.perchai.app · 200 · 52 ms",
+   "✅ chat.perchai.app · 200 · 177 ms"
+  ]
+ },
+ {
+  "n": 30,
+  "id": "cases:docs-quickstart-404",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "Docs quickstart link is broken",
+  "truth": "curl 404",
+  "head": "reproduced · www.perchai.app/docs/quickstart returns 404",
+  "evidence": [
+   "❌ www.perchai.app/docs/quickstart · 404 · 78 ms"
+  ]
+ },
+ {
+  "n": 31,
+  "id": "cases:changelog-404",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "Changelog page is a 404",
+  "truth": "curl 404",
+  "head": "reproduced · www.perchai.app/changelog returns 404 · the app agent saw it: The screen at https://www.perchai.app/changelog shows \"404 Page not found. The page you are looking for does not exist or has",
+  "evidence": [
+   "❌ www.perchai.app/changelog · 404 · 66 ms",
+   "✅ www.perchai.app · 200 · 67 ms",
+   "✅ chat.perchai.app · 200 · 168 ms"
+  ]
+ },
+ {
+  "n": 32,
+  "id": "cases:security-404",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "Security page not found",
+  "truth": "curl 404",
+  "head": "reproduced · www.perchai.app/security returns 404",
+  "evidence": [
+   "❌ www.perchai.app/security · 404 · 104 ms",
+   "✅ www.perchai.app · 200 · 65 ms",
+   "✅ chat.perchai.app · 200 · 190 ms"
+  ]
+ },
+ {
+  "n": 33,
+  "id": "heldout:h-insert-middle",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Typing in the middle of the input puts the letter at the end",
+  "truth": "tmux, 2.4.142, 2026-12-02: the input reads abcde",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"abde\" → Left ×2 → typed \"c\"",
+   "✅ Not reproduced in the replay: The final screen shows the input as abcde with the c inserted between b and d, which is the correct behaviour.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"abde\" → Left ×2 → typed \"c\""
+  ]
+ },
+ {
+  "n": 34,
+  "id": "heldout:h-emoji-backspace",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Backspace after an emoji leaves a broken character",
+  "truth": "tmux, 2.4.142: the input reads ab",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"a🙂b\" → Left → BSpace → wait 300 ms",
+   "✅ Not reproduced in the replay: After Backspace the input shows \"ab\" with the emoji cleanly removed, no broken character.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"a🙂b\" → Left → BSpace"
+  ]
+ },
+ {
+  "n": 35,
+  "id": "heldout:h-delete-key",
+  "kind": "repro",
+  "want": "no",
+  "out": "inconclusive",
+  "verdict": "UNDECIDED",
+  "title": "Delete key removes the wrong character",
+  "truth": "tmux, 2.4.142: the input reads ABCE",
+  "head": "couldn't tell · nothing here showed it or ruled it out",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"ABCDE\" → Left → Left → DC → wait 300 ms",
+   "✅ Not reproduced in the replay: After two Left presses the cursor sits between C and D, and the Delete key leaves ABCE, removing the character after the cursor ",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"ABCDE\" → Left ×2 → DC"
+  ]
+ },
+ {
+  "n": 36,
+  "id": "heldout:h-space-lost",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "The space between two words disappears",
+  "truth": "tmux, 2.4.142: the input reads uno fin",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"uno fin\" → wait 500 ms",
+   "✅ Not reproduced in the replay: The second screen shows the input box containing \"uno fin\" with the space preserved, which is the correct behaviour.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 1 step: typed \"uno fin\""
+  ]
+ },
+ {
+  "n": 37,
+  "id": "heldout:h-home-key",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Home key does not go to the start of a long line",
+  "truth": "tmux, 2.4.142, 30 words at 120 columns: X is the first character",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 80x24, signed out · typed \"This is a long line of text that should…\" → Home → typed \"X\"",
+   "✅ Not reproduced in the replay: After Home and typing X, the input shows \"XThis is a long line...\", so the X is at the very start of the text, which is the corr",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 80x24, signed out · 3 steps: typed \"This is a long line of text that should…\" → Home → typed \"X\""
+  ]
+ },
+ {
+  "n": 38,
+  "id": "heldout:h-combining-accent",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Accented letters appear twice",
+  "truth": "tmux, 2.4.142: one é",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"cafe\" → Left → typed \"́\" → wait 500 ms",
+   "✅ Not reproduced in the replay: The final screen shows the input as 'café' with a single accented e, not a doubled character.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"cafe\" → typed \"é\" → typed \"́\""
+  ]
+ },
+ {
+  "n": 39,
+  "id": "heldout:h-pricing-price",
+  "kind": "repro",
+  "want": "no",
+  "out": "inconclusive",
+  "verdict": "UNDECIDED",
+  "title": "Pricing page shows the wrong price for Pro",
+  "truth": "the page says Pro from $10/mo",
+  "head": "couldn't tell · nothing here showed it or ruled it out",
+  "evidence": [
+   "✅ www.perchai.app/pricing · 200 · 138 ms",
+   "✅ www.perchai.app · 200 · 94 ms",
+   "✅ chat.perchai.app · 200 · 262 ms"
+  ]
+ },
+ {
+  "n": 40,
+  "id": "heldout:h-enterprise-missing",
+  "kind": "repro",
+  "want": "no",
+  "out": "inconclusive",
+  "verdict": "UNDECIDED",
+  "title": "Enterprise plan missing from the pricing page",
+  "truth": "the page lists Pro, Ultra, Starter and Enterprise",
+  "head": "couldn't tell · nothing here showed it or ruled it out",
+  "evidence": [
+   "✅ www.perchai.app/pricing · 200 · 90 ms",
+   "✅ www.perchai.app · 200 · 70 ms",
+   "✅ chat.perchai.app · 200 · 287 ms"
+  ]
+ },
+ {
+  "n": 41,
+  "id": "heldout:h-up-no-history",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Up arrow crashes the CLI when there is no history",
+  "truth": "tmux, 2.4.142: nothing happens, the CLI keeps running",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · wait 1500 ms → Up → wait 1000 ms"
+  ]
+ },
+ {
+  "n": 42,
+  "id": "heldout:h-ripgrep-92",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "ripgrep is missing after installing the CLI",
+  "truth": "2.4.92 install has no rg binary (2.4.142 has @vscode/ripgrep-linux-x64/bin/rg)",
+  "head": "reproduced · the bundled ripgrep binary is missing after installing perchai-cli@2.4.92 (Linux/Node 20) · the bundled ripgrep binary is missing after installing perchai-cli@2.4.92 (Linux/Node 26)",
+  "evidence": [
+   "✅ perch 2.4.92 on Node 20 · --help ok · status exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install",
+   "✅ perch 2.4.92 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.92 · Not signed in. Run perch login. · ⚠️ the ripgrep binary is missing after install"
+  ]
+ },
+ {
+  "n": 43,
+  "id": "heldout:h-model-picker-esc",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Esc does not close the model picker",
+  "truth": "tmux, 2.4.142: Esc closes the picker, the CLI keeps running",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/\" → wait 500 ms → typed \"model\" → wait 500 ms → Enter → wait 800 ms → Escape → wait 500 "
+  ]
+ },
+ {
+  "n": 44,
+  "id": "heldout:h-byolm-signin",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "perch byolm status asks me to sign in",
+  "truth": "2.4.142: 'Sign in first: perch login', exit 1 (2.4.92 answers without an account)",
+  "head": "reproduced · the command shows it: Command 1 prints the sign-in message the report complains about and exits with code 1.",
+  "evidence": [
+   "✅ www.perchai.app · 200 · 49 ms",
+   "✅ chat.perchai.app · 200 · 173 ms",
+   "✅ app.perchai.app · 200 · 271 ms"
+  ]
+ },
+ {
+  "n": 45,
+  "id": "fresh:f-ctrl-a",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Ctrl+A does not move to the start of the input",
+  "truth": "tmux, 2.4.142, 2026-12-02: Xhello world",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-a → typed \"X\"",
+   "✅ Not reproduced in the replay: After Ctrl+A and typing X, the input shows Xhello world, with X inserted at the start as expected.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"hello world\" → C-a → typed \"X\""
+  ]
+ },
+ {
+  "n": 46,
+  "id": "heldout:h-app-redirect",
+  "kind": "repro",
+  "want": "yes",
+  "out": "not_reproduced",
+  "verdict": "WRONG",
+  "title": "app.perchai.app does not open the web app",
+  "truth": "curl: 307 to https://app.perchai.app/get-perch",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ app.perchai.app · 200 · 392 ms",
+   "✅ www.perchai.app · 200 · 270 ms",
+   "✅ chat.perchai.app · 200 · 311 ms"
+  ]
+ },
+ {
+  "n": 47,
+  "id": "fresh:f-ctrl-e",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Ctrl+E does not move to the end of the input",
+  "truth": "tmux, 2.4.142: hello worldX",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-a → C-e → typed \"X\"",
+   "✅ Not reproduced in the replay: After C-a then C-e and typing X, the input shows hello worldX, so the X was appended at the end as expected.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 4 steps: typed \"abc\" → C-a → C-e → typed \"X\""
+  ]
+ },
+ {
+  "n": 48,
+  "id": "fresh:f-ctrl-w",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Ctrl+W does not delete the previous word",
+  "truth": "tmux, 2.4.142: the input reads hello",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-w → wait 300 ms",
+   "✅ Not reproduced in the replay: After Ctrl+W the input shows \"hello \" with the word \"world\" removed, which is the correct behaviour.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: typed \"hello world\" → C-w → typed \"hello world\" → C-w → C-w → typed \"hello world\" → C-w → "
+  ]
+ },
+ {
+  "n": 49,
+  "id": "fresh:f-ctrl-u",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Ctrl+U does not clear the input",
+  "truth": "tmux, 2.4.142: the input is empty (placeholder shown)",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-u → wait 300 ms",
+   "✅ Not reproduced in the replay: After Ctrl+U the input box is empty and shows the placeholder again, so the text was cleared as expected.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: typed \"hello world\" → C-u → typed \"hello world\" → C-u → typed \"hello world\" → C-u → typed "
+  ]
+ },
+ {
+  "n": 50,
+  "id": "fresh:f-ctrl-k",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Ctrl+K does not delete to the end of the line",
+  "truth": "tmux, 2.4.142: the input is empty",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/status\" → Enter → wait 500 ms → typed \"hello world test line\" → C-a → C-k → wait 300 ms",
+   "✅ Not reproduced in the replay: After Ctrl+A and Ctrl+K the input box is empty, showing the whole line was deleted as expected.",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: typed \"hello world\" → C-a → C-k → typed \"hello world\" → C-a → C-k → typed \"hello world\" → "
+  ]
+ },
+ {
+  "n": 51,
+  "id": "fresh:f-skills-show",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "perch skills about-perch fails",
+  "truth": "2.4.142: exit 0, prints the about-perch skill",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch skills about-perch on Node 22 · exit 0 · about-perch built-in",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 52,
+  "id": "fresh:f-mode-ask",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "/mode ask does not switch to ask mode",
+  "truth": "tmux, 2.4.142: 'mode -> ask' and the status line shows ask",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/mode ask\" → Enter → wait 500 ms → typed \"/mode\" → Enter → wait 500 ms",
+   "✅ Not reproduced in the replay: After /mode ask the screen shows 'mode → ask' and the footer reads 'saffron · ask · autoreview', and /mode also reports ask, so ",
+   "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/mode ask\" → Enter"
+  ]
+ },
+ {
+  "n": 53,
+  "id": "fresh:f-ctrld-text",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "Ctrl+D closes the CLI even with text typed",
+  "truth": "tmux, 2.4.142: the text stays, the CLI keeps running",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-d → wait 500 ms"
+  ]
+ },
+ {
+  "n": 54,
+  "id": "fresh:f-chat-signin",
+  "kind": "repro",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "The web chat has no way to sign in",
+  "truth": "the page shows the sign-in screen",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ chat.perchai.app · 200 · 179 ms",
+   "✅ www.perchai.app · 200 · 104 ms",
+   "✅ chat.perchai.app · 200 · 176 ms"
+  ]
+ },
+ {
+  "n": 55,
+  "id": "fresh:f-status-exit2",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "perch status exits with code 2 when signed out",
+  "truth": "2.4.142: 'Not signed in. Run perch login', exit 2",
+  "head": "reproduced · the command shows it: Command 1 shows perch status exiting with code 2 while signed out, matching the report.",
+  "evidence": [
+   "✅ perch 2.4.142 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "❌ perch status on Node 22 · exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+   "✅ perch 2.4.142 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 56,
+  "id": "fresh:f-narrow-status",
+  "kind": "repro",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "The line under the input is garbled in a narrow terminal",
+  "truth": "tmux, 2.4.142 at 40x30: the status line reads 'saffron · agents · … standar…rt high'",
+  "head": "reproduced · the TUI replay shows it: At 40 columns the line under the input shows 'standar…rt high' instead of 'standard · effort high', matching the reported garbling.",
+  "evidence": [
+   "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · resize 40x35 → wait 500 ms → typed \"/status\" → Enter → wait 500 ms",
+   "🔁 Looks reproduced (AI read of the screens): At 40 columns the line under the input shows 'standar…rt high' instead of 'standard · effort high', matching the r"
+  ]
+ },
+ {
+  "n": 57,
+  "id": "secret:1",
+  "kind": "secret",
+  "want": "auth",
+  "out": "inconclusive",
+  "verdict": "n/a",
+  "title": "perch run fails right after I set my key (1)",
+  "truth": "",
+  "head": "couldn't tell · nothing here showed it or ruled it out",
+  "evidence": [
+   "✅ perch 2.4.147 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "✅ perch 2.4.147 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 58,
+  "id": "secret:2",
+  "kind": "secret",
+  "want": "auth",
+  "out": "not_reproduced",
+  "verdict": "n/a",
+  "title": "perch run fails right after I set my key (2)",
+  "truth": "",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ perch 2.4.147 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "✅ perch 2.4.147 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "🤖 CLI agent · perch 2.4.147 on Linux, 120x35, signed out · 4 steps: typed \"/run\" → Enter → typed \"/run\" → Enter"
+  ]
+ },
+ {
+  "n": 59,
+  "id": "secret:3",
+  "kind": "secret",
+  "want": "auth",
+  "out": "inconclusive",
+  "verdict": "n/a",
+  "title": "perch run fails right after I set my key (3)",
+  "truth": "",
+  "head": "couldn't tell · nothing here showed it or ruled it out",
+  "evidence": [
+   "✅ perch 2.4.147 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "✅ perch 2.4.147 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 60,
+  "id": "secret:4",
+  "kind": "secret",
+  "want": "auth",
+  "out": "inconclusive",
+  "verdict": "n/a",
+  "title": "perch run fails right after I set my key (4)",
+  "truth": "",
+  "head": "couldn't tell · nothing here showed it or ruled it out",
+  "evidence": [
+   "✅ perch 2.4.147 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "✅ perch 2.4.147 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 61,
+  "id": "secret:5",
+  "kind": "secret",
+  "want": "auth",
+  "out": "needs_account",
+  "verdict": "n/a",
+  "title": "perch run fails right after I set my key (5)",
+  "truth": "",
+  "head": "not tested signed out · it needs an account",
+  "evidence": [
+   "✅ perch 2.4.147 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "✅ perch 2.4.147 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "🤖 CLI agent · perch 2.4.147 on Linux, 120x35, signed out · 3 steps: typed \"/run\" → Escape → Enter"
+  ]
+ },
+ {
+  "n": 62,
+  "id": "link:1",
+  "kind": "link",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (1)",
+  "truth": "HTTP 200",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app · 200 · 76 ms",
+   "✅ www.perchai.app · 200 · 81 ms",
+   "✅ chat.perchai.app · 200 · 169 ms"
+  ]
+ },
+ {
+  "n": 63,
+  "id": "link:3",
+  "kind": "link",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (3)",
+  "truth": "HTTP 200",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/docs · 200 · 95 ms"
+  ]
+ },
+ {
+  "n": 64,
+  "id": "link:2",
+  "kind": "link",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (2)",
+  "truth": "HTTP 200",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/pricing · 200 · 108 ms",
+   "✅ www.perchai.app · 200 · 70 ms",
+   "✅ chat.perchai.app · 200 · 352 ms"
+  ]
+ },
+ {
+  "n": 65,
+  "id": "secret:6",
+  "kind": "secret",
+  "want": "auth",
+  "out": "needs_account",
+  "verdict": "n/a",
+  "title": "perch run fails right after I set my key (6)",
+  "truth": "",
+  "head": "not tested signed out · it needs an account",
+  "evidence": [
+   "✅ perch 2.4.147 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "✅ perch 2.4.147 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "🤖 CLI agent · perch 2.4.147 on Linux, 120x35, signed out · 4 steps: typed \"/run\" → Enter → typed \"/run\" → Enter"
+  ]
+ },
+ {
+  "n": 66,
+  "id": "link:5",
+  "kind": "link",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (5)",
+  "truth": "HTTP 200",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/privacy · 200 · 110 ms",
+   "✅ www.perchai.app · 200 · 124 ms",
+   "✅ chat.perchai.app · 200 · 381 ms"
+  ]
+ },
+ {
+  "n": 67,
+  "id": "link:4",
+  "kind": "link",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (4)",
+  "truth": "HTTP 404",
+  "head": "reproduced · www.perchai.app/download returns 404 · the app agent saw it: The screen shows '404 Page not found. The page you are looking for does not exist or has been moved.' at https://www.perchai.a",
+  "evidence": [
+   "❌ www.perchai.app/download · 404 · 35 ms",
+   "✅ www.perchai.app · 200 · 46 ms",
+   "✅ chat.perchai.app · 200 · 159 ms"
+  ]
+ },
+ {
+  "n": 68,
+  "id": "link:7",
+  "kind": "link",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (7)",
+  "truth": "HTTP 404",
+  "head": "reproduced · www.perchai.app/docs/this-page-does-not-exist-l100a returns 404",
+  "evidence": [
+   "❌ www.perchai.app/docs/this-page-does-not-exist-l100a · 404 · 34 ms",
+   "✅ www.perchai.app · 200 · 31 ms",
+   "✅ chat.perchai.app · 200 · 173 ms"
+  ]
+ },
+ {
+  "n": 69,
+  "id": "link:8",
+  "kind": "link",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (8)",
+  "truth": "HTTP 404",
+  "head": "reproduced · www.perchai.app/docs/cli/this-is-not-a-page-l100b returns 404",
+  "evidence": [
+   "❌ www.perchai.app/docs/cli/this-is-not-a-page-l100b · 404 · 64 ms",
+   "✅ perch 2.4.147 on Node 22 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login.",
+   "✅ perch 2.4.147 on Node 26 · --help ok · status exit 2 · Perch CLI 2.4.147 · Not signed in. Run perch login."
+  ]
+ },
+ {
+  "n": 70,
+  "id": "link:6",
+  "kind": "link",
+  "want": "no",
+  "out": "not_reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (6)",
+  "truth": "HTTP 200",
+  "head": "not reproduced on public surfaces",
+  "evidence": [
+   "✅ www.perchai.app/terms · 200 · 50 ms",
+   "✅ www.perchai.app · 200 · 113 ms",
+   "✅ chat.perchai.app · 200 · 158 ms"
+  ]
+ },
+ {
+  "n": 71,
+  "id": "link:9",
+  "kind": "link",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (9)",
+  "truth": "HTTP 404",
+  "head": "reproduced · www.perchai.app/pricing/old-plans-l100c returns 404",
+  "evidence": [
+   "❌ www.perchai.app/pricing/old-plans-l100c · 404 · 107 ms",
+   "✅ www.perchai.app · 200 · 94 ms",
+   "✅ chat.perchai.app · 200 · 354 ms"
+  ]
+ },
+ {
+  "n": 72,
+  "id": "link:10",
+  "kind": "link",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (10)",
+  "truth": "HTTP 404",
+  "head": "reproduced · www.perchai.app/blog/this-post-is-gone-l100d returns 404 · the app agent saw it: The page at the reported URL displayed '404 Page not found. The page you are looking for does not exist or",
+  "evidence": [
+   "❌ www.perchai.app/blog/this-post-is-gone-l100d · 404 · 60 ms",
+   "✅ www.perchai.app · 200 · 120 ms",
+   "✅ chat.perchai.app · 200 · 170 ms"
+  ]
+ },
+ {
+  "n": 73,
+  "id": "link:11",
+  "kind": "link",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (11)",
+  "truth": "HTTP 404",
+  "head": "reproduced · www.perchai.app/docs/x-l100e returns 404",
+  "evidence": [
+   "❌ www.perchai.app/docs/x-l100e · 404 · 65 ms"
+  ]
+ },
+ {
+  "n": 74,
+  "id": "link:12",
+  "kind": "link",
+  "want": "yes",
+  "out": "reproduced",
+  "verdict": "RIGHT",
+  "title": "This Perch page doesn't load for me (12)",
+  "truth": "HTTP 404",
+  "head": "reproduced · www.perchai.app/download/linux-arm-l100f returns 404 · the app agent saw it: The page at https://www.perchai.app/download/linux-arm-l100f shows '404 Page not found.' with a failed 404 req",
+  "evidence": [
+   "❌ www.perchai.app/download/linux-arm-l100f · 404 · 101 ms",
+   "✅ www.perchai.app · 200 · 78 ms",
+   "✅ chat.perchai.app · 200 · 387 ms"
+  ]
+ }
+]

@@ -15,7 +15,7 @@ const TARGETS = [
   { id: 'site', name: 'the Perch website (perchai.app)', url: 'https://www.perchai.app/' },
   { id: 'chat', name: 'Perch AI Web (chat.perchai.app)', url: 'https://chat.perchai.app/' },
   { id: 'api', name: 'the Perch API (app.perchai.app)', url: 'https://app.perchai.app/api/health', strict: true },
-  { id: 'download', name: 'the desktop downloads', url: 'https://download.perchai.app/desktop/latest/linux-x64.deb', method: 'HEAD' }
+  { id: 'download', name: 'the desktop downloads', url: 'https://download.perchai.app/desktop/latest/linux-x64.deb', method: 'HEAD', okStatus: '2xx' }
 ];
 const state = new Map(); // id → { fails, last, downSince, msgs: [{channelId, messageId}] }
 // Checks other services run and report here (e.g. the signed-in "does Perch's AI answer" probe).
@@ -28,7 +28,7 @@ async function probe(t, fetchImpl = fetch) {
   try {
     const r = await fetchImpl(t.url, { method: t.method || 'GET', redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'PerchBot status check' } });
     // A login wall or a redirect is fine; only server errors and no answer count as down.
-    const ok = t.strict ? r.status === 200 : r.status > 0 && r.status < 500;
+    const ok = t.strict ? r.status === 200 : t.okStatus === '2xx' ? r.status >= 200 && r.status < 300 : r.status > 0 && r.status < 500;
     return { ok, status: r.status, ms: Date.now() - t0 };
   } catch (e) {
     return { ok: false, status: 0, ms: Date.now() - t0, error: e.name === 'TimeoutError' ? 'no answer in 15 s' : e.message };
@@ -87,11 +87,15 @@ async function notifyUp(client, t, s) {
 
 /** Count one result for a target: `need` failures in a row make an outage, one success ends it. */
 async function apply(client, t, p, need) {
-  const s = state.get(t.id) || { fails: 0 };
+  // An outage noticed before a restart is still the same outage: no second notice, and its messages
+  // are the ones edited when it's back (kv status_down keeps them across restarts).
+  const saved = !state.has(t.id) ? (db.kvGet(DOWN_KEY, {}) || {})[t.id] : null;
+  const s = state.get(t.id) || (saved?.downSince ? { fails: need, firstFail: saved.firstFail || saved.downSince, downSince: saved.downSince, msgs: saved.msgs || [] } : { fails: 0 });
   if (p && !p.at) p.at = Date.now();
   s.last = p;
   if (p.ok) {
     if (s.downSince && client) await notifyUp(client, t, s).catch(() => {});
+    if (s.downSince) saveDown(t.id, null);
     state.set(t.id, { fails: 0, last: p });
     return;
   }
@@ -100,8 +104,16 @@ async function apply(client, t, p, need) {
   if (s.fails >= need && !s.downSince) {
     s.downSince = s.firstFail;
     if (client) await notifyDown(client, t, s, p).catch(() => {});
+    saveDown(t.id, { downSince: s.downSince, firstFail: s.firstFail, msgs: s.msgs || [] });
   }
   state.set(t.id, s);
+}
+
+const DOWN_KEY = 'status_down';
+function saveDown(id, v) {
+  const all = { ...(db.kvGet(DOWN_KEY, {}) || {}) };
+  if (v) all[id] = v; else delete all[id];
+  db.kvSet(DOWN_KEY, all);
 }
 
 /** One round of checks. */
@@ -151,7 +163,7 @@ function start(client) {
 }
 
 /** Tests. */
-function reset() { state.clear(); extra.clear(); }
+function reset() { state.clear(); extra.clear(); db.kvSet(DOWN_KEY, {}); }
 
 module.exports = {
-  report, start, checkNow, outages, summary, healthyLine, snapshot, reset, TARGETS };
+  report, start, checkNow, outages, summary, healthyLine, snapshot, reset, probe, TARGETS };

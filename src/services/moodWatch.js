@@ -1,5 +1,7 @@
 'use strict';
 
+const { MessageFlags } = require('discord.js');
+
 /**
  * Two quiet alerts for staff, both in the mod log (or the staff triage channel), never pinging:
  *
@@ -93,8 +95,8 @@ async function checkFrustration(message, deps = {}) {
     `💬 Could reply: ${clip(d.reply, 300)}`,
     message.url
   ].join('\n');
-  db.recordBotEvent?.({ type: 'mood_alert', channelId: message.channelId, title: `${d.kind}: ${clip(d.about, 60)}`, details: { userId: uid } });
-  if (ch) await ch.send({ content: body.slice(0, 1990), allowedMentions: { parse: [] } }).catch(err => console.warn('[MOOD] alert failed:', err.message));
+  db.recordBotEvent?.({ type: 'mood_alert', userId: uid, channelId: message.channelId, title: `${d.kind}: ${clip(d.about, 60)}`, details: { userId: uid } });
+  if (ch) await ch.send({ content: require('../bot/formatter').fitMessage(body), allowedMentions: { parse: [] } }).catch(err => console.warn('[MOOD] alert failed:', err.message));
   console.log(`[MOOD] ${d.kind} from ${uid} in ${message.channelId}`);
   return d;
 }
@@ -198,7 +200,7 @@ async function handleButton(interaction) {
   if (!cid.startsWith('mood:')) return false;
   const [, action, channelId] = cid.split(':');
   if (!interaction.memberPermissions?.has?.(PermissionFlagsBits.ManageMessages)) {
-    await interaction.reply({ content: 'Only moderators can do that.', ephemeral: true });
+    await interaction.reply({ content: 'Only moderators can do that.', flags: MessageFlags.Ephemeral });
     return true;
   }
   const who = interaction.member?.displayName || interaction.user.username;

@@ -1,5 +1,7 @@
 'use strict';
 
+const { MessageFlags } = require('discord.js');
+
 const { Client, GatewayIntentBits, Partials, REST, Routes, ChannelType, ActivityType, PermissionFlagsBits } = require('discord.js');
 const config = require('../config');
 const db = require('../db/sqlite');
@@ -89,6 +91,12 @@ function isForumThread(channel) {
   return channel.parent?.type === ChannelType.GuildForum;
 }
 
+function historyRole(m) {
+  const founder = require('../knowledge/facts').getFacts().support?.founderDiscordId;
+  if (founder && m.author.id === String(founder)) return ' (the Perch AI founder)';
+  return isStaff(m.member) ? ' (Perch AI staff)' : '';
+}
+
 async function recentHistory(channel, beforeId, limit) {
   try {
     const recent = await channel.messages.fetch({ limit: Math.min(limit + 1, 25), before: beforeId });
@@ -98,7 +106,8 @@ async function recentHistory(channel, beforeId, limit) {
       .slice(-limit)
       .map(m => ({
         role: m.author.id === client.user?.id ? 'model' : 'user',
-        author: m.author.id === client.user?.id ? null : displayName(m),
+        // Who said it matters (lessons: a member's claim was passed off as the team's): the founder and staff are marked.
+        author: m.author.id === client.user?.id ? null : `${displayName(m)}${historyRole(m)}`,
         content: stripBotMention(m.content)
       }));
   } catch (e) {
@@ -108,6 +117,29 @@ async function recentHistory(channel, beforeId, limit) {
 
 // Per-user rate limit for AI answers: protects the API budget from spam.
 const aiUsage = new Map(); // userId -> { stamps: number[], busy: boolean }
+// The bot's answer to each recent question: when the asker deletes the question within 10 minutes
+// (a mistake, a pasted key, a question they solved), the answer goes too instead of replying to nothing.
+const answersTo = new Map(); // question id → { parts: [{ channelId, id }], at }
+function rememberAnswer(questionId, sent) {
+  if (!questionId || !sent?.id) return;
+  const parts = (sent.perchParts?.length ? sent.perchParts : [sent]).map(m => ({ channelId: m.channelId, id: m.id }));
+  answersTo.set(questionId, { parts, at: Date.now() });
+  if (answersTo.size > 300) answersTo.delete(answersTo.keys().next().value);
+}
+async function removeAnswerTo(questionId, deps = {}) {
+  const a = answersTo.get(questionId);
+  answersTo.delete(questionId);
+  if (!a || Date.now() - a.at > 10 * 60000) return 0;
+  const c = deps.client || client;
+  let n = 0;
+  for (const p of a.parts) {
+    const ch = await c?.channels?.fetch(p.channelId).catch(() => null);
+    if (await ch?.messages?.delete?.(p.id).then(() => true).catch(() => false)) n += 1;
+  }
+  if (n) console.log(`[AI] question ${questionId} was deleted: removed the answer too (${n} message${n === 1 ? '' : 's'})`);
+  return n;
+}
+
 function checkRateLimit(userId) {
   const now = Date.now();
   const entry = aiUsage.get(userId) || { stamps: [], busy: false };
@@ -185,26 +217,45 @@ function helpForumFor(guild) {
  * Answer a message with the AI. `auto` = unprompted answer to an unanswered question:
  * no typing indicator (the model may decide to stay silent) and nothing is posted on SKIP.
  */
-async function replyWithAi(message, { query, refMsg, isForum, trigger, skipRateLimit = false, auto = null }) {
+async function replyWithAi(message, { query, refMsg, isForum, trigger, skipRateLimit = false, auto = null, extraMediaFrom = null }) {
   const rate = skipRateLimit || auto ? (aiUsage.get(message.author.id)?.busy ? 'busy' : 'ok') : checkRateLimit(message.author.id);
   if (!aiUsage.has(message.author.id)) aiUsage.set(message.author.id, { stamps: [], busy: false });
   if (rate !== 'ok') {
     if (!auto) await message.react(rate === 'busy' ? emojis.react('perch_working', '⏳', message.guildId) : '🐢').catch(() => {});
+    // The first 🐢 of a burst also says why and when (a reaction alone reads like the bot ignored them);
+    // the note goes away after 15 s.
+    const entry = aiUsage.get(message.author.id);
+    if (!auto && rate === 'limited' && entry && !(entry.toldAt > Date.now() - 60000)) {
+      entry.toldAt = Date.now();
+      const wait = Math.max(5, Math.ceil((60000 - (Date.now() - Math.min(...entry.stamps))) / 1000));
+      const note = await message.reply({ content: `-# 🐢 That's a lot of questions in a minute. Ask again in about ${wait} s and I'll answer.`, allowedMentions: { parse: [], repliedUser: false } }).catch(() => null);
+      if (note) setTimeout(() => note.delete().catch(() => {}), 15000).unref?.();
+    }
     return null;
   }
   const usage = aiUsage.get(message.author.id);
   usage.busy = true;
 
+  // "@PerchBot" alone, in reply to someone's question: answer that question, not a greeting.
+  // The asker's own words stay what the acting tools check (tools.js asked/namesTicket, serverTools
+  // idsInPrompt): the quoted message is someone else's, so it can never point a staff action.
+  let ownPrompt = null;
+  if (refMsg && refMsg.author?.id !== client.user?.id && !String(query || '').replace(/<@!?\d+>/g, '').trim()) { ownPrompt = String(query || ''); query = stripBotMention(refMsg.content) || query; }
   const media = await extractMediaAttachments(message, refMsg);
+  // The screenshot the asker sent just before their question (an unprompted answer to a burst).
+  if (extraMediaFrom && media.length < 3) media.push(...(await extractMediaAttachments(extraMediaFrom).catch(() => [])).slice(0, 3 - media.length));
   const stopTyping = auto ? () => {} : typingManager.start(message.channel);
   try {
     const conversationHistory = await recentHistory(message.channel, message.id, config.ai?.historyMessages || 10);
+    // The ticket this is about: the message replied to (a logged idea, a staff card) or this help post / card thread.
+    const ticket = require('../services/tickets').ticketFor(refMsg ? { channelId: refMsg.channelId, messageId: refMsg.id } : null, message.channel.id);
     const repliedTo = refMsg
-      ? { content: stripBotMention(refMsg.content), author: displayName(refMsg), isBot: refMsg.author?.id === client.user?.id }
+      ? { content: stripBotMention(refMsg.content), author: displayName(refMsg), isBot: refMsg.author?.id === client.user?.id, ...(ticket ? { ticket: { id: ticket.id, title: ticket.analysis?.headline || ticket.title, status: ticket.status } } : {}) }
       : null;
 
     const result = await aiRouter.answerQuestion({
       prompt: query,
+      ownPrompt,
       userId: message.author.id,
       authorName: displayName(message),
       channelId: message.channel.id,
@@ -217,13 +268,19 @@ async function replyWithAi(message, { query, refMsg, isForum, trigger, skipRateL
       auto,
       helpForumId: helpForumFor(message.guild),
       // The founder or a bot admin: their word overrides the bot's rules (verified by Discord user id).
-      speakerRole: require('./adminCommands').roleOf(message.author.id)
+      speakerRole: require('./adminCommands').roleOf(message.author.id),
+      isStaff: isStaff(message.member),
+      ticketId: ticket?.id || null,
+      // For the tools that act (a test's result is posted as a reply; "log the message I replied to").
+      messageId: message.id,
+      repliedRef: refMsg ? { channelId: refMsg.channelId, messageId: refMsg.id } : null
     });
     stopTyping();
     if (!auto) typingManager.stopAll(message.channel.id);
     if (result.skipped) return result;
     const sent = await formatter.sendAnswer({ target: message, result, isReply: true });
     require('../services/feedback').track(sent, result, { userId: message.author.id, channelId: message.channel.id, guildId: message.guildId });
+    rememberAnswer(message.id, sent);
     autoAssist.noteAnswer(message.channel.id, message.author.id);
     return result;
   } catch (err) {
@@ -314,6 +371,9 @@ function createClient() {
     announcer.start(client);
     forumTriage.startCheckIns(client);
     require('../services/reproWatch').start(client);
+    // Repro checks a restart cut short: staff are told, help posts' checks run again.
+    setTimeout(() => require('../services/reproInflight').recover(client).catch(e => console.warn('[REPRO]', e.message)), 60000).unref?.();
+    require('../services/reminders').start(client);
     require('../services/statusWatch').start(client);
     require('../services/changelogWatch').start(client);
     require('../services/xSync').start(client);
@@ -328,6 +388,8 @@ function createClient() {
     require('../services/selfCheck').start(client);
     require('../services/backups').start();
     require('../services/feedback').start(client);
+    require('../services/answerAudit').start(client);
+    require('../services/factsWatch').start(client);
     require('../services/memberMemory').start();
     forumTriage.startRetries(client);
     try { startChatSyncScheduler(client); } catch (err) { console.warn('[BOT] Chat sync scheduler failed:', err.message); }
@@ -363,7 +425,12 @@ function createClient() {
     if (newlyCreated) handleForumPost(thread, { allowBot: isSelfTest(thread) }).catch(err => console.error('[FORUM] threadCreate error:', err));
   });
 
+  // A Fixed / Solved / Shipped tag put on a help post by hand: the ticket follows.
+  client.on('threadUpdate', (oldThread, thread) => forumTriage.onThreadUpdate(oldThread, thread).catch(err => console.warn('[FORUM] threadUpdate:', err.message)));
+
   client.on('messageCreate', (message) => onMessage(message).catch(err => console.error('[BOT] messageCreate error:', err)));
+  // "thanks, that worked" / "that's wrong" right after an answer counts as feedback on it.
+  client.on('messageCreate', (message) => { try { require('../services/feedback').onReply(message); } catch (e) { /* feedback is best effort */ } });
   // Perch's announcements (team, webhooks, cross-posts): learned as news, time-bound ones become Discord events.
   client.on('messageCreate', (message) => require('../services/eventsSync').onDiscordMessage(message));
   // Raid guard: join floods, young accounts, scam/porn/staff-like names.
@@ -460,6 +527,7 @@ async function onMessage(message, opts = {}) {
     if (!message || (message.author?.bot && !opts.allowBot) || message.webhookId || !message.guild) return;
 
     db.archiveMessage(message);
+    if (require('../services/privateHelp').isPrivateChannel(message.channel)) return;
     try { require('../knowledge/news').noteFounderMessage(message); } catch (e) { /* never blocks a message */ }
 
     if (config.honeypot?.enabled && message.channel.id === config.honeypot.channelId) {
@@ -467,6 +535,24 @@ async function onMessage(message, opts = {}) {
       return;
     }
 
+    // A key, token or password pasted in a staff-only channel: automod is off there, so warn in
+    // plain sight instead (once per channel a day; the warning itself never quotes the secret).
+    if (!message.author.bot) {
+      const staffish = [config.automod?.logChannelId, config.logChannelId, config.helpForum?.triageChannelId,
+        ...Object.values(config.helpForum?.triageChannels || {}),
+        ...Object.values(config.helpForum?.triageRoutes || {}).flatMap(r => Object.values(r || {}))].filter(Boolean).map(String);
+      if (isStaffChannelForSecrets(message.channel, staffish)) {
+        const found = require('../services/linkSafety').findSecrets(message.content || '');
+        const key = `secretwarn:${message.channel.id}`;
+        if (found.length && Date.now() - (secretWarned.get(key) || 0) > 24 * 3600e3) {
+          secretWarned.set(key, Date.now());
+          message.reply({
+            content: `⚠️ That looks like a **${found[0].label}** in plain text. Even in a staff channel: rotate it if it's real, and prefer DMs or a password manager link for sharing.`,
+            allowedMentions: { parse: [], repliedUser: false }
+          }).catch(() => {});
+        }
+      }
+    }
     const violation = await automod.processMessage(message, { force: Boolean(opts.forceAutomod) });
     if (violation.violated) {
       await automod.executeAction(message, violation);
@@ -491,28 +577,56 @@ async function onMessage(message, opts = {}) {
     const isReplyToBot = refMsg?.author?.id === client.user?.id;
     const text = (message.content || '').trim();
     // "perchbot, how do I…" counts as talking to the bot (no slash commands needed).
-    const isNamed = !isMentioned && !isReplyToBot && autoAssist.namesBot(text);
+    // Talking to someone else ("@founder, these perchbot channels…", a reply to another member): only
+    // "perchbot, …" at the start counts as talking to the bot.
+    const toOther = message.mentions.users.some(u => u.id !== client.user?.id) || Boolean(refMsg && !isReplyToBot);
+    const isNamed = !isMentioned && !isReplyToBot && autoAssist.namesBot(text, { toOther });
     const isAddressed = isMentioned || isReplyToBot || isNamed;
+    // An idea posted outside the help forum becomes a ticket for the team, and the member gets an answer
+    // (in the background; when they pinged the bot, the normal answer below is the reply).
+    if (!inForum && !opts.allowBot) {
+      require('../services/chatIdeas').consider(message, {
+        staff: isStaff(message.member),
+        addressed: isAddressed,
+        answer: (m, { after, idea }) => replyWithAi(m, { query: stripBotMention(m.content), refMsg: null, isForum: false, trigger: 'chat_idea', auto: { after, idea } })
+      }).catch(err => console.warn('[IDEAS]', err.message));
+    }
 
     // The owners (the founder and the bot's admins) can moderate in plain words: "@PerchBot mute @x 1h".
     if (isAddressed && require('./adminCommands').isOwner(message.author.id)) {
       const cmdText = isNamed ? autoAssist.stripName(text) : stripBotMention(text);
       if (await require('./adminCommands').handle(message, cmdText).catch(err => { console.warn('[ADMIN] command failed:', err.message); return false; })) return;
     }
+    // "@PerchBot log this" in reply to a message: it becomes a ticket (owners, staff or its author).
+    if (isAddressed) {
+      const cmdText = isNamed ? autoAssist.stripName(text) : stripBotMention(text);
+      const ideas = require('../services/chatIdeas');
+      if (ideas.asksToLog(cmdText) && await ideas.handleLogRequest(message, { refMsg, text: cmdText, staff: isStaff(message.member), owner: require('./adminCommands').isOwner(message.author.id) }).catch(err => { console.warn('[IDEAS] log request failed:', err.message); return false; })) return;
+    }
 
     // A voice note can't @mention: listen when it replies to the bot, comes from the post's author in
     // their help post, or follows the bot's answer to them here.
     const voice = require('../services/voice');
     if (voice.isVoice(message) && (isReplyToBot || (inForum && message.author.id === message.channel.ownerId) || autoAssist.recentlyAnswered(message.channel.id, message.author.id))) {
+      // Transcribing costs a download and an AI call: the same per-user rate limit as a written question.
+      const voiceRate = opts.skipRateLimit ? 'ok' : checkRateLimit(message.author.id);
+      if (voiceRate !== 'ok') {
+        await message.reply({ content: '-# 🎙️ One at a time: try your voice message again in a minute.', allowedMentions: { parse: [], repliedUser: false } }).catch(() => {});
+        return;
+      }
       const heard = await voice.transcribe(message).catch(() => ({ error: 'failed' }));
       if (!heard?.text) {
         if (heard?.error !== 'nothing said') await message.reply({ content: `-# 🎙️ I couldn't listen to that voice message${heard?.error === 'too long' ? ' (over 3 minutes)' : ' right now'}. Could you type it?`, allowedMentions: { parse: [], repliedUser: false } }).catch(() => {});
         return;
       }
+      // The transcript becomes the bot's own text: it passes the same content rules as typed text.
+      const heardCheck = require('./automod').checkText(heard.text, { member: message.member, channel: message.channel });
+      if (!heardCheck.ok) { await message.react('🚫').catch(() => {}); return; }
+      heard.text = heardCheck.text;
       await message.reply({ content: `-# 🎙️ Heard: "${heard.text.replace(/\s+/g, ' ').slice(0, 1500).replace(/[*_`~|]/g, '')}"`, allowedMentions: { parse: [], repliedUser: false } }).catch(() => {});
       db.updateArchivedMessage?.({ id: message.id, content: `[voice] ${heard.text}` });
       console.log(`[AI] voice note from ${message.author.tag} (${heard.seconds || '?'} s)`);
-      await replyWithAi(message, { query: heard.text, refMsg, isForum: inForum, trigger: 'voice', skipRateLimit: opts.skipRateLimit });
+      await replyWithAi(message, { query: heard.text, refMsg, isForum: inForum, trigger: 'voice', skipRateLimit: true });
       return;
     }
 
@@ -585,6 +699,20 @@ async function onMessage(message, opts = {}) {
 
     // "@PerchBot is this still open?" in a report thread: the founder is pinged instead of an AI answer.
     // "@PerchBot it's fixed" from the author or staff: marked fixed, like the same line without the mention.
+    // "@PerchBot close this" / "mark it as resolved" (or the same from the author without the mention):
+    // the author, staff or an owner close it like "!solved"; anyone else is told who can.
+    if (inForum && forumTriage.asksClose(isNamed ? autoAssist.stripName(text) : stripBotMention(text))) {
+      const canClose = message.author.id === message.channel.ownerId || isStaff(message.member) || require('./adminCommands').isOwner(message.author.id);
+      if (canClose && (isAddressed || message.author.id === message.channel.ownerId)) {
+        await message.react(emojis.react('perch_solved', '✅', message.guildId)).catch(() => {});
+        await forum.solveThread(client, message.channel.id, displayName(message), true).catch(err => console.warn('[TRIAGE] close failed:', err.message));
+        return;
+      }
+      if (isAddressed) {
+        await message.reply({ content: '-# Only the person who opened this post or the staff can close it.', allowedMentions: { parse: [], repliedUser: false } }).catch(() => {});
+        return;
+      }
+    }
     if (inForum && isAddressed) {
       const report = db.getForumReportByThread?.(message.channel.id);
       if (report && forumTriage.asksOpen(text) && await forumTriage.pingFounder(message, report).catch(() => false)) return;
@@ -615,20 +743,43 @@ async function onMessage(message, opts = {}) {
       // A Perch AI question nobody answers within a minute gets an answer anyway.
       autoAssist.maybeQueue(message, {
         isStaff: isStaff(message.member),
-        answer: (m, { after, query }) => replyWithAi(m, { query: query || stripBotMention(m.content), refMsg: null, isForum: false, trigger: 'auto_unanswered', auto: { after } })
+        answer: (m, { after, query, earlier = [] }) => replyWithAi(m, { query: query || stripBotMention(m.content), refMsg: null, isForum: false, trigger: 'auto_unanswered', auto: { after }, extraMediaFrom: earlier.filter(e => e.attachments?.size).pop() || null })
       });
+      // A bug report dropped in chat that nobody picks up: nudge towards the help forum, where it's
+      // logged as a ticket and tracked. Longer wait than a question, so members and staff answer first.
+      if (!isStaff(message.member) && autoAssist.looksLikeBugReport(text)) {
+        autoAssist.maybeQueue(message, {
+          isStaff: false,
+          kind: 'bugnudge',
+          delayMs: Math.max(60, Number(config.autoAssist?.bugNudgeMinutes ?? 15) * 60) * 1000,
+          answer: async (m) => {
+            const helpId = require('../knowledge/facts').getFacts().channels?.help || '1569052827920109639';
+            await m.reply({
+              content: `That sounds like it could be a bug. It's worth a post in <#${helpId}> — things there get logged as tickets and tracked by the team, while chat messages get buried. Happy to answer questions here too.`,
+              allowedMentions: { parse: [], repliedUser: false }
+            }).catch(() => {});
+            return { skipped: false };
+          }
+        });
+      }
       return;
     }
 
     let query = isNamed ? autoAssist.stripName(text) : stripBotMention(text);
     if (!query && !message.attachments.size && !refMsg?.attachments?.size) {
-      if (!isMentioned) return;
-      query = 'hi';
+      // A bare "@PerchBot" reply to someone else's text is a question about that text, not a greeting.
+      const quotedText = refMsg && refMsg.author?.id !== message.client?.user?.id ? stripBotMention(refMsg.content) : '';
+      if (!quotedText) {
+        if (!isMentioned) return;
+        query = 'hi';
+      }
     }
     console.log(`[AI] ${message.author.tag} in #${message.channel.name || message.channel.id} (mention=${isMentioned}, reply=${isReplyToBot}, name=${isNamed}, auto=${basic})`);
     await replyWithAi(message, { query, refMsg, isForum: inForum, trigger: opts.trigger || (forumFollowUp ? 'forum_followup' : isMentioned ? 'mention' : isReplyToBot ? 'reply' : isNamed ? 'name' : 'auto'), skipRateLimit: opts.skipRateLimit });
   }
 }
+
+const secretWarned = new Map(); // staff channel id -> ts of the last plain-text-secret warning
 
 function attachSecondaryHandlers() {
   // Keep the archive in sync with edits and deletions.
@@ -637,15 +788,37 @@ function attachSecondaryHandlers() {
     if (newMsg?.content != null) db.updateArchivedMessage(newMsg);
     // Scammers often post something harmless and edit a link in later.
     try {
-      if (!newMsg?.guild || oldMsg?.content === newMsg?.content) return;
+      if (!newMsg?.guild) return;
+      // Partials carry no content: null === null must not skip the check before the fetch.
+      if (oldMsg?.content != null && newMsg?.content != null && oldMsg.content === newMsg.content) return;
       const msg = newMsg.partial ? await newMsg.fetch().catch(() => null) : newMsg;
-      if (!msg?.member || msg.author?.bot) return;
+      if (!msg || msg.author?.bot) return;
+      if (!msg.member && msg.author?.id) {
+        const fetched = await msg.guild.members.fetch(msg.author.id).catch(() => null);
+        if (!fetched) return;
+        try { Object.defineProperty(msg, 'member', { value: fetched, configurable: true }); } catch (e) { msg.member = fetched; }
+      }
+      if (!msg.member) return;
       const violation = await automod.processMessage(msg, { skipWindows: true });
       if (violation.violated) await automod.executeAction(msg, { ...violation, reason: `${violation.reason} (edited message)` });
     } catch (e) { /* message gone */ }
   });
   client.on('messageDelete', (msg) => {
-    if (msg?.id) { db.deleteArchivedMessage(msg.id); autoAssist.cancel(msg.id); }
+    if (msg?.id) { db.deleteArchivedMessage(msg.id); autoAssist.cancel(msg.id); removeAnswerTo(msg.id).catch(() => {}); }
+  });
+
+  client.on('messageDeleteBulk', (messages) => {
+    for (const [id] of messages || []) { db.deleteArchivedMessage(id); autoAssist.cancel(id); removeAnswerTo(id).catch(() => {}); }
+  });
+
+  client.on('threadDelete', (thread) => {
+    if (thread?.id) db.deleteArchivedChannel(thread.id);
+  });
+
+  client.on('channelDelete', (channel) => {
+    if (!channel?.id) return;
+    db.deleteArchivedChannel(channel.id);
+    for (const [, thread] of channel.threads?.cache || []) db.deleteArchivedChannel(thread.id);
   });
 
   // Staff reactions: 📌 pins, ❌ removes the bot's own answer.
@@ -696,21 +869,28 @@ function attachSecondaryHandlers() {
     try {
       if (interaction.isChatInputCommand()) await handleCommand(interaction);
       else if (interaction.isModalSubmit()) {
+        if (await require('../services/closingSurvey').handleInteraction(interaction)) return;
         if (await require('../services/ama').handleInteraction(interaction)) return;
         if (await forumTriage.handleModal(interaction)) return;
         await handleAnnounceInteraction(interaction);
       } else if (interaction.isButton()) {
+        if (await require('../services/closingSurvey').handleInteraction(interaction)) return;
         if (await require('../services/ama').handleInteraction(interaction)) return;
         if (await modLog.handleButton(interaction)) return;
         if (await require('../services/moodWatch').handleButton(interaction)) return;
         if (await handleAnnounceInteraction(interaction)) return;
         if (await forumTriage.handleButton(interaction)) return;
-        await autorole.handleRoleButton(interaction);
+        if (await autorole.handleRoleButton(interaction)) return;
+        // A button nothing handles any more (an old message from a feature that changed): a plain line
+        // instead of Discord's "This interaction failed".
+        if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: 'This button doesn\'t work any more. If you still need it, ask PerchBot or a moderator.', flags: MessageFlags.Ephemeral }).catch(() => {});
       }
     } catch (err) {
       console.error('[BOT] Interaction error:', err);
-      const payload = { content: 'Something went wrong running that command.', ephemeral: true };
-      if (interaction.deferred || interaction.replied) await interaction.editReply(payload).catch(() => {});
+      const payload = { content: `Something went wrong${interaction.isChatInputCommand?.() ? ` running /${interaction.commandName}` : ''}. Please try again in a moment.`, flags: MessageFlags.Ephemeral };
+      // Already answered: a follow-up, so the answer that went out isn't replaced by the error.
+      if (interaction.replied) await interaction.followUp(payload).catch(() => {});
+      else if (interaction.deferred) await interaction.editReply(payload).catch(() => {});
       else await interaction.reply(payload).catch(() => {});
     }
   });
@@ -748,13 +928,24 @@ function stopBot() {
   if (client) client.destroy();
 }
 
+// A key pasted where only staff read: worth a warning. Staff-only by config or by permissions,
+// never by the channel's name — but never in the test forum either.
+function isStaffChannelForSecrets(channel, staffish = []) {
+  if (!channel?.id) return false;
+  if (/test forum/i.test(channel.parent?.name || '')) return false;
+  return staffish.includes(String(channel.id)) || require('../tools').isStaffOnlyChannel(String(channel.id));
+}
+
 module.exports = {
+  isStaffChannelForSecrets,
   isSelfTest,
   knownGuild,
   pinRestAgent,
   createClient,
   onMessage,
   replyWithAi,
+  rememberAnswer,
+  removeAnswerTo,
   handleForumPost,
   startBot,
   stopBot,

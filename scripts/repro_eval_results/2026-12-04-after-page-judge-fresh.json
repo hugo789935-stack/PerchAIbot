@@ -1,0 +1,528 @@
+{
+ "summary": {
+  "at": "2026-12-04T09:12:06.572Z",
+  "cases": 11,
+  "repeat": 1,
+  "groups": [
+   {
+    "group": "real bugs (should reproduce)",
+    "runs": 2,
+    "right": 2,
+    "wrong": 0,
+    "undecided": 0,
+    "right_pct": "100%",
+    "wrong_pct": "0%"
+   },
+   {
+    "group": "false reports (should not reproduce)",
+    "runs": 9,
+    "right": 9,
+    "wrong": 0,
+    "undecided": 0,
+    "right_pct": "100%",
+    "wrong_pct": "0%"
+   },
+   {
+    "group": "all",
+    "runs": 11,
+    "right": 11,
+    "wrong": 0,
+    "undecided": 0,
+    "right_pct": "100%",
+    "wrong_pct": "0%"
+   }
+  ],
+  "cases_always_right": 11,
+  "cases_ever_wrong": [],
+  "cases_same_every_time": "0/11",
+  "cases_that_changed": [
+   "f-ctrl-a: not_reproduced",
+   "f-ctrl-e: not_reproduced",
+   "f-ctrl-w: not_reproduced",
+   "f-ctrl-u: not_reproduced",
+   "f-ctrl-k: not_reproduced",
+   "f-ctrld-text: not_reproduced",
+   "f-mode-ask: not_reproduced",
+   "f-skills-show: not_reproduced",
+   "f-chat-signin: not_reproduced",
+   "f-status-exit2: reproduced",
+   "f-narrow-status: reproduced"
+  ],
+  "seconds": {
+   "median": 42,
+   "p90": 58,
+   "max": 59
+  },
+  "ai_calls_per_run": 8.8,
+  "threw": 0
+ },
+ "perCase": [
+  {
+   "id": "f-ctrl-a",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-ctrl-e",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-ctrl-w",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-ctrl-u",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-ctrl-k",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-ctrld-text",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-mode-ask",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-skills-show",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-chat-signin",
+   "want": "no",
+   "got": [
+    "not_reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-status-exit2",
+   "want": "yes",
+   "got": [
+    "reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  },
+  {
+   "id": "f-narrow-status",
+   "want": "yes",
+   "got": [
+    "reproduced"
+   ],
+   "ran": 1,
+   "expected": 1,
+   "same_every_time": false,
+   "grades": [
+    "right"
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "id": "f-ctrl-a",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 39,
+   "aiCalls": 7,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-a → typed \"X\"",
+    "✅ Not reproduced in the replay: After Ctrl+A and typing X, the input shows Xhello world, with X inserted at the start as expected.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"hello world\" · C-a · typed \"X\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 3 steps: typed \"hello world\" → C-a → typed \"X\"",
+    "✅ Not reproduced by the CLI agent: after Ctrl+A and typing X the input shows \"Xhello world\", so the cursor was at the start"
+   ]
+  },
+  {
+   "id": "f-ctrl-e",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 42,
+   "aiCalls": 8,
+   "threw": false,
+   "files": [
+    "tui-2.png",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png",
+    "cli-agent-tui-4.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-a → C-e → typed \"X\"",
+    "✅ Not reproduced in the replay: After Ctrl+A, Ctrl+E, and typing X, the input shows hello worldX with X appended at the end, which is the correct behavior.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (typed \"hello world\" · C-a · C-e · typed \"X\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 4 steps: typed \"abc\" → C-a → C-e → typed \"X\"",
+    "✅ Not reproduced by the CLI agent: The input line shows \"abcX\", so after Ctrl+A and Ctrl+E the typed X was placed at the end of the text."
+   ]
+  },
+  {
+   "id": "f-ctrl-w",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "unclear"
+   },
+   "secs": 56,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-11.png",
+    "cli-agent-tui-12.png",
+    "cli-agent-tui-13.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-w → wait 300 ms",
+    "✅ Not reproduced in the replay: After Ctrl+W the input shows \"hello \" with the word \"world\" removed, which is the correct behaviour.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"hello world\" · C-w)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: typed \"hello world\" → C-w → typed \"hello world\" → C-w → C-w → typed \"hello world\" → C-w → C-w → typed \"hello world\" → C-w → typed \"hello world\" → C-w",
+    "⚠️ Unclear from the CLI agent: a second check didn't confirm it: The tester typed \"hello hello hello\" rather than the reported \"hello world\", so the screen shows the tester's own input, not the reported bug."
+   ]
+  },
+  {
+   "id": "f-ctrl-u",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 55,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-11.png",
+    "cli-agent-tui-12.png",
+    "cli-agent-tui-13.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-u → wait 300 ms",
+    "✅ Not reproduced in the replay: After Ctrl+U the input box is empty and shows the placeholder, so the text was cleared as expected.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"hello world\" · C-u)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: typed \"hello world\" → C-u → typed \"hello world\" → C-u → typed \"hello world\" → C-u → typed \"hello world\" → C-u → typed \"hello world\" → C-u → typed \"hello world\" → C-u",
+    "✅ Not reproduced by the CLI agent: The input box shows only the placeholder 'describe a task… \"summarize what's in this folder\"' with no typed text, so Ctrl+U cleared the input."
+   ]
+  },
+  {
+   "id": "f-ctrl-k",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 59,
+   "aiCalls": 16,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "tui-3.png",
+    "cli-agent-tui-11.png",
+    "cli-agent-tui-12.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world this is a test line\" → C-a → C-k → wait 300 ms",
+    "✅ Not reproduced in the replay: After Ctrl+K the input box is empty with the placeholder shown, so the whole line was deleted as expected.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"hello world this is a … · C-a · C-k)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 12 steps: typed \"hello world\" → C-a → C-k → typed \"hello world\" → C-a → C-k → typed \"hello world\" → C-a → C-k → typed \"hello world\" → C-a → C-k",
+    "✅ Not reproduced by the CLI agent: The input box shows only the placeholder 'describe a task…' with no leftover 'hello world' text after Ctrl+A then Ctrl+K."
+   ]
+  },
+  {
+   "id": "f-ctrld-text",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 58,
+   "aiCalls": 15,
+   "threw": false,
+   "files": [
+    "tui-1.png",
+    "tui-2.png",
+    "cli-agent-tui-8.png",
+    "cli-agent-tui-9.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"hello world\" → C-d → wait 500 ms",
+    "✅ Not reproduced in the replay: After Ctrl+D the CLI is still running with \"hello world\" still in the input box, so the reported exit and lost text do not occur.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start · typed \"hello world\")",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 11 steps: typed \"hello\" → C-d → C-d → C-d → C-d → C-d → C-d → C-d → C-d → C-d → C-d",
+    "✅ Not reproduced by the CLI agent: After eleven Ctrl+D presses with 'hello' in the input, the CLI is still running and the input box still shows 'hello'."
+   ]
+  },
+  {
+   "id": "f-skills-show",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "not_reproduced",
+    "tui": "skipped"
+   },
+   "secs": 19,
+   "aiCalls": 2,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch skills about-perch` on Node 22 · exit 0 · about-perch built-in",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ `perch skills about-perch` on Node 26 · exit 0 · about-perch built-in",
+    "✅ Not reproduced by the report's command: Both commands printed the about-perch skill content with exit code 0, not an error.",
+    "-# TUI replay skipped: This is a shell command perch skills about-perch run outside the interactive TUI, so it is tested separately."
+   ]
+  },
+  {
+   "id": "f-chat-signin",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "agent": "not_reproduced"
+   },
+   "secs": 10,
+   "aiCalls": 3,
+   "threw": false,
+   "files": [
+    "web-web-1.png"
+   ],
+   "lines": [
+    "✅ chat.perchai.app · 200 · 415 ms",
+    "⚠️ The page's text doesn't settle it: The page text is only a loading message and does not show whether any sign-in control exists, so it cannot confirm or contradict the report.",
+    "✅ www.perchai.app · 200 · 89 ms",
+    "✅ chat.perchai.app · 200 · 208 ms",
+    "✅ app.perchai.app · 200 · 1688 ms",
+    "✅ chat.perchai.app in Chromium · 200 · loaded in 2.9 s · \"Perch AI\" · 0 console errors",
+    "📸 screenshot attached (signed out)",
+    "🤖 App agent · Perch AI Web in Chromium, signed out · 0 steps",
+    "✅ Not reproduced in the app: The page at https://chat.perchai.app/ shows a visible 'Sign in' link (element 2) in the header."
+   ]
+  },
+  {
+   "id": "f-mode-ask",
+   "round": 1,
+   "want": "no",
+   "got": "not_reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "not_reproduced",
+    "tuiAgent": "not_reproduced"
+   },
+   "secs": 38,
+   "aiCalls": 6,
+   "threw": false,
+   "files": [
+    "tui-replay.mp4",
+    "cli-agent-tui-replay.mp4",
+    "tui-3.png",
+    "tui-4.png",
+    "tui-5.png",
+    "cli-agent-tui-1.png",
+    "cli-agent-tui-2.png",
+    "cli-agent-tui-3.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 120x35, signed out · typed \"/mode ask\" → Enter → wait 500 ms → typed \"/mode\" → Enter → wait 500 ms",
+    "✅ Not reproduced in the replay: After /mode ask the screen shows 'mode → ask' and the footer reads 'saffron · ask · autoreview', and /mode also reports ask.",
+    "🎬 video of the replay attached (starts just before the first key; the key being pressed is shown in the corner)",
+    "📸 terminal screenshots attached (Enter · typed \"/mode\" · Enter)",
+    "🤖 CLI agent · perch 2.4.142 on Linux, 120x35, signed out · 2 steps: typed \"/mode ask\" → Enter",
+    "✅ Not reproduced by the CLI agent: After Enter the screen shows 'mode → ask' and the footer reads 'saffron · ask · autoreview', so the mode did switch to ask.",
+    "🎬 video of the CLI agent at work attached"
+   ]
+  },
+  {
+   "id": "f-status-exit2",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "cli": "reproduced",
+    "tui": "skipped"
+   },
+   "secs": 23,
+   "aiCalls": 3,
+   "threw": false,
+   "files": [],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "✅ perch 2.4.142 on Node 22 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "❌ `perch status` on Node 22 · exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "✅ perch 2.4.142 on Node 26 · `--help` ok · `status` exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "❌ `perch status` on Node 26 · exit 2 · Perch CLI 2.4.142 · Not signed in. Run perch login.",
+    "🔁 Looks reproduced by the report's command: Command 1 shows perch status printing a not-signed-in message and exiting with code 2, matching the report.",
+    "❌ Still in perchai-cli 2.4.147",
+    "-# TUI replay skipped: The report is about the shell command perch status, which is run separately from the interactive TUI replay."
+   ]
+  },
+  {
+   "id": "f-narrow-status",
+   "round": 1,
+   "want": "yes",
+   "got": "reproduced",
+   "grade": "right",
+   "verdicts": {
+    "tui": "reproduced"
+   },
+   "secs": 46,
+   "aiCalls": 5,
+   "threw": false,
+   "files": [
+    "tui-1.png"
+   ],
+   "lines": [
+    "ℹ️ perchai-cli latest 2.4.147 · reported 2.4.142 · needs Node >=22",
+    "🖥️ TUI replay · perch 2.4.142 on Node 22, 40x35, signed out · wait 1500 ms → resize 40x35 → wait 1000 ms",
+    "🔁 Looks reproduced (AI read of the screens): The status line under the input shows 'saffron · agents · … standar…rt high', truncated and garbled instead of the full 'standard · effort high'.",
+    "🩹 Workaround works: Widen the terminal to 80 columns and check the same line · At 80 columns the status line reads 'standard · effort high' without garbling.",
+    "🩹 Workaround works: Run /status to see the same values printed as command output · The /status output shows model Standard and effort high as full readable text.",
+    "-# no video attached: nothing moved on the screen during the replay",
+    "📸 terminal screenshots attached (start)",
+    "-# the screen did not change during the whole replay"
+   ]
+  }
+ ]
+}

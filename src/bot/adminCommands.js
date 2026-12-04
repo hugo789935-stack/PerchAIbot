@@ -22,12 +22,12 @@ const VERBS = {
   // "fixed #17", "seen #20", "need info #21", "not planned #9", "reopen #17", "solved #3"
   ticket: /^(fixed|arreglado|solved|resuelto|shipped|seen|visto|acknowledged|need info|needs info|planned|not planned|not a bug|reopen|reabre|open)\s+(ticket\s+)?#?\d+\b/i,
   // "private #12" / "privado #12": the help post moves to a private thread with its author.
-  private: /^(private|privado|privada|make private|move to private|pasa a privado|pasar a privado)\s+(ticket\s+)?#?\d+\b/i,
+  private: /^(private|privado|privada|make (it |this )?private|move (it |this )?to private|pasa(r)?(lo|la)? a privado|hazlo privado)(\s+(ticket\s+)?#?\d+)?\s*[.!]*$/i,
   giverole: /^(give|add role|dale|da el rol|añade el rol|anade el rol)\b/i,
   takerole: /^(take|remove role|quita el rol|quitale)\b/i,
   ban: /^(ban|banea|banear)\b/i,
   unban: /^(unban|desbanea|quita (el )?ban)\b/i,
-  purge: /^(purge|clear|delete|borra|elimina)\b/i,
+  purge: /^(purge|clear|delete|borra|elimina)\s+\d{1,3}\b(?!\s*(s|m|h|d|min|seg|sem)\b)/i,
   slowmode: /^(slowmode|slow ?mode|modo lento)\b/i,
   lock: /^(lock|cierra|bloquea)\b/i,
   unlock: /^(unlock|abre|desbloquea)\b/i,
@@ -38,6 +38,8 @@ const VERBS = {
   // "say <#channel> text" / "di en <#canal>: texto": the bot posts it (no pings).
   say: /^(say|post|di|publica|escribe)\b/i,
   status: /^(status|estado|health|salud|how are you doing)\s*[?!.]*$/i,
+  // "logs", "logs 50", "logs repro", "logs errors", "logs #51" (a question ending in "?" goes to the AI).
+  logs: /^(logs|registros)\b(?![^?]*\?\s*$)/i,
   forgetnote: /^(forget|olvida|borra|delete|remove)\s+(the\s+|la\s+)?(note|nota)\s*#?\s*\d+/i
 };
 
@@ -49,9 +51,13 @@ const HELP = [
   '- `purge 20` · `purge 10 @name` (recent messages in this channel)',
   '- `slowmode 10s` · `slowmode off` · `lock` · `unlock` (this channel or thread)',
   '- `fixed #17` · `seen #20` · `need info #21` · `not planned #9` · `reopen #17` (like the card buttons, from anywhere)',
-  '- `private #17` (the help post moves to a private thread with its author; account & billing posts about money move on their own)',
+  '- `private #17`, or just `private` inside the help post (it moves to a private thread with its author; account & billing posts about money move on their own)',
   '- `say <#channel> text` (I post it, no pings) · `status` (my health and AI providers)',
+  '- `logs` · `logs 50` · `logs repro` · `logs errors` · `logs #51` (my recent log lines; or just ask me "what do the logs say about…?")',
+  '- reply to any message with `log this` (it becomes a ticket for the team) · ask me "status of #51?" for a ticket',
+  '- ask me to **test** anything in words: "test perchai-cli 2.4.142 and check the welcome screen, compare with 2.4.141", "try #46 on Windows", "open chat.perchai.app signed in and check Settings → Memory", "run the release checks" (results with screens here) · "mark #45 planned", "rename #52 to …", "close this post", "what can you test right now?"',
   '- `remember: <fact or rule>` (I always follow it, over the docs) · `notes` · `forget note 3`',
+  '- or just ask: "give @name Pro", "rename the Utra role to Ultra", "server stats this week", "remind me in 2h to…", "post in #announcements: …"',
   '- `reddit` (status) · `reddit send 3` · `reddit edit 3 <text>` · `reddit drop 3` · `reddit live` / `reddit draft` / `reddit off`',
   '-# Spanish works too: silencia, desmutea, expulsa, banea, borra, modo lento, cierra, abre. Your corrections to my answers also override my rules.'
 ].join('\n');
@@ -75,7 +81,7 @@ function duration(text, dflt = 10 * 60000) {
   if (!m) return dflt;
   const n = Number(m[1]);
   const u = m[2].toLowerCase();
-  const unit = /^s/.test(u) ? 1000 : /^(m|min)/.test(u) && !/^mes/.test(u) ? 60000 : /^h/.test(u) ? 3600e3 : /^d/.test(u) ? 86400e3 : 7 * 86400e3;
+  const unit = /^(w|sem)/.test(u) ? 7 * 86400e3 : /^s/.test(u) ? 1000 : /^(m|min)/.test(u) && !/^mes/.test(u) ? 60000 : /^h/.test(u) ? 3600e3 : /^d/.test(u) ? 86400e3 : 7 * 86400e3;
   return Math.min(n * unit, 28 * 86400e3);
 }
 const human = (ms) => (ms >= 86400e3 ? `${Math.round(ms / 86400e3)} d` : ms >= 3600e3 ? `${Math.round(ms / 3600e3)} h` : ms >= 60000 ? `${Math.round(ms / 60000)} min` : `${Math.round(ms / 1000)} s`);
@@ -91,7 +97,19 @@ function statusText(now = Date.now()) {
   if (prov.length) lines.push('', `**AI providers** · ${prov.join(' · ')}`);
   const gone = oai.retiredModels();
   if (gone.length) lines.push(`⚠️ Retired models still configured: ${gone.map(m => m.label).join(', ')}`);
-  return lines.join('\n').slice(0, 1900);
+  return require('./formatter').fitMessage(lines.join('\n'), 1900);
+}
+
+/** The bot's recent log lines for an owner ("logs repro 30"): newest last, as many as fit in one message. */
+function logsText({ query = '', level = '', limit = 0 } = {}) {
+  const logs = require('../services/logBuffer');
+  const r = logs.search({ query, level, limit: limit || 25 });
+  const what = `${query ? ` with "${query.replace(/[`*_~|]/g, '')}"` : ''}${level ? ` (${level === 'error' ? 'errors' : 'warnings and errors'})` : ''}`;
+  if (!r.lines.length) return `No log lines${what} since ${r.oldest || 'my last start'}.`;
+  const rows = r.lines.map(l => logs.format(l).replace(/```/g, "'''").slice(0, 300));
+  const head = (shown) => `**Logs**${what} · last ${shown} of ${r.total} · UTC, kept since ${r.oldest}`;
+  while (rows.length > 1 && `${head(rows.length)}\n\`\`\`\n${rows.join('\n')}\n\`\`\``.length > 1990) rows.shift();
+  return `${head(rows.length)}\n\`\`\`\n${rows.join('\n')}\n\`\`\``;
 }
 
 /**
@@ -129,7 +147,10 @@ function parse(text, { botId = '' } = {}) {
   const t = String(text || '').trim().replace(/^(please|pls|porfa|por favor)[,\s]+/i, '');
   const action = Object.keys(VERBS).find(k => VERBS[k].test(t));
   if (!action) return null;
-  const ids = [...t.matchAll(/<@!?(\d{15,22})>|\b(\d{17,22})\b/g)].map(m => m[1] || m[2]).filter(id => id !== botId);
+  // lock/unlock is only ever "this channel": "cierra el ticket 5" is a ticket command for the AI, not a lock.
+  if ((action === 'lock' || action === 'unlock') && !/^(lock|bloquea|cierra|unlock|abre|desbloquea)(\s+(this|the|el|este|la|esta)?\s*(channel|canal|thread|hilo|post))?(\s+(here|aqu[ií]))?\s*[.!]*$/i.test(t)) return null;
+  const noOtherIds = t.replace(/<#\d+>/g, '').replace(/<@&\d+>/g, '');
+  const ids = [...noOtherIds.matchAll(/<@!?(\d{15,22})>|\b(\d{17,22})\b/g)].map(m => m[1] || m[2]).filter(id => id !== botId);
   const target = ids[0] || '';
   // The reason: whatever is left after the verb, the target and the duration.
   const reason = t.replace(VERBS[action], '').replace(/<@!?\d+>|\b\d{17,22}\b/g, '')
@@ -137,6 +158,13 @@ function parse(text, { botId = '' } = {}) {
     .replace(/^[\s,:-]+|[\s,.]+$/g, '').slice(0, 300);
   if (action === 'remember') return { action, text: t.replace(VERBS.remember, '').trim().slice(0, 500) };
   if (action === 'notes' || action === 'status') return { action };
+  if (action === 'logs') {
+    let rest = t.replace(VERBS.logs, '').trim();
+    const level = /\b(errors?|errores?)\b/i.test(rest) ? 'error' : /\b(warn(ings?)?|avisos?)\b/i.test(rest) ? 'warn' : '';
+    const n = Number((rest.match(/(?:^|\s)(\d{1,3})(?=\s|$)/) || [])[1]) || 0;
+    rest = rest.replace(/\b(errors?|errores?|warn(ings?)?|avisos?)\b/gi, '').replace(/(?:^|\s)\d{1,3}(?=\s|$)/, ' ').replace(/\s+/g, ' ').trim();
+    return { action, level, limit: n, query: rest.slice(0, 80) };
+  }
   if (action === 'ticket') {
     const word = t.toLowerCase();
     const status = /^(fixed|arreglado)/.test(word) ? 'fixed' : /^(solved|resuelto)/.test(word) ? 'solved' : /^shipped/.test(word) ? 'shipped'
@@ -147,6 +175,7 @@ function parse(text, { botId = '' } = {}) {
   if (action === 'private') return { action, id: Number((t.match(/#?(\d+)\s*$/) || t.match(/#?(\d+)/) || [])[1]) };
   if (action === 'say') {
     const channelId = (t.match(/<#(\d{15,22})>/) || [])[1] || '';
+    if (!channelId) return null;
     const body = t.replace(VERBS.say, '').replace(/^\s*(in|en)\s+/i, '').replace(/<#\d{15,22}>\s*[:,-]?/, '').replace(/^\s*[:,-]\s*/, '').trim().slice(0, 1900);
     return body ? { action, channelId, text: body } : { action, missing: 'text' };
   }
@@ -161,7 +190,9 @@ function parse(text, { botId = '' } = {}) {
     out.roleName = out.roleId ? '' : out.reason.replace(/^(to|a|al|the|el)\s+/i, '').replace(/\b(the|el|rol|role|de)\b/gi, ' ').replace(/\s+/g, ' ').trim();
     if (!out.roleId && !out.roleName) out.missing = 'role';
   }
-  if (['mute', 'unmute', 'kick', 'ban', 'unban', 'warn', 'pardon', 'giverole', 'takerole'].includes(action) && !target) out.missing = 'who';
+  // "give me a summary" is a conversation, not a role command: without a member mention the AI answers it.
+  if (['giverole', 'takerole'].includes(action) && !target) return null;
+  if (['mute', 'unmute', 'kick', 'ban', 'unban', 'warn', 'pardon'].includes(action) && !target) out.missing = 'who';
   return out;
 }
 
@@ -180,17 +211,19 @@ async function handle(message, text) {
   if (cmd.action === 'help') { await say(HELP); return true; }
   if (['remember', 'notes', 'forgetnote'].includes(cmd.action)) { await say(notesCommand(cmd, message.author.id)); return true; }
   if (cmd.action === 'status') { await say(statusText()); return true; }
+  if (cmd.action === 'logs') { await say(logsText(cmd)); return true; }
   if (cmd.action === 'ticket') {
     const triage = require('../services/forumTriage');
     const report = db.getForumReport(cmd.id);
     if (!report) { await say(`There's no ticket #${cmd.id}.`); return true; }
     await triage.applyStatus(message.client, report, cmd.status, { who: message.member?.displayName || message.author.username, moderatorId: message.author.id });
-    await say(`✅ Ticket #${report.id} (${String(report.title).slice(0, 60)}) → **${String(triage.STATUS_META[cmd.status] || cmd.status).replace(/^\W+\s*/, '')}**. The member was told in their thread.`);
+    await say(`✅ Ticket #${report.id} (${String(report.title).slice(0, 60)}) → **${String(triage.STATUS_META[cmd.status] || cmd.status).replace(/^\W+\s*/, '')}**. The member was told ${report.analysis?.chat ? 'in a reply to their message' : 'in their thread'}.`);
     return true;
   }
   if (cmd.action === 'private') {
-    const report = db.getForumReport(cmd.id);
-    if (!report) { await say(`There's no ticket #${cmd.id}.`); return true; }
+    // No number: the help post this was said in.
+    const report = cmd.id ? db.getForumReport(cmd.id) : db.getForumReportByThread(message.channel?.id);
+    if (!report) { await say(cmd.id ? `There's no ticket #${cmd.id}.` : 'Say which ticket (`private #12`), or say `private` inside its help post.'); return true; }
     if (report.status === 'moved' && report.analysis?.private_thread_id) { await say(`Ticket #${report.id} is already in <#${report.analysis.private_thread_id}>.`); return true; }
     const thread = await message.client.channels.fetch(report.thread_id).catch(() => null);
     if (!thread?.isThread?.()) { await say(`I can't find the post of ticket #${report.id}.`); return true; }
@@ -202,6 +235,7 @@ async function handle(message, text) {
   if (cmd.action === 'say') {
     if (cmd.missing) { await say('What should I say? e.g. `say <#channel> Maintenance tonight at 22:00`.'); return true; }
     const ch = cmd.channelId ? await message.client.channels.fetch(cmd.channelId).catch(() => null) : message.channel;
+    if (cmd.channelId && ch?.guildId && message.guildId && ch.guildId !== message.guildId) { await say('That channel is on another server.'); return true; }
     const sent = ch?.send ? await ch.send({ content: cmd.text, allowedMentions: { parse: [] } }).catch(() => null) : null;
     db.recordModAction({ userId: 'channel', moderatorId: message.author.id, action: 'owner_say', reason: cmd.text.slice(0, 200) });
     if (cmd.channelId || !sent) await say(sent ? `✅ Posted in <#${ch.id}>.` : "⚠️ I couldn't post there.");
@@ -257,7 +291,8 @@ async function handle(message, text) {
           : [...roles.values()].find(r => r.name.toLowerCase() === cmd.roleName.toLowerCase())
             || [...roles.values()].find(r => r.name.toLowerCase().includes(cmd.roleName.toLowerCase()));
         if (!role) { await say(`I couldn't find a role called "${cmd.roleName}".`); break; }
-        if (role.permissions?.has?.('Administrator') || role.managed) { await say(`I won't hand out **${role.name}** by command (admin or bot role): do that in Server Settings.`); break; }
+        if (role.managed || require('../services/serverTools').ELEVATED.some(f => role.permissions?.has?.(f))) { await say(`I won't hand out **${role.name}** by command (staff, admin or bot role): do that in Server Settings.`); break; }
+        if (cmd.action === 'takerole' && cmd.target === String(require('../knowledge/facts').getFacts().support?.founderDiscordId || '') && message.author.id !== cmd.target) { await say("I won't take a role from the founder."); break; }
         const m = await guild.members.fetch(cmd.target);
         if (cmd.action === 'giverole') await m.roles.add(role, reason); else await m.roles.remove(role, reason);
         log(cmd.action);
@@ -303,7 +338,7 @@ async function handle(message, text) {
         const ch = message.channel;
         const lock = cmd.action === 'lock';
         if (ch.isThread?.()) await ch.setLocked(lock, reason);
-        else await ch.permissionOverwrites.edit(guild.roles.everyone, { SendMessages: lock ? false : null }, { reason });
+        else await ch.permissionOverwrites.edit(guild.roles.everyone, { SendMessages: lock ? false : null, SendMessagesInThreads: lock ? false : null, CreatePublicThreads: lock ? false : null }, { reason });
         log(cmd.action);
         await say(lock ? '🔒 Locked: only staff can write here now.' : '🔓 Unlocked.');
         break;
@@ -316,4 +351,4 @@ async function handle(message, text) {
   return true;
 }
 
-module.exports = { owners, isOwner, roleOf, parse, duration, handle };
+module.exports = { owners, isOwner, roleOf, parse, duration, handle, logsText, notesCommand, statusText };

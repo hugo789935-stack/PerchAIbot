@@ -11,7 +11,9 @@
 #   scripts/bench_remote.sh --models nvidia:nvidia/nemotron-3.5-lightning-30b-a3b
 #   BENCH_SCRIPT=scripts/bench_triage.js scripts/bench_remote.sh   # forum triage on sample posts
 set -e
-HOST="${PERCH_HOST:-root@172.104.249.218}"
+# The server lives in .perch-host (not in git) or PERCH_HOST.
+HOST="${PERCH_HOST:-$(cat "$(dirname "$0")/../.perch-host" 2>/dev/null)}"
+[ -n "$HOST" ] || { echo "Set PERCH_HOST=user@server or write it to .perch-host" >&2; exit 2; }
 KEY="${PERCH_SSH_KEY:-$HOME/.ssh/perch_repro_ed25519}"
 OPTS="-i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10"
 SCRIPT="${BENCH_SCRIPT:-scripts/bench_ai.js}"

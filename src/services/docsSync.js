@@ -29,6 +29,9 @@ const DOCS_PATH = path.join(DATA_DIR, 'perch_docs.md');
 const PAGES_PATH = path.join(DATA_DIR, 'perch_pages.md');
 const APP_UI_PATH = path.join(DATA_DIR, 'perch_app_ui.md');
 const APP_UI_PAGE = 'Perch Terminal app';
+// The same kind of hand-made map for the CLI's interactive screens (data/perch_cli_ui.md).
+const CLI_UI_PATH = path.join(DATA_DIR, 'perch_cli_ui.md');
+const CLI_UI_PAGE = 'Perch CLI';
 // Product pages that aren't in llms-full.txt (Perch Code, Roost, CLI…), kept as a markdown snapshot.
 const SITE_PATH = path.join(DATA_DIR, 'perch_site.md');
 // Every other English page in perchai.app's sitemap (research articles, FAQ, pricing, Ultra, support,
@@ -156,7 +159,7 @@ function parseLlmsFull(text) {
  * dropped from the indexed text. Text before the first "## " and HTML comments
  * are notes for maintainers and are not indexed.
  */
-function parseAppUi(text) {
+function parseAppUi(text, { page = APP_UI_PAGE, prefix = 'app-ui', category = 'app-ui' } = {}) {
   const lines = String(text || '').replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '').split('\n');
   const parts = [];
   let cur = null;
@@ -183,15 +186,15 @@ function parseAppUi(text) {
     if (body.length < 30) continue;
     const pieces = chunk(body);
     pieces.forEach((piece, i) => {
-      let id = `app-ui--${slug(part.heading)}${pieces.length > 1 ? `-${i + 1}` : ''}`;
+      let id = `${prefix}--${slug(part.heading)}${pieces.length > 1 ? `-${i + 1}` : ''}`;
       while (seen.has(id)) id += '-x';
       seen.add(id);
       sections.push({
         id,
-        title: `${APP_UI_PAGE} — ${part.heading}`,
-        page: APP_UI_PAGE,
+        title: `${page} — ${part.heading}`,
+        page,
         url,
-        category: 'app-ui',
+        category,
         content: piece,
         snippet: piece.replace(/\s+/g, ' ').slice(0, 600)
       });
@@ -326,8 +329,11 @@ async function syncWholeSite({ force = false, fetchImpl = null } = {}) {
 }
 
 function indexAppUi() {
-  if (!fs.existsSync(APP_UI_PATH)) return 0;
-  const sections = parseAppUi(fs.readFileSync(APP_UI_PATH, 'utf8'));
+  const sections = [
+    ...(fs.existsSync(APP_UI_PATH) ? parseAppUi(fs.readFileSync(APP_UI_PATH, 'utf8')) : []),
+    ...(fs.existsSync(CLI_UI_PATH) ? parseAppUi(fs.readFileSync(CLI_UI_PATH, 'utf8'), { page: CLI_UI_PAGE, prefix: 'cli-ui', category: 'cli-ui' }) : [])
+  ];
+  if (!sections.length) return 0;
   return db.syncKnowledgeBaseToDb(sections, { source: 'app_ui' });
 }
 
