@@ -1,7 +1,7 @@
 # PerchBot: notes for agents
 
 ## Commands
-- Tests: `npm test` (one suite, tests/tools.js; a few minutes). Add tests next to related ones with `await test('name', async () => { ... })`.
+- Tests: `npm test` (tests/tools.js, then tests/dashboard.js; a few minutes). Add tests next to related ones with `await test('name', async () => { ... })`. `TEST_ONLY=<words> node tests/tools.js` runs only the tests whose name contains the words (some tests use state an earlier test made: the full run decides). A test that creates tickets leaves no open bug behind (re-check passes and the board go through every open bug).
 - Deploy to production: `scripts/deploy_ssh.sh` (`--skip-tests` only right after a green `npm test`). The host is in `.perch-host`; SSH key `~/.ssh/perch_repro_ed25519`.
 - Legal pages (perchaibot.com/privacy, /terms): `node scripts/build_legal_site.js`, then `npx wrangler pages deploy legal/site --project-name=perchbot --branch=main`.
 - API keys: `docker exec perchbot node scripts/api_key.js create "<name>" [--expires <days>] | list | revoke <id>` (20 keys at most; an expired key is refused).
@@ -42,6 +42,7 @@
 - Commands from member text run only in read-only shapes (`readOnlyArgs` in repro.js, used by the runner too): the longest read-only prefix runs, never a changing verb.
 - A visual "reproduced" needs the second look to answer yes; two readings of the same keys that disagree, or a judge and its second look that disagree, are `disputed` ("couldn't tell"). A crash counts by itself only when the report is about the CLI stopping; other crashes go to `staffFindings` (never told to the member).
 - Re-checks never use the staff account unless `helpForum.repro.recheckSignedIn` is true; a plan found signed in is then "couldn't tell". Auto-close needs `autoCloseFixed` and `closeOnFixed` and two sure runs.
+- A bug that is still there always gets its recording: a replay's video is never dropped as "still" when the screen text changed or the bug was confirmed, and a bug shown by the report's own command is recorded typed in a real terminal (the runner types only `perch <plain-word args>` and its own `echo "exit code: $?"`; never member text into a shell).
 - A page that loads, a link that answers or an app that opens only rules out a report about loading/opening it (`loadVerdict`). A claim about what a public Perch page says (a price, a plan, something missing) is judged on the page's own text (`judgePage`): the quote must be on the page, a "reproduced" needs a second look, and for something said to be missing a verbatim quote of it beats an app agent that didn't find it.
 - A report about a redirect ("sends me to", "redirects to") is judged by where the link ends up (`REDIRECT_TALK`), not by its final status.
 - A report about the member's own key or token is "not tested signed out" every time (`OWN_KEY_TALK`); a complaint about the sign-in message itself is still tested.

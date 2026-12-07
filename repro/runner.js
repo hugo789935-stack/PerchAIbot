@@ -587,8 +587,10 @@ async function tuiJob(job, outDir) {
   // here from plain words only (no shell character can get in), and nothing else is typed into that shell.
   const command = Array.isArray(job.command) ? job.command.map(String) : null;
   if (command && (!command.length || command.length > 8 || !command.every(a => /^[\w@./:=+-]{1,80}$/.test(a)))) return { ok: false, error: 'the command must be plain words' };
+  // After it, the runner's own fixed line shows how it ended ("exit code: 2" is often the bug itself).
   const steps = command
-    ? [{ type: 'text', value: ['perch', ...command].join(' ') }, { type: 'key', value: 'Enter', settleMs: clamp(job.settleMs || 5000, 1000, 8000) }]
+    ? [{ type: 'text', value: ['perch', ...command].join(' ') }, { type: 'key', value: 'Enter', settleMs: clamp(job.settleMs || 5000, 1000, 8000) },
+      { type: 'text', value: 'echo "exit code: $?"' }, { type: 'key', value: 'Enter', settleMs: 900 }]
     : (Array.isArray(job.steps) ? job.steps : []).slice(0, 16);
   // The terminal window fits the biggest size the steps resize to.
   let maxC = cols, maxR = rows;

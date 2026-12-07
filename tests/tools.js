@@ -7990,7 +7990,13 @@ rl.on('line', (l) => {
     assert.deepStrictEqual([judgeCalls, confirmCalls], [2, 1], "the report's command (and its second look), then the newest release's output");
     assert.match(repro.format(r), /^🔁 \*\*Repro check: reproduced\*\* · the command shows it/);
     // The bug is there: the same command is recorded typed in a terminal (only its plain-word arguments; no keystrokes).
-    assert.deepStrictEqual(jobs[2], { type: 'tui', payload: { version: '2.4.92', node: 22, cols: 110, rows: 30, command: ['--version'], record: true, startMs: 2000 } });
+    assert.deepStrictEqual(jobs[2], { type: 'tui', payload: { version: '2.4.92', node: 22, cols: 120, rows: 24, command: ['--version'], record: true, startMs: 2000 } });
+    // A long output gets a taller terminal, so its first lines stay on the screen.
+    const longOut = Array.from({ length: 45 }, (_, i) => `usage line ${i}`).join('\n');
+    command = { ...command, out: `Unknown interactive flag: --version\n${longOut}`, text: `Unknown interactive flag: --version\n${longOut}` };
+    await run();
+    assert.ok(jobs.find(x => x.type === 'tui')?.payload.rows >= 66, 'tall enough for 46 lines, the margin and the exit line');
+    command = { ...command, out: 'Unknown interactive flag: --version', text: 'Unknown interactive flag: --version' };
     const plainBox = box.submit;
     box.submit = async (type, payload) => (type === 'tui'
       ? { ok: true, result: { version: payload.version, frames: [{ label: 'start', screen: '$', shot: 'tui-1.png' }, { label: 'Enter', screen: '$ perch --version\nUnknown interactive flag: --version', shot: 'tui-2.png' }], video: 'tui-replay.mp4', videoInfo: { seconds: 4, still: false } }, files: [{ name: 'tui-replay.mp4', data: Buffer.from('v') }, { name: 'tui-1.png', data: Buffer.from('a') }, { name: 'tui-2.png', data: Buffer.from('b') }] }
@@ -8385,7 +8391,7 @@ rl.on('line', (l) => {
   await test('sandbox: a recorded command is plain words typed by the runner itself; a replay whose text changed is never a still video', async () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'repro/runner.js'), 'utf8');
     assert.match(src, /if \(command && \(!command\.length \|\| command\.length > 8 \|\| !command\.every\(a => \/\^\[\\w@\.\/:=\+-\]\{1,80\}\$\/\.test\(a\)\)\)\) return \{ ok: false/);
-    assert.match(src, /const steps = command\n\s+\? \[\{ type: 'text', value: \['perch', \.\.\.command\]\.join\(' '\) \}, \{ type: 'key', value: 'Enter'/, 'the only line typed into the shell');
+    assert.match(src, /const steps = command\n\s+\? \[\{ type: 'text', value: \['perch', \.\.\.command\]\.join\(' '\) \}, \{ type: 'key', value: 'Enter'[^\n]*\n\s+\{ type: 'text', value: 'echo "exit code: \$\?"' \}, \{ type: 'key', value: 'Enter', settleMs: 900 \}\]/, 'the only lines typed into the shell: the command and a fixed one');
     assert.match(src, /if \(videoInfo\?\.still && changed\) videoInfo\.still = false;/);
   });
 

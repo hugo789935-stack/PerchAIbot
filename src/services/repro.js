@@ -1438,7 +1438,12 @@ async function runChecks(input, deps = {}) {
           }
           // The bug is there: a recording of the same command typed in a real terminal, as the member runs it.
           if (cfg().video !== false) {
-            const rec = await runner.submit('tui', { version: cliVersion, node: Number.isFinite(Number(j.hit.node)) ? Number(j.hit.node) : 22, cols: 110, rows: 30, command: j.hit.args, record: true, startMs: 2000 }, { ms: 8 * 60000 }).catch(() => null);
+            // Tall enough for the whole output: the command line and its first lines (where the error usually is)
+            // must not scroll off the top of the recording.
+            const outRows = String(j.hit.text || j.hit.out || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 118)), 0);
+            // (a real terminal prints a little more than the captured text: blank lines, wider wrapping)
+            const rows = Math.min(70, Math.max(24, Math.ceil(outRows * 1.3) + 10));
+            const rec = await runner.submit('tui', { version: cliVersion, node: Number.isFinite(Number(j.hit.node)) ? Number(j.hit.node) : 22, cols: 120, rows, command: j.hit.args, record: true, startMs: 2000 }, { ms: 8 * 60000 }).catch(() => null);
             const shots = new Map((rec?.files || []).map(f => [f.name, f.data]));
             const t = rec?.ok ? rec.result : null;
             const shot = (t?.frames || []).findLast(f => f.shot && shots.has(f.shot))?.shot;
