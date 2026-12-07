@@ -22,25 +22,41 @@ let timer = null;
 const stamp = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Make one backup now. Returns { file, bytes, ms } or throws. Compression runs off the main thread. */
-async function backupNow({ now = new Date() } = {}) {
+// One at a time: a second call (the nightly timer and an owner's "backup now") waits for the first one's result.
+let inFlight = null;
+function backupNow(opts = {}) {
+  if (!inFlight) inFlight = backupOnce(opts).finally(() => { inFlight = null; });
+  return inFlight;
+}
+
+async function backupOnce({ now = new Date() } = {}) {
   const t0 = Date.now();
-  fs.mkdirSync(dir(), { recursive: true });
+  // Copies of every member's data: readable by the bot's user only.
+  fs.mkdirSync(dir(), { recursive: true, mode: 0o700 });
+  try { fs.chmodSync(dir(), 0o700); } catch (e) { /* not ours to change */ }
   const day = stamp(now);
-  const tmp = path.join(dir(), `.perch-${day}-${process.pid}.db`);
+  const tmp = path.join(dir(), `.perch-${day}-${process.pid}-${require('crypto').randomBytes(4).toString('hex')}.db`);
   const file = path.join(dir(), `perch-${day}.db.gz`);
   fs.rmSync(tmp, { force: true });
   try {
     db.getDb().exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+    fs.chmodSync(tmp, 0o600);
     const { DatabaseSync } = require('node:sqlite');
+    let ok = null;
     const check = new DatabaseSync(tmp, { readOnly: true });
-    const ok = check.prepare('PRAGMA quick_check').get();
-    check.close();
+    try { ok = check.prepare('PRAGMA quick_check').get(); } finally { check.close(); }
     if (Object.values(ok || {})[0] !== 'ok') throw new Error(`integrity check: ${JSON.stringify(ok)}`);
-    await require('stream/promises').pipeline(fs.createReadStream(tmp), zlib.createGzip({ level: 6 }), fs.createWriteStream(`${file}.part`));
+    await require('stream/promises').pipeline(fs.createReadStream(tmp), zlib.createGzip({ level: 6 }), fs.createWriteStream(`${file}.part`, { mode: 0o600 }));
     fs.renameSync(`${file}.part`, file);
     fs.chmodSync(file, 0o600);
     const conf = path.join(config.DATA_DIR, 'config.json');
-    if (fs.existsSync(conf)) { const copy = path.join(dir(), `config-${day}.json`); fs.copyFileSync(conf, copy); fs.chmodSync(copy, 0o600); }
+    if (fs.existsSync(conf)) {
+      // Written whole or not at all: a half copy would be the "newest readable backup" config.js restores from.
+      const copy = path.join(dir(), `config-${day}.json`);
+      fs.writeFileSync(`${copy}.part`, fs.readFileSync(conf), { mode: 0o600 });
+      fs.renameSync(`${copy}.part`, copy);
+      fs.chmodSync(copy, 0o600);
+    }
     const bytes = fs.statSync(file).size;
     prune(now);
     // `at` is the backup's own time (the `now` it was taken for), so due() reasons about the same clock.
@@ -51,6 +67,7 @@ async function backupNow({ now = new Date() } = {}) {
   } finally {
     fs.rmSync(tmp, { force: true });
     fs.rmSync(`${file}.part`, { force: true });
+    fs.rmSync(path.join(dir(), `config-${day}.json.part`), { force: true });
   }
 }
 

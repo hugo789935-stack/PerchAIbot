@@ -66,7 +66,7 @@ async function teamPosted(ch, item, botId) {
 }
 
 /** The post. Prepared notes win when they exist for the kind; otherwise Perch's own recent news goes in as links, never rewritten. */
-async function compose(item, { fetchImpl = fetch } = {}) {
+async function compose(item, { fetchImpl = fetch, max = 1990 } = {}) {
   const lines = [];
   let since = item.detectedAt - 3 * 86400e3;
   const prep = prepared();
@@ -94,7 +94,7 @@ async function compose(item, { fetchImpl = fetch } = {}) {
   }
   if (helpId()) lines.push(`-# Something broke after updating? Make a post in <#${helpId()}>.`);
   // Too long for one message: cut at a line end, never inside a bullet, link or mention.
-  return require('../bot/formatter').fitMessage(lines.join('\n'));
+  return require('../bot/formatter').fitMessage(lines.join('\n'), max);
 }
 
 /** Post what's due (unless the team already did). */
@@ -107,6 +107,7 @@ async function tick(client, deps = {}) {
   const done = [];
   const retry = [];
   for (const item of due) {
+    let gaveUp = false; // the send failed every time: the prepared notes were never posted
     // No channel (Discord down, a permission, a wrong id) or a failed send: tried again in 15 minutes,
     // 6 times at most, rather than the release going unannounced.
     const again = (why) => {
@@ -115,21 +116,24 @@ async function tick(client, deps = {}) {
       console.warn(`[CHANGELOG] ${item.kind} ${item.version}: ${why}, giving up after ${tries} tries`);
       return false;
     };
-    if (!ch?.send) { if (again(channelId() ? 'the #changelog channel could not be read' : 'no #changelog channel set')) { done.push(item); continue; } }
-    else if (!(await teamPosted(ch, item, client.user?.id))) {
-      const content = await compose(item, deps);
-      // Members with the Releases role asked to be pinged for exactly this.
+    if (!ch?.send) {
+      if (again(channelId() ? 'the #changelog channel could not be read' : 'no #changelog channel set')) { done.push(item); continue; }
+      gaveUp = true;
+    } else if (!(await teamPosted(ch, item, client.user?.id))) {
+      // Members with the Releases role asked to be pinged for exactly this. The ping is part of the
+      // 2000 characters Discord allows, so the post is fitted with it, not before it.
       const pingRole = require('../config').roles?.definitions?.releases?.roleId;
-      const pinged = pingRole ? `<@&${pingRole}>
-${content}` : content;
+      const ping = pingRole ? `<@&${pingRole}>\n` : '';
+      const pinged = ping + await compose(item, { ...deps, max: 2000 - ping.length });
       const sent = await ch.send({ content: pinged, allowedMentions: pingRole ? { parse: [], roles: [pingRole] } : { parse: [] } }).catch(err => { console.warn('[CHANGELOG] post failed:', err.message); return null; });
       if (sent) console.log(`[CHANGELOG] posted ${item.kind} ${item.version}`);
       else if (again('the post failed')) { done.push(item); continue; }
+      else gaveUp = true;
     } else console.log(`[CHANGELOG] ${item.kind} ${item.version}: the team already posted, skipping`);
     // The prepared notes are for this one release: whether the bot posted them or the team beat it
-    // to it, they are stale for whatever comes after.
+    // to it, they are stale for whatever comes after. Never posted at all, they are kept.
     const prep = prepared();
-    if (prep && prep.kind === item.kind) db.kvSet(`changelog_prepared_done_${prep.id}`, now);
+    if (prep && prep.kind === item.kind && !gaveUp) db.kvSet(`changelog_prepared_done_${prep.id}`, now);
     db.kvSet(`changelog_done_${item.kind}_${item.version}`, now);
     done.push(item);
   }

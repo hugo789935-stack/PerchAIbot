@@ -172,8 +172,9 @@ async function report(deps = {}) {
 async function sendReport(client, deps = {}) {
   const text = await report(deps);
   const ch = await client.channels.fetch(deps.channelId || require('./releaseRadar').staffChannelId()).catch(() => null);
-  if (ch?.send) await ch.send({ content: text, allowedMentions: { parse: [] } }).catch(() => {});
-  db.kvSet('feedback_report_last', Date.now());
+  const sent = ch?.send ? await ch.send({ content: text, allowedMentions: { parse: [] } }).then(() => true).catch(() => false) : false;
+  // A report that never reached staff is not this week's: the next tick tries again.
+  if (sent) db.kvSet('feedback_report_last', Date.now());
   return text;
 }
 

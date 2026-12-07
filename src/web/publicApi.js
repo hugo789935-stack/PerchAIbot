@@ -184,4 +184,13 @@ function start() {
   return server;
 }
 
-module.exports = { createApp, start, openApi, _fails: fails, _isApi: isApi };
+/** Stops the listener at shutdown (before the database closes): new connections are refused, idle ones closed. */
+function stop(cb = () => {}) {
+  if (!server) return cb();
+  const s = server;
+  server = null;
+  s.close(() => cb());
+  s.closeIdleConnections?.();
+}
+
+module.exports = { createApp, start, stop, openApi, _fails: fails, _isApi: isApi };

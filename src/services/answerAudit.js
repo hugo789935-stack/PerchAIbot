@@ -115,10 +115,12 @@ async function sendReport(client, deps = {}) {
   const r = await audit(deps);
   const text = reportText(r);
   const ch = await client.channels.fetch(deps.channelId || require('./releaseRadar').staffChannelId()).catch(() => null);
-  if (ch?.send) await ch.send({ content: text, allowedMentions: { parse: [] } }).catch(() => {});
-  db.kvSet('answer_audit_last', Date.now());
-  db.recordBotEvent?.({ type: 'answer_audit', title: `${r.wrong} wrong, ${r.minor} minor of ${r.checked}` });
-  return { ...r, text };
+  const sent = ch?.send ? await ch.send({ content: text, allowedMentions: { parse: [] } }).then(() => true).catch(() => false) : false;
+  // Only a report staff got counts as this week's: otherwise it is tried again (after a pause, the audit costs AI calls).
+  if (sent) db.kvSet('answer_audit_last', Date.now());
+  else db.kvSet('answer_audit_failed_at', Date.now());
+  db.recordBotEvent?.({ type: 'answer_audit', title: `${r.wrong} wrong, ${r.minor} minor of ${r.checked}${sent ? '' : ' (not delivered)'}` });
+  return { ...r, text, sent };
 }
 
 function start(client) {
@@ -126,7 +128,8 @@ function start(client) {
   const tick = () => {
     const now = new Date();
     const last = Number(db.kvGet('answer_audit_last')) || 0;
-    if (now.getDay() === Number(cfg().weekday ?? 0) && now.getHours() >= Number(cfg().hour ?? 18) && Date.now() - last > 5 * 86400e3) {
+    const failed = Number(db.kvGet('answer_audit_failed_at')) || 0;
+    if (now.getDay() === Number(cfg().weekday ?? 0) && now.getHours() >= Number(cfg().hour ?? 18) && Date.now() - last > 5 * 86400e3 && Date.now() - failed > 3 * 3600e3) {
       sendReport(client).catch(e => console.warn('[AUDIT]', e.message));
     }
   };

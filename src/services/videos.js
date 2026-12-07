@@ -23,7 +23,8 @@ const inflight = new Map();
 const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'video';
 
 function catalog() {
-  return (getFacts().media?.videos || []).map(v => ({ ...v, key: v.key || slug(v.title) }));
+  // The key names a file on disk: always a slug, whatever the facts say.
+  return (getFacts().media?.videos || []).map(v => ({ ...v, key: slug(v.key || v.title) }));
 }
 
 function byKey(key) {
@@ -31,7 +32,40 @@ function byKey(key) {
 }
 
 function localPath(v) {
-  return path.join(VIDEO_DIR, `${v.key}.mp4`);
+  const p = path.resolve(VIDEO_DIR, `${slug(v.key)}.mp4`);
+  if (path.dirname(p) !== path.resolve(VIDEO_DIR)) throw new Error('a video path outside the videos folder');
+  return p;
+}
+
+/** GET that follows at most 3 redirects, each to an allowed https host (a redirect elsewhere is refused). */
+async function fetchAllowed(url, opts) {
+  let u = url;
+  for (let hop = 0; hop <= 3; hop++) {
+    const res = await fetch(u, { ...opts, redirect: 'manual' });
+    if (![301, 302, 303, 307, 308].includes(res.status)) return res;
+    await res.body?.cancel?.().catch(() => {});
+    let next;
+    try { next = new URL(res.headers.get('location') || '', u); } catch (e) { return null; }
+    if (next.protocol !== 'https:' || !ALLOWED_HOSTS.has(next.hostname)) return null;
+    u = next;
+  }
+  return null;
+}
+
+/** The body, read until it passes `max` bytes (then null: the rest is never downloaded). */
+async function readCapped(res, max) {
+  if (!res.body?.getReader) { const b = Buffer.from(await res.arrayBuffer()); return b.length > max ? null : b; }
+  const reader = res.body.getReader();
+  const parts = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) { await reader.cancel().catch(() => {}); return null; }
+    parts.push(Buffer.from(value));
+  }
+  return Buffer.concat(parts);
 }
 
 function cached(v) {
@@ -56,12 +90,13 @@ async function ensureDownloaded(v, { timeoutMs = 90000, maxAgeDays = 7 } = {}) {
 
   const job = (async () => {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { 'User-Agent': 'PerchBot/1.0 (+https://www.perchai.app)' } });
-      if (!res.ok || !/^video\//.test(res.headers.get('content-type') || '')) return have;
+      const res = await fetchAllowed(url, { signal: AbortSignal.timeout(timeoutMs), headers: { 'User-Agent': 'PerchBot/1.0 (+https://www.perchai.app)' } });
+      if (!res) return have;
+      if (!res.ok || !/^video\//i.test(res.headers.get('content-type') || '')) { await res.body?.cancel?.().catch(() => {}); return have; }
       const len = Number(res.headers.get('content-length') || 0);
-      if (len > MAX_BYTES) return have;
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (!buf.length || buf.length > MAX_BYTES) return have;
+      if (len > MAX_BYTES) { await res.body?.cancel?.().catch(() => {}); return have; }
+      const buf = await readCapped(res, MAX_BYTES);
+      if (!buf?.length) return have;
       fs.mkdirSync(VIDEO_DIR, { recursive: true });
       const tmp = `${localPath(v)}.tmp`;
       fs.writeFileSync(tmp, buf);

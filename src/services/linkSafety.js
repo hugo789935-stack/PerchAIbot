@@ -51,6 +51,11 @@ const SAFE_DOMAINS = new Set([
 // discordpy.readthedocs.io, *.openai.azure.com): a brand word there isn't an imitation by itself.
 // Not "safe": the phishing feed still checks them.
 const DOC_HOSTS = new Set(['js.org', 'readthedocs.io', 'azure.com', 'nodejs.org', 'npmjs.org']);
+// Hosts on a safe domain where anyone can publish a page or a file (a Google Sites phishing page, a script on
+// raw.githubusercontent.com): the domain being safe says nothing about what is there, so a masked link to them
+// is never "safe" because of it.
+const USER_CONTENT_HOSTS = new Set(['sites.google.com', 'docs.google.com', 'drive.google.com', 'forms.gle', 'raw.githubusercontent.com', 'gist.githubusercontent.com',
+  'objects.githubusercontent.com', 'github.io', 'pages.dev', 'vercel.app', 'netlify.app', 'web.app', 'firebaseapp.com', 'storage.googleapis.com', 'glitch.me', 'replit.app', 'repl.co']);
 
 /** IP loggers / "grabbers": links whose only purpose is to capture the clicker's IP. */
 const IP_LOGGERS = new Set([
@@ -209,7 +214,8 @@ function refang(s) {
 // -----------------------------------------------------------------------------
 
 const URL_RE = /((?:https?:\/\/|www\.)[^\s<>()"'`|\\]+|(?:[\p{L}\p{N}-]+\.)+(?:com|net|org|gg|io|xyz|ru|tk|ml|ga|cf|gq|top|click|link|live|app|site|online|store|shop|gift|gifts|me|co|info|biz|pw|cc|su|ws|icu|buzz|fun|monster|space|website|vip|club|xxx|porn|sex|ly|to|be|tv|us)(?![\p{L}\p{N}-])(?:\/[^\s<>()"'`|\\]*)?)/giu;
-const MASKED_RE = /\[([^\]]{1,200})\]\(\s*<?([^)\s>]+)>?\s*\)/g;
+// [text](url), [text](<url>) and [text](url "title") (Discord shows the title on hover; the link is the same).
+const MASKED_RE = /\[([^\]]{1,200})\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
 
 function cleanHost(host) {
   let h = String(host || '').toLowerCase().replace(/^\.+|\.+$/g, '').replace(/:\d+$/, '');
@@ -259,7 +265,9 @@ function extractLinks(content) {
   const push = (url, extra = {}) => {
     const { host, credentialTrick } = parseUrl(url);
     if (!host || !host.includes('.') || /^\d+\.\d+$/.test(host)) return;
-    const key = `${host}|${extra.masked ? 1 : 0}|${extra.shownHost || ''}`;
+    // The same link twice counts once; two different links on one host count twice (50 links to one domain
+    // are a flood, and a user@host trick can't hide behind a plain link to the same host).
+    const key = `${String(url).trim().replace(/[.,;:!?]+$/, '').toLowerCase()}|${extra.masked ? 1 : 0}|${extra.shownHost || ''}`;
     if (seen.has(key)) return;
     seen.add(key);
     out.push({ url, host, domain: registrableDomain(host), credentialTrick, ...extra });
@@ -386,8 +394,16 @@ function isKnownPhishing(host) {
 }
 
 function isAllowedDomain(host) {
+  // A domain staff blocked is never allowed, even under a safe one (sites.google.com under google.com).
+  const blocked = (config.automod?.phishingScam?.blockedDomains || []).map(d => cleanHost(d)).filter(Boolean);
+  if (blocked.length && domainMatches(host, new Set(blocked))) return false;
   const allowed = (config.automod?.phishingScam?.allowedDomains || []).map(d => cleanHost(d)).filter(Boolean);
-  return domainMatches(host, SAFE_DOMAINS) || (allowed.length && domainMatches(host, new Set(allowed)));
+  return domainMatches(host, SAFE_DOMAINS) || Boolean(allowed.length && domainMatches(host, new Set(allowed)));
+}
+
+/** A host where anyone can publish (see USER_CONTENT_HOSTS). */
+function isUserContentHost(host) {
+  return domainMatches(host, USER_CONTENT_HOSTS);
 }
 
 /** Masked link that shows one domain but points somewhere else ([discord.com/gift](evil.ru)). */
@@ -691,6 +707,7 @@ module.exports = {
   isIpLogger,
   isKnownPhishing,
   isAllowedDomain,
+  isUserContentHost,
   isPunycode,
   isDeceptiveMaskedLink,
   findFilteredWord,

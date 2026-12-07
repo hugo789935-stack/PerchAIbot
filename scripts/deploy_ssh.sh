@@ -19,7 +19,9 @@ set -e
 HOST="${PERCH_HOST:-$(cat "$(dirname "$0")/../.perch-host" 2>/dev/null)}"
 [ -n "$HOST" ] || { echo "Set PERCH_HOST=user@server or write it to .perch-host" >&2; exit 2; }
 KEY="${PERCH_SSH_KEY:-$HOME/.ssh/perch_repro_ed25519}"
-SSH_OPTS="-i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10"
+# Quoted once here, so a key path with spaces works.
+run_ssh() { ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "$@"; }
+run_scp() { scp -q -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "$@"; }
 WITH_FACTS=0
 BUILD_ONLY=0
 SKIP_TESTS=0
@@ -35,7 +37,7 @@ for a in "$@"; do
 done
 
 cd "$(dirname "$0")/.."
-if [ -n "$(git status --porcelain -- src public scripts repro package.json package-lock.json Dockerfile docker-compose.yml docker-entrypoint.sh data)" ]; then
+if [ -n "$(git status --porcelain -- src public public-console scripts repro legal docs tests searxng package.json package-lock.json Dockerfile docker-compose.yml docker-entrypoint.sh data)" ]; then
   echo "Commit your changes first: the deploy ships git HEAD." >&2
   exit 1
 fi
@@ -43,24 +45,26 @@ fi
 # Never ship a red build: the whole test suite runs on the committed code first.
 if [ "$SKIP_TESTS" = 0 ]; then
   echo "Running the tests…"
-  if ! npm test --silent > /tmp/perch-deploy-tests.log 2>&1; then
-    tail -20 /tmp/perch-deploy-tests.log >&2
-    echo "Tests failed: not deploying (full log in /tmp/perch-deploy-tests.log, --skip-tests to override)." >&2
+  TEST_LOG="$(mktemp "${TMPDIR:-/tmp}/perch-deploy-tests.XXXXXX")"
+  if ! npm test --silent > "$TEST_LOG" 2>&1; then
+    tail -20 "$TEST_LOG" >&2
+    echo "Tests failed: not deploying (full log in $TEST_LOG, --skip-tests to override)." >&2
     exit 1
   fi
-  tail -1 /tmp/perch-deploy-tests.log
+  tail -1 "$TEST_LOG"
+  rm -f "$TEST_LOG"
 fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 git archive --format=tar.gz -o "$TMP/src.tar.gz" HEAD
 echo "Uploading $(git rev-parse --short HEAD) to $HOST…"
-ssh $SSH_OPTS "$HOST" 'mkdir -p ~/perchbot/data'
-scp -q $SSH_OPTS "$TMP/src.tar.gz" "$HOST:perchbot/src.tar.gz"
+run_ssh "$HOST" 'mkdir -p ~/perchbot/data'
+run_scp "$TMP/src.tar.gz" "$HOST:perchbot/src.tar.gz"
 
 KEEP="--exclude=data/config.json --exclude=data/x_posts.json"
 [ "$WITH_FACTS" = 1 ] || KEEP="$KEEP --exclude=data/perch_facts.json"
-ssh $SSH_OPTS "$HOST" "
+run_ssh "$HOST" "
   set -e
   cd ~/perchbot
   mkdir -p data/backups
@@ -82,12 +86,19 @@ ssh $SSH_OPTS "$HOST" "
   [ -f .env ] || { echo 'No .env on the server: copy it first.' >&2; exit 1; }
   # The Cloudflare Tunnel (app./api.perchaibot.com) runs once its token is in .env.tunnel.
   TUNNEL=\$(grep -q '^TUNNEL_TOKEN=.' .env.tunnel 2>/dev/null && echo '--profile tunnel' || true)
-  docker compose $PROFILE \$TUNNEL up -d --build 2>&1 | tail -3
+  # A failed build must stop the deploy, not scroll past: the whole output goes to a file, its end is shown.
+  if docker compose $PROFILE \$TUNNEL up -d --build > deploy-compose.log 2>&1; then
+    tail -3 deploy-compose.log
+  else
+    tail -40 deploy-compose.log >&2
+    echo 'docker compose up failed (full log: ~/perchbot/deploy-compose.log)' >&2
+    exit 1
+  fi
   # Old image layers and build cache older than a week pile up with every deploy (GBs): drop them.
   docker image prune -f >/dev/null 2>&1 || true
   docker builder prune -f --filter until=168h >/dev/null 2>&1 || true
   sleep 30
   docker ps --filter name=perch --format '{{.Names}}: {{.Status}}'
-  docker logs --tail 12 perchbot 2>&1 | grep -v ExperimentalWarning | grep -v trace-warnings
+  docker logs --tail 12 perchbot 2>&1 | grep -v ExperimentalWarning | grep -v trace-warnings || true
   [ -z \"$PROFILE\" ] || docker logs --tail 3 perch-repro 2>&1
 "

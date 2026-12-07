@@ -302,7 +302,8 @@ function evaluateContent(content, ctx = {}) {
     let score = 0;
     let hard = false;
     for (const link of links) {
-      const allowed = L.isAllowedDomain(link.host);
+      // A safe domain where anyone can publish (sites.google.com, raw.githubusercontent.com) is checked like any other.
+      const allowed = L.isAllowedDomain(link.host) && !L.isUserContentHost(link.host);
       if (link.credentialTrick) { signals.push(`hidden destination (user@host trick → ${link.host})`); score += 80; hard = true; }
       // A masked link only deceives when it really opens somewhere unsafe ([twitter.com/x](https://x.com/x) is fine).
       if (!allowed && L.isDeceptiveMaskedLink(link)) { signals.push(`masked link shows ${link.shownHost} but opens ${link.host}`); score += 80; hard = true; }
@@ -331,7 +332,7 @@ function evaluateContent(content, ctx = {}) {
     if (score >= threshold) {
       findings.push(finding('phishingScam', hard || score >= 90 ? 'critical' : 'high', {
         reason: 'Phishing or scam',
-        signals,
+        signals: [...new Set(signals)],
         score,
         timeoutMinutes: cfg.phishingScam?.timeoutMinutes || 60,
         // An established member suddenly posting scams has usually been hacked.

@@ -66,7 +66,8 @@ async function embed(texts, type = 'passage', fetchImpl = fetch, timeoutMs = 200
       // A per-minute limit (429) is over in a minute; an overloaded or broken model sits out 10.
       if (!r.ok) { embedDown.set(m, Date.now() + (r.status === 429 ? 60000 : 10 * 60000)); errors.push(`${short(m)} ${r.status}${r.status === 503 ? ' overloaded' : r.status === 429 ? ' rate limit' : ''}`); continue; }
       const d = await r.json();
-      const out = (d.data || []).map(x => Float32Array.from(x.embedding || []));
+      // The API may answer in any order: each vector goes with its input by `index`.
+      const out = (d.data || []).slice().sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map(x => Float32Array.from(x.embedding || []));
       if (!out.length || !out[0].length) { embedDown.set(m, Date.now() + 10 * 60000); errors.push(`${short(m)} empty answer`); continue; }
       embedDown.delete(m);
       lastEmbedErrors = [];
@@ -163,14 +164,17 @@ async function search(query, { limit = 3, min = 0.5, exclude = null, fetchImpl }
   // A member is waiting: the query embedding gets 4 s (NVIDIA's embeddings sometimes take 20 s), then
   // word matching takes over. Repeated queries come from a small in-memory cache.
   const key = String(query).trim().toLowerCase().slice(0, 500);
-  let q = queryCache.get(key);
+  // Cached query vectors: 200 at most, 10 minutes each (a model change or new notes are picked up soon).
+  const hit = queryCache.get(key);
+  let q = hit && Date.now() - hit.at < 10 * 60000 ? hit.q : null;
+  if (hit && !q) queryCache.delete(key);
   // With only a handful of notes, word matching is as good and saves the network call (up to 4 s).
   const fewNotes = rows.length < (cfg().minNotesForEmbeddings ?? 8);
   if (!q && !fewNotes && rows.some(r => r.embedding)) {
     const vs = await embed([query], 'query', fetchImpl, cfg().queryTimeoutMs ?? 4000);
     q = vs?.[0];
     if (q) q.model = vs.model;
-    if (q) { queryCache.set(key, q); if (queryCache.size > 200) queryCache.delete(queryCache.keys().next().value); }
+    if (q) { queryCache.set(key, { q, at: Date.now() }); if (queryCache.size > 200) queryCache.delete(queryCache.keys().next().value); }
   }
   let scored;
   // Notes stored with another model (the main one was down) are re-embedded in the background; until

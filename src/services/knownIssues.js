@@ -19,7 +19,9 @@ let timer = null;
 
 const forumId = () => cfg().forumId || (config.helpForum?.channelIds || [])[0] || config.helpForum?.channelId || '';
 const link = (r) => (r.guild_id && r.thread_id ? `https://discord.com/channels/${r.guild_id}/${r.thread_id}` : null);
-const headline = (r) => clip(String(r.analysis?.headline || r.title || 'Untitled').replace(/[.\s]+$/, ''), 70);
+// Headlines and workarounds come from members' posts: no Markdown of theirs (a fake link, bold, a spoiler) gets in.
+const mdEscape = (s) => String(s ?? '').replace(/([\\[\]()*_~`|<>])/g, '\\$1');
+const headline = (r) => mdEscape(clip(String(r.analysis?.headline || r.title || 'Untitled').replace(/[.\s]+$/, ''), 70));
 const AREA = { cli: 'CLI', desktop: 'Desktop', web: 'Web', cloud: 'Cloud', account: 'Account', billing: 'Billing' };
 
 /** The bugs worth listing: reproduced by the checks, reported by 2+ people, or marked "Seen" by staff. Most affected first. */
@@ -31,37 +33,49 @@ function issues(forum = forumId()) {
     .filter(x => x.repro.reproduced || x.affected >= 2 || x.r.status === 'acknowledged')
     .sort((a, b) => b.affected - a.affected || (b.r.created_at - a.r.created_at));
   const week = Date.now() - 7 * 86400e3;
-  const fixed = all.filter(r => r.status === 'fixed' && r.updated_at >= week).slice(0, 5);
+  const fixed = all.filter(r => r.status === 'fixed' && r.updated_at >= week).sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0)).slice(0, 5);
   return { open, fixed };
 }
 
 /** The board's text (≤ 2000 characters). */
 function render({ open, fixed }, { now = Date.now(), status = '' } = {}) {
-  const lines = ['## 📌 Known issues', '-# Kept up to date by PerchBot from the help posts it reproduced. Have one of these? Press **I have this too** in its post instead of opening a new one.'];
-  if (status) lines.push('', `🌐 **Perch right now:** ${status}`);
-  lines.push('');
-  if (!open.length) lines.push('✅ No known issues right now.');
+  const head = ['## 📌 Known issues', '-# Kept up to date by PerchBot from the help posts it reproduced. Have one of these? Press **I have this too** in its post instead of opening a new one.'];
+  if (status) head.push('', `🌐 **Perch right now:** ${status}`);
+  head.push('');
+  if (!open.length) head.push('✅ No known issues right now.');
   const max = Math.max(1, cfg().max ?? 12);
-  for (const { r, affected, repro } of open.slice(0, max)) {
+  // One block per issue (its line, its details, its way around it): too long, whole blocks go, never lines from the middle.
+  const blocks = open.slice(0, max).map(({ r, affected, repro }) => {
     const meta = [AREA[r.area] || r.area, repro.alreadyIn ? `since ${repro.alreadyIn} or earlier` : repro.firstBad ? `since ${repro.firstBad}` : '', affected > 1 ? `👥 ${affected}` : '', r.status === 'acknowledged' ? '👀 seen by the team' : '', repro.stillIn ? `still in ${repro.stillIn.replace(/^perchai-cli /, '')}` : ''].filter(Boolean).join(' · ');
     const post = link(r);
-    lines.push(`${r.severity === 'high' || r.severity === 'critical' ? '🔴' : '🟠'} **${headline(r)}**${post ? ` · [#${r.id}](<${post}>)` : ''}`);
-    if (meta) lines.push(`-# ${meta}`);
-    if (repro.workaround) lines.push(`↳ Way around it: ${clip(repro.workaround, 140)}`);
-  }
-  if (open.length > max) lines.push(`-# …and ${open.length - max} more.`);
-  if (fixed.length) {
-    lines.push('', '**✅ Fixed this week**');
-    for (const r of fixed) lines.push(`• ${headline(r)}${r.analysis?.repro?.fixedIn ? ` · in ${clip(r.analysis.repro.fixedIn, 40)}` : ''}${link(r) ? ` · [#${r.id}](<${link(r)}>)` : ''}`);
-  }
-  lines.push('', `-# Updated <t:${Math.floor(now / 1000)}:R>`);
-  let text = lines.join('\n');
-  while (text.length > 1990 && lines.length > 6) { lines.splice(lines.length - 3, 1); text = lines.join('\n'); }
+    const b = [`${r.severity === 'high' || r.severity === 'critical' ? '🔴' : '🟠'} **${headline(r)}**${post ? ` · [#${r.id}](<${post}>)` : ''}`];
+    if (meta) b.push(`-# ${mdEscape(meta)}`);
+    if (repro.workaround) b.push(`↳ Way around it: ${mdEscape(clip(repro.workaround, 140))}`);
+    return b;
+  });
+  const fixedLines = fixed.map(r => `• ${headline(r)}${r.analysis?.repro?.fixedIn ? ` · in ${mdEscape(clip(r.analysis.repro.fixedIn, 40))}` : ''}${link(r) ? ` · [#${r.id}](<${link(r)}>)` : ''}`);
+  const build = (nOpen, nFixed) => {
+    const lines = [...head, ...blocks.slice(0, nOpen).flat()];
+    if (open.length > nOpen) lines.push(`-# …and ${open.length - nOpen} more.`);
+    if (nFixed) lines.push('', '**✅ Fixed this week**', ...fixedLines.slice(0, nFixed));
+    lines.push('', `-# Updated <t:${Math.floor(now / 1000)}:R>`);
+    return lines.join('\n');
+  };
+  let nOpen = blocks.length, nFixed = fixedLines.length;
+  let text = build(nOpen, nFixed);
+  while (text.length > 1990 && nFixed > 0) text = build(nOpen, --nFixed);
+  while (text.length > 1990 && nOpen > 1) text = build(--nOpen, nFixed);
   return require('../bot/formatter').fitMessage(text);
 }
 
-/** Create the board post (pinned, locked) or edit it when the content changed. */
-async function update(client, deps = {}) {
+/** Create the board post (pinned, locked) or edit it when the content changed. One pass at a time. */
+let updating = null;
+function update(client, deps = {}) {
+  if (!updating) updating = updateOnce(client, deps).finally(() => { updating = null; });
+  return updating;
+}
+
+async function updateOnce(client, deps = {}) {
   if (cfg().enabled === false || !client?.isReady?.()) return null;
   const fid = forumId();
   if (!fid) return null;
@@ -73,10 +87,20 @@ async function update(client, deps = {}) {
   // The "updated" line changes every time: compare without it.
   const sig = body.replace(/-# Updated <t:\d+:R>$/, '');
   const saved = db.kvGet(KEY) || {};
-  let thread = saved.threadId ? await client.channels.fetch(saved.threadId).catch(() => null) : null;
+  // Only a board Discord says is gone (10003 Unknown Channel) is made again: a timeout or a 5xx is not a reason
+  // for a second pinned board.
+  let gone = !saved.threadId;
+  let thread = null;
+  if (saved.threadId) {
+    try { thread = await client.channels.fetch(saved.threadId); } catch (err) {
+      if (Number(err?.code) === 10003) gone = true;
+      else { console.warn('[KNOWN] could not read the board, trying again later:', err.message); return null; }
+    }
+    if (!thread && !gone) gone = true;
+  }
   // Unchanged content is still re-stamped hourly, so the board never looks abandoned.
   if (thread && saved.sig === sig && Date.now() - (saved.at || 0) < 3600e3) return { unchanged: true };
-  if (!thread) {
+  if (!thread && gone) {
     // Forums can require a tag: a "known issues"/"info" one if there is, else "bug", else the first.
     const tags = forum.availableTags || [];
     const tag = tags.find(t => /known|info|status|pinned/i.test(t.name)) || tags.find(t => /\bbug/i.test(t.name)) || tags[0];

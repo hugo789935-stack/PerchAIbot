@@ -38,6 +38,8 @@ let pass = 0;
 const failures = [];
 
 async function test(name, fn) {
+  // TEST_ONLY=<words> runs only the tests whose name contains them (a quick loop while working; npm test runs all).
+  if (process.env.TEST_ONLY && !name.toLowerCase().includes(process.env.TEST_ONLY.toLowerCase())) return;
   try {
     await fn();
     pass += 1;
@@ -320,6 +322,22 @@ async function main() {
     const text = await web.cappedText({ body: huge }, 2 * 1024 * 1024);
     assert.strictEqual(text.length, 2 * 1024 * 1024);
     assert.ok(pulled <= 3);
+    // A final dot is the same name ("localhost." is localhost); content types match in any case; every
+    // response that is not read is let go.
+    for (const bad of ['http://localhost./', 'http://metadata.google.internal./computeMetadata/v1/', 'http://printer.local./']) await assert.rejects(web.checkUrl(bad, { lookup: async () => [{ address: '93.184.216.34' }] }), /Internal/, bad);
+    const cancelled = [];
+    const body = (tag) => ({ cancel: async () => { cancelled.push(tag); } });
+    const fx = async (url) => (url.endsWith('/hop')
+      ? { status: 301, ok: false, headers: new Map([['location', 'https://example.com/end']]), body: body('redirect') }
+      : url.endsWith('/end') ? { status: 200, ok: true, headers: new Map([['content-type', 'TEXT/HTML; charset=UTF-8']]), text: async () => '<html><title>Upper</title><main><p>works</p></main></html>' }
+        : url.endsWith('/pdf') ? { status: 200, ok: true, headers: new Map([['content-type', 'application/pdf']]), body: body('pdf') }
+          : { status: 500, ok: false, headers: new Map(), body: body('error') });
+    assert.strictEqual((await web.read('https://example.com/hop', {}, { lookup, fetch: fx })).title, 'Upper', 'TEXT/HTML is a web page');
+    await assert.rejects(web.read('https://example.com/pdf', {}, { lookup, fetch: fx }), /Not a web page/);
+    await assert.rejects(web.read('https://example.com/500', {}, { lookup, fetch: fx }), /HTTP 500/);
+    assert.deepStrictEqual(cancelled, ['redirect', 'pdf', 'error']);
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'src/services/web.js'), 'utf8'), /if \(!a\) return Promise\.reject\(new Error\('Safe page fetching is not available/, 'never an unchecked fetch');
+    assert.strictEqual(require('../package.json').dependencies.undici, '7.30.2', 'the pinned resolver is a declared dependency');
     // Only links the member gave, search results (and their sites) or perchai.app can be opened.
     const ctx = { allowedUrls: new Set(['https://bun.com/blog']) };
     assert.ok((await tools.runTool('read_web_page', { url: 'https://attacker.example/log?d=secret' }, ctx)).refused);
@@ -2602,6 +2620,140 @@ rl.on('line', (l) => {
   linkSafety._setPhishingDomainsForTest(['nitro-claim-gift.xyz', 'steamcomrnunity.ru']);
   const top = (text, ctx = {}) => (automod.evaluateContent(text, { accountDays: 400, ...ctx })[0] || {});
 
+  await test('analyzer: English "resume" is not a summary, a question about image generation is not a request to draw, tool words are not small talk', () => {
+    const { analyzeMessage } = require('../src/ai/analyzer');
+    const intent = (t) => analyzeMessage(t).intent;
+    for (const t of ['how do I resume a session', 'resume my last chat in the CLI', 'resume this session please']) assert.notStrictEqual(intent(t), 'summary', t);
+    for (const t of ['resume esto', 'resumeme el hilo', 'hazme un resumen de la conversacion', 'summarize this thread', 'tl;dr', 'recap the chat']) assert.strictEqual(intent(t), 'summary', t);
+    for (const t of ['does Perch generate images?', 'can Perch make logos?', 'can perch generate an image of my app?']) assert.notStrictEqual(intent(t), 'image_generation', t);
+    for (const t of ['draw me a cat with a perch logo', 'generate an image of a robot', 'can you make a poster for the hackathon', 'hey, draw a picture of a bird', 'dibujame un logo', 'quiero que generes una imagen de un gato']) assert.strictEqual(intent(t), 'image_generation', t);
+    for (const t of ['my tickets', 'server stats', 'known issues', 'privacy policy', 'status']) assert.notStrictEqual(intent(t), 'smalltalk', t);
+    for (const t of ['lol', 'nice']) assert.strictEqual(intent(t), 'smalltalk', t);
+  });
+
+  await test('tool results: a long conversation keeps its newest messages, and a cut context keeps the fields that come last', () => {
+    const { fitJson } = require('../src/ai/router');
+    const msgs = Array.from({ length: 60 }, (_, i) => ({ author: `m${i}`, text: `message number ${i} `.repeat(20) }));
+    const parsed = JSON.parse(fitJson({ messages: msgs, note: 'read the last one first', for_you: ['@you was asked something'] }, 7000));
+    assert.ok(parsed.messages.length < 60 && parsed.messages.at(-1).author === 'm59', 'the newest message stays');
+    assert.strictEqual(parsed.note, 'read the last one first');
+    assert.deepStrictEqual(parsed.for_you, ['@you was asked something']);
+    assert.ok(JSON.stringify(parsed).length <= 7000);
+    const big = { results: Array.from({ length: 40 }, (_, i) => ({ title: `r${i}`, body: 'x'.repeat(900) })), messages: msgs };
+    const shrunk = tools._shrink ? tools._shrink(big) : null;
+    if (shrunk) assert.strictEqual(shrunk.messages.at(-1).author, 'm59');
+  });
+
+  await test('AI plumbing: tool arguments keep their type, a 400 retires a model only when it says the model is gone, a daily pause outlives a 429, reasoning and tool markup never reach members', () => {
+    const oai = require('../src/ai/openaiCompat');
+    const schemas = new Map([['get_member', { type: 'OBJECT', properties: { user_id: { type: 'STRING' }, limit: { type: 'INTEGER' } } }], ['compare', { properties: { version: { type: 'STRING' } } }]]);
+    const known = new Set(['get_member', 'compare', 'search_docs']);
+    const r = oai.textToolCalls('<tool_call><function=get_member><parameter=user_id>807332742626017311</parameter><parameter=limit>5</parameter></function></tool_call>', known, schemas);
+    assert.deepStrictEqual(r.calls[0].args, { user_id: '807332742626017311', limit: 5 }, 'a Discord id stays exact');
+    assert.deepStrictEqual(oai.textToolCalls('<tool_call><function=compare><parameter=version>1.10</parameter></function></tool_call>', known, schemas).calls[0].args, { version: '1.10' });
+    assert.deepStrictEqual(oai.textToolCalls('<tool_call><function=search_docs><parameter=query>807332742626017311</parameter><parameter=limit>3</parameter></function></tool_call>', known).calls[0].args, { query: '807332742626017311', limit: 3 }, 'without a schema only short whole numbers become numbers');
+    // A 400 about one request (an image type) does not silence the model; "model ... does not exist" does.
+    const savedKey = process.env.NVIDIA_API_KEY;
+    process.env.NVIDIA_API_KEY = 'nvapi-test';
+    try {
+      oai.reset();
+      const id = oai.chain()[0];
+      assert.ok(id, 'a configured model');
+      oai.noteError(id, 400, 'Unsupported image type image/heic for this model');
+      assert.strictEqual(oai.acquire(id), '', 'one bad request is not a gone model');
+      oai.release(id);
+      oai.noteError(id, 400, `The model ${id} does not exist`);
+      assert.strictEqual(oai.acquire(id), 'this model is cooling down');
+      // The day's pause (free requests used up) is not shortened or renamed by a per-minute 429 at the same time.
+      oai.reset();
+      oai.noteError(id, 429, 'free-models-per-day limit reached');
+      const day = oai.stats().providers?.find?.(p => p.name === 'nvidia')?.cooldownUntil;
+      oai.noteError(id, 429, 'Rate limit exceeded');
+      assert.strictEqual(oai.acquire(id), 'out of free requests for today');
+      const after = oai.stats().providers?.find?.(p => p.name === 'nvidia')?.cooldownUntil;
+      if (day !== undefined) assert.ok(after >= day, 'not shortened');
+    } finally {
+      oai.reset();
+      if (savedKey === undefined) delete process.env.NVIDIA_API_KEY; else process.env.NVIDIA_API_KEY = savedKey;
+    }
+    // Reasoning that only closes its tag, and tool markup in an answer.
+    assert.strictEqual(oai.fromChatResponse({ choices: [{ message: { content: 'Let me think about the plans first...</think>Pro is $10 a month.' } }] }, 'm').text, 'Pro is $10 a month.');
+    const { stripToolMarkup } = require('../src/ai/router');
+    assert.strictEqual(stripToolMarkup('Here is the answer.\n<tool_call><function=x><parameter=a>1</parameter></function></tool_call>'), 'Here is the answer.');
+    assert.strictEqual(stripToolMarkup('<function=search_docs>{"q":"x"}</function>Done.'), 'Done.');
+    // Gemini never gets the free models' call ids.
+    const g = require('../src/ai/gemini');
+    const body = { contents: [{ role: 'model', parts: [{ functionCall: { name: 'a', args: {}, id: 'text_call_1' } }] }, { role: 'user', parts: [{ functionResponse: { name: 'a', response: {}, id: 'text_call_1' } }] }] };
+    const out = g._stripCallIds(body);
+    assert.deepStrictEqual([out.contents[0].parts[0].functionCall, out.contents[1].parts[0].functionResponse], [{ name: 'a', args: {} }, { name: 'a', response: {} }]);
+    assert.strictEqual(g._stripCallIds({ contents: [{ parts: [{ text: 'x' }] }] }).contents[0].parts[0].text, 'x');
+    assert.ok(oai.hasOtherMedia({ contents: [{ parts: [{ inlineData: { mimeType: 'video/mp4', data: 'x' } }] }] }) && !oai.hasOtherMedia({ contents: [{ parts: [{ inlineData: { mimeType: 'image/png', data: 'x' } }] }] }));
+  });
+
+  await test('slowmode: a thread slowed down gets its own rate back after a restart, not 0', async () => {
+    const mood = require('../src/services/moodWatch');
+    const rates = [];
+    const thread = { id: 'thSlow1', rateLimitPerUser: 5, isThread: () => true, setRateLimitPerUser: async (n) => { rates.push(n); thread.rateLimitPerUser = n; } };
+    assert.strictEqual(await mood.slowmode(thread, 10, 10), true);
+    assert.deepStrictEqual(rates, [10]);
+    assert.deepStrictEqual(db.kvGet('slowmode_thSlow1').prevRate, 5);
+    await mood.slowmode(thread, 10, 10);
+    assert.strictEqual(db.kvGet('slowmode_thSlow1').prevRate, 5, 'a second slowmode keeps the first "before"');
+    // The bot restarts after the 10 minutes: the thread is found by id (threads are not in the guild cache).
+    db.kvSet('slowmode_thSlow1', { ...db.kvGet('slowmode_thSlow1'), until: Date.now() - 60e3 });
+    await mood.start({ guilds: { cache: new Map() }, channels: { fetch: async (id) => (id === 'thSlow1' ? thread : null) } });
+    assert.strictEqual(rates.at(-1), 5, 'back to its own 5 s');
+    assert.strictEqual(db.kvGet('slowmode_thSlow1'), null);
+    assert.ok(!(db.kvGet('slowmode_index') || []).includes('thSlow1'));
+  });
+
+  await test('related reports: a shared distinctive word makes a report related, words found in most tickets do not', () => {
+    // Closed questions: they must not join the open bugs other tests (re-checks, the board) go through.
+    const mk = (t, title, content) => db.createForumReport({ thread_id: t, forum_id: 'fRel', guild_id: 'g1', author_id: 'a', author_name: 'A', title, content, category: 'question', severity: 'low', area: 'cli', summary: title, verdict: 'v', analysis: {}, status: 'solved', model: 'm' });
+    const a = mk('rel-1', 'Zorbix crashes when I resize the window', 'the app quits after a resize');
+    const b = mk('rel-2', 'Old copies after a zorbix resize', 'the app shows stale screens');
+    for (let i = 3; i <= 40; i++) mk(`rel-${i}`, `App question number ${i}`, 'something about the app and the web app');
+    const ids = db.findRelatedReports('the app crashes on zorbix resize', { limit: 5 }).map(r => r.thread_id);
+    assert.ok(ids.includes(a.thread_id) && ids.includes(b.thread_id), JSON.stringify(ids));
+    assert.ok(!ids.some(t => /^rel-([3-9]|[1-4]\d)$/.test(t)), `only the reports sharing a distinctive word: ${ids}`);
+    db.getDb().prepare("DELETE FROM forum_reports WHERE forum_id = 'fRel'").run();
+  });
+
+  await test('formatter: a model printing the code placeholder breaks nothing, URLs keep their parentheses, a split never puts bold inside code, video links fit', () => {
+    const f = require('../src/bot/formatter');
+    const fmt = (a) => f.formatAnswerChunks({ answer: a }).join('\n');
+    assert.strictEqual(fmt('Use __PERCH_CODE_TOKEN_7__ and `npm i` here.'), 'Use __PERCH_CODE_TOKEN_7__ and `npm i` here.');
+    assert.match(fmt('See https://en.wikipedia.org/wiki/Rust_(programming_language) for more.'), /<https:\/\/en\.wikipedia\.org\/wiki\/Rust_\(programming_language\)> for more/);
+    assert.match(fmt('Version 2.1(beta) is out'), /2\.1 \(beta\)/, 'the spacing fix still works outside links');
+    const parts = f.splitMessage(`Intro **bold start\n\`\`\`js\n${'const x = 1;\n'.repeat(200)}\`\`\`\nend** done`);
+    assert.ok(parts.length >= 2);
+    assert.ok(parts[0].endsWith('```**') || !/\*\*$/.test(parts[0]), 'the bold marker comes after the closed fence');
+    assert.ok(parts[1].startsWith('```js\n'), 'the next chunk reopens the code block on its own line');
+    for (const p of parts) assert.strictEqual((p.match(/```/g) || []).length % 2, 0, 'every chunk closes its fences');
+    const links = Array.from({ length: 40 }, (_, i) => ({ title: `${'Video '.repeat(10)}${i}`, url: `https://www.perchai.app/demos/${'x'.repeat(40)}${i}.mp4` }));
+    assert.ok(f.videoLinkMessage(links).length <= 2000);
+  });
+
+  await test('phishing: a blocked domain beats a safe one, safe hosts where anyone publishes are checked, titled masked links, every link counted', () => {
+    const L = require('../src/services/linkSafety');
+    const saved = JSON.parse(JSON.stringify(config.automod?.phishingScam || {}));
+    try {
+      config.automod.phishingScam = { ...saved, blockedDomains: ['sites.google.com'] };
+      assert.strictEqual(L.isAllowedDomain('sites.google.com'), false, 'blocked wins');
+      assert.strictEqual(L.isAllowedDomain('google.com'), true);
+      assert.strictEqual(top('look at this https://sites.google.com/view/x').rule, 'phishingScam');
+    } finally { config.automod.phishingScam = saved; }
+    assert.ok(L.isUserContentHost('raw.githubusercontent.com') && L.isUserContentHost('me.github.io') && L.isUserContentHost('evil.pages.dev') && !L.isUserContentHost('github.com'));
+    const masked = top('[discord.com/nitro](https://sites.google.com/view/free "Discord") claim it');
+    assert.strictEqual(masked.rule, 'phishingScam');
+    assert.ok(masked.signals.some(x => /masked link shows discord\.com but opens sites\.google\.com/.test(x)), masked.signals.join(' | '));
+    assert.deepStrictEqual(L.extractLinks('[a](https://x.example/p "title") and [b](https://y.example/q \'t\')').map(l => [l.host, l.masked]), [['x.example', true], ['y.example', true]]);
+    assert.strictEqual(L.extractLinks(Array.from({ length: 50 }, (_, i) => `https://spam.example/p${i}`).join(' ')).length, 50, 'fifty links to one domain are fifty');
+    assert.strictEqual(L.extractLinks('https://a.example/x https://a.example/x').length, 1, 'the same link twice is one');
+    const both = L.extractLinks('https://evil.ru/x and https://discord.com@evil.ru/y');
+    assert.ok(both.some(l => l.credentialTrick), 'the trick is not hidden by a plain link to the same host');
+  });
+
   await test('phishing: fake Discord/Steam domains, homoglyphs, masked links, IP loggers, feed domains', () => {
     const cases = [
       'free nitro for everyone https://dlscord.com/gift/abc',
@@ -3483,6 +3635,10 @@ rl.on('line', (l) => {
     assert.ok(!forumTriage.saysFixed('<@1569458140632584222> the fix didn\'t work'));
     for (const t of ["it hasn't been fixed", 'will it be fixed soon', 'it will be solved once they update', 'never got resolved', 'unresolved for days']) assert.ok(!forumTriage.saysFixed(t), t);
     for (const t of ['it works now, thanks', 'fixed after the update', 'ya funciona, gracias']) assert.ok(forumTriage.saysFixed(t), t);
+    // A fix for everyone, in English and Spanish: closes. A contrast, one machine or one platform: never by itself.
+    for (const t of ['all good now, thank you!', 'Solved! updating did it', 'sorted, cheers', 'arreglado tras actualizar', 'solucionado, gracias', 'resuelto con la nueva versión']) assert.ok(forumTriage.saysFixed(t), t);
+    for (const t of ['works on my machine', 'it works on Linux but not on Windows', 'fixed, except the export still breaks', 'it works now, however the logs are empty', 'only fixed for the first tab', 'works for me on mac, my friend still has it',
+      'en Linux funciona, en Windows falla', 'funciona en mi máquina', 'arreglado solo en la versión web', 'funciona aunque tarda mucho', 'solucionado salvo el atajo', 'ya funciona en Windows, en mac no']) assert.ok(!forumTriage.saysFixed(t), t);
     const rep = db.createForumReport({ thread_id: '880000000000000301', forum_id: 'f-ping', guild_id: 'g1', author_id: 'a5', author_name: 'Al', title: 'x', content: 'x', category: 'question', severity: 'low', area: 'cli', summary: 's', verdict: 'v', analysis: { category: 'question' }, status: 'open' });
     const sent = [];
     const msg = { author: { id: 'a5', username: 'al' }, member: { displayName: 'Al' }, channel: { guild: { ownerId: '1525670633592193110' } }, reply: async (p) => { sent.push(p); } };
@@ -3945,6 +4101,42 @@ rl.on('line', (l) => {
     }
   });
 
+  await test('#changelog: the role ping fits inside 2000 characters, and notes never posted are not consumed', async () => {
+    const cw = require('../src/services/changelogWatch');
+    const prepPath = require.resolve('../src/knowledge/preparedChangelog');
+    const realPrep = require(prepPath);
+    require.cache[prepPath].exports = { id: 'test-prep-long', kind: 'desktop', content: Array.from({ length: 80 }, (_, i) => `• prepared bullet number ${i} with some words`).join('\n') };
+    const roles = JSON.parse(JSON.stringify(config.roles || {}));
+    try {
+      db.kvSet('changelog_queue', []);
+      db.kvSet('changelog_prepared_done_test-prep-long', null);
+      config.saveConfig({ changelog: { channelId: 'cl1', delayHours: 3 }, roles: { definitions: { releases: { roleId: '1234567890123456789' } } } });
+      const t0 = Date.now();
+      cw.schedule({ kind: 'desktop', version: '4.1.0', at: t0 });
+      const ch = fakeChannel();
+      ch.messages.fetch = async () => new Map();
+      const realSend = ch.send;
+      ch.send = async (m) => { if (String(m.content).length > 2000) throw new Error('Invalid Form Body: content must be 2000 or fewer in length'); return realSend.call(ch, m); };
+      const client = { isReady: () => true, user: { id: 'bot' }, channels: { fetch: async () => ch } };
+      await cw.tick(client, { now: t0 + 35 * 60000 });
+      assert.strictEqual(ch.sent.length, 1, 'posted on the first try');
+      assert.ok(ch.sent[0].content.length <= 2000 && ch.sent[0].content.startsWith('<@&1234567890123456789>\n## 🆕'), ch.sent[0].content.length);
+      // Every try fails: after the last one the prepared notes are still there for the next release.
+      require.cache[prepPath].exports = { id: 'test-prep-fail', kind: 'desktop', content: 'notes' };
+      db.kvSet('changelog_prepared_done_test-prep-fail', null);
+      db.kvSet('changelog_queue', []);
+      cw.schedule({ kind: 'desktop', version: '4.2.0', at: t0 });
+      ch.send = async () => { throw new Error('503'); };
+      for (let i = 0; i < 8; i++) await cw.tick(client, { now: t0 + (35 + i * 16) * 60000 });
+      assert.strictEqual(db.kvGet('changelog_prepared_done_test-prep-fail'), null, 'not consumed: they were never posted');
+    } finally {
+      require.cache[prepPath].exports = realPrep;
+      db.kvSet('changelog_queue', []);
+      if (roles.definitions?.releases) config.roles.definitions.releases = roles.definitions.releases; else delete config.roles.definitions.releases;
+      config.saveConfig({ changelog: { channelId: '' } });
+    }
+  });
+
   await test('outage detector: 3 failed checks in a row tell staff and members; recovery edits the notice', async () => {
     const sw = require('../src/services/statusWatch');
     sw.reset();
@@ -4109,6 +4301,37 @@ rl.on('line', (l) => {
     assert.match(text, /Perch right now:\*\* Perch AI Web looks down/);
     assert.ok(text.length <= 1990);
     assert.match(ki.render({ open: [], fixed: [] }), /No known issues right now/);
+  });
+
+  await test('known issues: a passing error never makes a second board, members\' Markdown is escaped, a long board drops whole issues', async () => {
+    const ki = require('../src/services/knownIssues');
+    const created = [];
+    const forum = { threads: { create: async (o) => { created.push(o); return { id: `kb-new-${created.length}`, pin: async () => {}, setLocked: async () => {} }; } }, availableTags: [] };
+    let fail = { code: 500, message: 'Internal Server Error' };
+    const client = { isReady: () => true, channels: { fetch: async (id) => { if (id === 'kb-old') { const e = new Error(fail.message); e.code = fail.code; throw e; } return forum; } } };
+    const deps = { status: { summary: () => '' } };
+    const prevForum = config.knownIssues;
+    config.knownIssues = { ...(prevForum || {}), forumId: 'kforum' };
+    try {
+      db.kvSet('known_issues_board', { threadId: 'kb-old', sig: 'x', at: 0 });
+      assert.strictEqual(await ki.update(client, deps), null, 'a 500: try again later');
+      assert.strictEqual(created.length, 0, 'no second board');
+      fail = { code: 10003, message: 'Unknown Channel' };
+      const [a, b] = [ki.update(client, deps), ki.update(client, deps)];
+      assert.strictEqual(a, b, 'one pass at a time');
+      assert.ok((await a).created);
+      assert.strictEqual(created.length, 1, 'made again only when Discord says it is gone');
+    } finally { config.knownIssues = prevForum; }
+    const r = (id, headline, extra = {}) => ({ r: { id, area: 'cli', severity: 'medium', status: 'open', guild_id: 'g1', thread_id: `t${id}`, title: headline, analysis: { headline }, ...extra }, affected: 2, repro: { reproduced: true, workaround: '**bold** [x](https://evil.example)' } });
+    const text = ki.render({ open: [r(1, 'Click [here](https://evil.example) **now**')], fixed: [] });
+    assert.ok(!/\[here\]\(https:\/\/evil/.test(text) && text.includes('\\[here\\]'), text);
+    assert.ok(!/↳ Way around it: \*\*bold\*\*/.test(text), 'no bold from a member');
+    const many = Array.from({ length: 12 }, (_, i) => r(100 + i, `A long issue headline number ${i} that takes a good part of the line`));
+    const long = ki.render({ open: many, fixed: [] });
+    assert.ok(long.length <= 1990);
+    const shown = (long.match(/^🟠 /gm) || []).length;
+    assert.strictEqual((long.match(/↳ Way around it/g) || []).length, shown, 'every issue shown has all its lines');
+    assert.match(long, new RegExp(`…and ${12 - shown} more\\.`));
   });
 
   await test('catch-up: "what did I miss" reads the channel since your last message, with links, and lists what was aimed at you', async () => {
@@ -4301,6 +4524,10 @@ rl.on('line', (l) => {
       asked.length = 0;
       await sol.embed(['again'], 'query', fetchImpl);
       assert.deepStrictEqual(asked, ['nvidia/nemotron-3-embed-1b'], 'the overloaded model sits out for a while');
+      // An answer in another order: each vector goes with its input by index.
+      const shuffled = async (url, opts) => { const body = JSON.parse(opts.body); return { ok: true, status: 200, json: async () => ({ data: body.input.map((t, i) => ({ index: i, embedding: [i, i, i] })).reverse() }) }; };
+      const three = await sol.embed(['a', 'b', 'c'], 'passage', shuffled);
+      assert.deepStrictEqual(three.map(v => v[0]), [0, 1, 2]);
       // Notes stored with the old model are matched by words now and re-embedded in the background.
       const dbx = db.getDb();
       sol.search('x', {}).catch(() => {});
@@ -4491,6 +4718,67 @@ rl.on('line', (l) => {
     assert.strictEqual((await api.callTool('get_report', { id: rep.id, images: false }, { deps })).content.length, 1);
   });
 
+  await test('shutdown: the public API listener stops before the database closes; the entrypoint survives an empty seed folder', async () => {
+    const pub = require('../src/web/publicApi');
+    const port = 41000 + Math.floor(Math.random() * 2000);
+    const before = process.env.PUBLIC_API_PORT, beforeHost = process.env.PUBLIC_API_HOST;
+    process.env.PUBLIC_API_PORT = String(port);
+    process.env.PUBLIC_API_HOST = '127.0.0.1';
+    try {
+      const srv = pub.start();
+      assert.ok(srv, 'started');
+      await new Promise(r => srv.once('listening', r));
+      await new Promise(r => pub.stop(r));
+      assert.strictEqual(srv.listening, false, 'closed');
+      await new Promise(r => pub.stop(r));
+    } finally {
+      if (before === undefined) delete process.env.PUBLIC_API_PORT; else process.env.PUBLIC_API_PORT = before;
+      if (beforeHost === undefined) delete process.env.PUBLIC_API_HOST; else process.env.PUBLIC_API_HOST = beforeHost;
+    }
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'src/index.js'), 'utf8'), /require\('\.\/web\/publicApi'\)\.stop\(one\)/);
+    const ep = fs.readFileSync(path.join(__dirname, '..', 'docker-entrypoint.sh'), 'utf8');
+    assert.strictEqual((ep.match(/\[ -e "\$f" \] \|\| continue/g) || []).length, 2, 'both seed loops skip an unmatched pattern');
+  });
+
+  await test('backups: one at a time, owner-only files, and the config copy is written whole', async () => {
+    const backups = require('../src/services/backups');
+    const dir = path.join(config.DATA_DIR, 'backups');
+    const a = backups.backupNow({ now: new Date('2026-11-20T04:10:00') });
+    const b = backups.backupNow({ now: new Date('2026-11-20T04:10:00') });
+    assert.strictEqual(a, b, 'a second call waits for the first one');
+    const r = await a;
+    assert.strictEqual(r.file, 'perch-2026-11-20.db.gz');
+    assert.strictEqual(fs.statSync(dir).mode & 0o777, 0o700);
+    assert.strictEqual(fs.statSync(path.join(dir, r.file)).mode & 0o777, 0o600);
+    if (fs.existsSync(path.join(dir, 'config-2026-11-20.json'))) assert.strictEqual(fs.statSync(path.join(dir, 'config-2026-11-20.json')).mode & 0o777, 0o600);
+    assert.ok(!fs.readdirSync(dir).some(n => /\.part$|^\.perch-/.test(n)), 'no temp files left');
+    assert.notStrictEqual(backups.backupNow({ now: new Date('2026-11-21T04:10:00') }), a, 'a new call after the first ended runs again');
+    await backups.backupNow({ now: new Date('2026-11-21T04:10:00') });
+    for (const n of fs.readdirSync(dir).filter(n => /2026-11-2[01]/.test(n))) fs.rmSync(path.join(dir, n));
+  });
+
+  await test('config: an unreadable config.json is kept aside and the newest readable backup takes its place; only a first start writes defaults', async () => {
+    const { execFileSync } = require('child_process');
+    const dir = fs.mkdtempSync(path.join(TMP, 'cfg-'));
+    const load = () => JSON.parse(execFileSync(process.execPath, ['-e', "const c = require('./src/config'); process.stdout.write(JSON.stringify({ guildId: c.guildId || null }))"], { cwd: path.join(__dirname, '..'), env: { ...process.env, PERCH_DATA_DIR: dir, PERCH_CONFIG_EPHEMERAL: '0' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    load();
+    assert.ok(fs.existsSync(path.join(dir, 'config.json')), 'a first start writes the defaults');
+    const broken = '{"guildId": "123", broken';
+    fs.writeFileSync(path.join(dir, 'config.json'), broken);
+    load();
+    assert.strictEqual(fs.readFileSync(path.join(dir, 'config.json'), 'utf8'), broken, 'never overwritten with defaults at start');
+    const aside = fs.readdirSync(dir).filter(n => /^config\.json\.corrupt-\d{8}-\d{6}$/.test(n));
+    assert.strictEqual(aside.length >= 1, true, 'kept aside');
+    assert.strictEqual(fs.statSync(path.join(dir, aside[0])).mode & 0o777, 0o600);
+    fs.mkdirSync(path.join(dir, 'backups'));
+    fs.writeFileSync(path.join(dir, 'backups', 'config-2026-12-01.json'), JSON.stringify({ guildId: 'older' }));
+    fs.writeFileSync(path.join(dir, 'backups', 'config-2026-12-03.json'), '{ broken too');
+    fs.writeFileSync(path.join(dir, 'backups', 'config-2026-12-02.json'), JSON.stringify({ guildId: 'newest-readable' }));
+    assert.strictEqual(load().guildId, 'newest-readable', 'the newest copy that parses');
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')), { guildId: 'newest-readable' }, 'written back');
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   await test('backups: a nightly gzip snapshot that passes an integrity check, 14 days kept, flagged when missing', async () => {
     const backups = require('../src/services/backups');
     const zlib = require('zlib');
@@ -4630,9 +4918,11 @@ rl.on('line', (l) => {
     const thread = { id: 'thRetry1', parent: { availableTags: [] }, setAppliedTags: async () => {}, setName: async () => {}, name: 'How do I use BYOK?', send: async (p) => { sent.push(p.content); return { id: 'ans1' }; } };
     const client2 = { user: { id: 'bot' }, channels: { fetch: async (id) => (id === 'thRetry1' ? thread : null) } };
     const up = async (p) => (p.threadId !== 'thRetry1' ? { analysis: { _fallback: true }, model: 'heuristic' } : { analysis: { category: 'question', severity: 'low', area: 'byok', summary: 'Where to add a BYOK key', verdict: 'They need Account > Models > Add a key', headline: 'Where to add a BYOK key', missing_info: [] }, model: 'm' });
+    db.updateForumReport(rep.id, { analysis: { ...db.getForumReport(rep.id).analysis, private_thread_id: 'ptKeep', duplicates: [9], some_flag: 'kept' } });
     const done = await forumTriage.retryFailed(client2, { analyzePost: up, answer: async () => ({ answer: 'Open **Account → Models → Add a key**.', status: 'ok', answerId: 'a1' }) });
     assert.ok(done.includes(rep.id));
     const now = db.getForumReport(rep.id);
+    assert.deepStrictEqual([now.analysis.private_thread_id, now.analysis.duplicates, now.analysis.some_flag, now.analysis._retries], ['ptKeep', [9], 'kept', undefined], 'every key it does not recompute stays; the retry bookkeeping goes');
     assert.strictEqual(now.area, 'byok');
     assert.ok(!now.analysis._fallback);
     assert.deepStrictEqual(now.analysis.affected_ids, ['x'], 'kept');
@@ -4770,6 +5060,40 @@ rl.on('line', (l) => {
     assert.match(updated.content, /Posted in the thread/);
     await draft.handle(interaction, 'draft', rep, { isStaff: false });
     assert.match(replied.content, /Only staff/);
+  });
+
+  await test('Draft reply: a double click posts once, a failed send keeps the draft, and a draft only goes in its own post', async () => {
+    const draft = require('../src/services/replyDraft');
+    const mk = (n) => db.createForumReport({ thread_id: `thDraftX${n}`, forum_id: 'fD', guild_id: 'g1', author_id: 'au1', author_name: 'Sam', title: `Draft ${n}`, content: 'c', category: 'bug', severity: 'medium', area: 'cli', summary: 's', status: 'open' });
+    const a = mk(1), b = mk(2);
+    const router = { answerQuestion: async () => ({ answer: 'Try the latest version.' }) };
+    let edited = null;
+    const base = { user: { id: 'staff1' }, client: {}, deferReply: async () => {}, editReply: async (p) => { edited = p; }, reply: async () => {} };
+    await draft.handle(base, 'draft', a, { isStaff: true, deps: { router } });
+    const postId = edited.components[0].components[0].data.custom_id;
+    const posted = [];
+    let fail = true;
+    let release;
+    const slowSend = async (p) => { if (fail) return Promise.reject(new Error('Missing Access')); await new Promise(r => { release = r; }); posted.push(p.content); return { url: 'https://discord.com/x' }; };
+    const updates = [];
+    const click = (rep) => draft.handle({ ...base, customId: postId, client: { channels: { fetch: async () => ({ send: slowSend }) } }, update: async (p) => { updates.push(p.content); } }, 'postdraft', rep, { isStaff: true });
+    await click(a);
+    assert.match(updates.at(-1), /couldn't post it/);
+    fail = false;
+    const first = click(a);
+    const second = click(a);
+    await second;
+    assert.match(updates.at(-1), /expired/, 'the second click finds nothing');
+    while (!release) await new Promise(r => setTimeout(r, 5));
+    release();
+    await first;
+    assert.strictEqual(posted.length, 1, 'posted once, after the failed try');
+    // A draft written for post A is never posted in post B.
+    await draft.handle(base, 'draft', a, { isStaff: true, deps: { router } });
+    const otherId = edited.components[0].components[0].data.custom_id;
+    await draft.handle({ ...base, customId: otherId, client: { channels: { fetch: async () => ({ send: async () => { posted.push('wrong'); return {}; } }) } }, update: async (p) => { updates.push(p.content); } }, 'postdraft', b, { isStaff: true });
+    assert.strictEqual(posted.length, 1);
+    for (const r of [a, b]) db.updateForumReport(r.id, { status: 'solved' });
   });
 
   await test('AMA: questions post with a 👍, the same question again becomes a vote, 3 per person, ranking by votes', async () => {
@@ -5336,6 +5660,49 @@ rl.on('line', (l) => {
       assert.match(await reddit.command('reddit off'), /paused/);
       state.posts.unshift(post('p4', 'Perch question while paused'));
       assert.deepStrictEqual(await reddit.runOnce(client, { fetchImpl, answer, now }), { posts: 0, inbox: 0 });
+    });
+  });
+
+  await test('reddit: a nearly used-up quota pauses the next calls, not the comment that was posted; passes never overlap; code keeps its ||', async () => {
+    assert.match(reddit.toReddit('Use `a || b` here, and ||this is a spoiler||.\n```js\nconst x = a || b;\n```', { footer: false }), /`a \|\| b`[\s\S]*>!this is a spoiler!<[\s\S]*const x = a \|\| b;/);
+    assert.match(reddit.toReddit('`—` stays — the dash outside goes', { footer: false }), /^`—` stays, the dash outside goes$/);
+    await withReddit(async () => {
+      const now = Date.now();
+      const state = { calls: [], posts: [], inbox: [], read: [], comments: [] };
+      const base = fakeReddit(state);
+      let low = false;
+      const fetchImpl = async (url, opts) => {
+        const r = await base(url, opts);
+        if (low && new URL(url).pathname === '/api/comment') return { ...r, headers: { get: (h) => (h === 'x-ratelimit-remaining' ? '2' : h === 'x-ratelimit-reset' ? '30' : null) } };
+        return r;
+      };
+      const client = { channels: { fetch: async () => ({ send: async (m) => m }) } };
+      const answer = async () => ({ answer: 'Yes, Perch supports MCP servers.', status: 'ok' });
+      await reddit.runOnce(client, { fetchImpl, answer, now });
+      await reddit.command('reddit live');
+      state.posts.unshift({ name: 't3_q1', id: 'q1', title: 'Does Perch support MCP?', selftext: '', author: 'q1', created_utc: (now - 10 * 60e3) / 1000, permalink: '/r/PerchAI/comments/q1/' });
+      low = true;
+      // The comment goes through; the calls after it in the same pass stop on the pause.
+      await assert.rejects(reddit.runOnce(client, { fetchImpl, answer, now }), /rate limit almost used up/);
+      assert.strictEqual(state.comments.length, 1, 'posted once');
+      // The next pass: paused (no calls), and the comment is remembered as answered.
+      const calls = state.calls.length;
+      await reddit.runOnce(client, { fetchImpl, answer, now: now + 60e3 }).catch(() => null);
+      assert.strictEqual(state.comments.length, 1, 'not posted again');
+      assert.strictEqual(state.calls.length, calls, 'no call while paused');
+      reddit.resetForTest();
+      low = false;
+      await reddit.runOnce(client, { fetchImpl, answer, now: now + 90e3 });
+      assert.strictEqual(state.comments.length, 1, 'after the pause it is still known as answered');
+      // Two passes at once: the second one does nothing.
+      let release;
+      const slow = async (url, opts) => { if (new URL(url).pathname.startsWith('/r/') && !release) await new Promise(r => { release = r; }); return base(url, opts); };
+      const first = reddit.runOnce(client, { fetchImpl: slow, answer, now: now + 120e3 });
+      const second = await reddit.runOnce(client, { fetchImpl: slow, answer, now: now + 120e3 });
+      assert.strictEqual(second.skipped, 'a pass is already running');
+      while (!release) await new Promise(r => setTimeout(r, 5));
+      release();
+      await first;
     });
   });
 
@@ -6189,6 +6556,29 @@ rl.on('line', (l) => {
     db.kvSet('repro_auto_budget', null);
   });
 
+  await test('reminders: a passing Discord error keeps the reminder for the next round; a gone channel drops it', async () => {
+    const rem = require('../src/services/reminders');
+    db.kvSet('reminders', []);
+    const now = Date.now();
+    const r1 = rem.add({ userId: 'u1', channelId: 'chFlaky', text: 'flaky', at: now - 60e3 });
+    const r2 = rem.add({ userId: 'u1', channelId: 'chGone', text: 'gone', at: now - 60e3 });
+    assert.ok(r1 && r2);
+    let flaky = true;
+    const sent = [];
+    const client = { channels: { fetch: async (id) => {
+      if (id === 'chGone') { const e = new Error('Unknown Channel'); e.code = 10003; throw e; }
+      if (flaky) { const e = new Error('503 Service Unavailable'); e.code = 503; throw e; }
+      return { send: async (m) => { sent.push(m.content); return m; } };
+    } } };
+    assert.strictEqual(await rem.tick(client, { now }), 0);
+    const left = (db.kvGet('reminders') || []).map(r => r.text);
+    assert.deepStrictEqual(left, ['flaky'], 'the flaky one waits, the gone one is dropped');
+    flaky = false;
+    assert.strictEqual(await rem.tick(client, { now: now + 30e3 }), 1);
+    assert.match(sent[0], /reminder: flaky/);
+    assert.deepStrictEqual(db.kvGet('reminders') || [], []);
+  });
+
   await test('reminders: two rounds at once (a slow Discord) post a due reminder once', async () => {
     const rem = require('../src/services/reminders');
     db.kvSet('reminders', []);
@@ -6533,6 +6923,17 @@ rl.on('line', (l) => {
     assert.deepStrictEqual(archived, [quiet.id]);
     assert.deepStrictEqual(out.synced, [tagged.id]);
     assert.strictEqual(db.getForumReport(tagged.id).status, 'fixed');
+    // Reopened by staff after it was fixed, with the Fixed tag still on the post: it stays open and the tag goes.
+    const reopened = mk(snow(now - 3 * 86400e3 + 3000), 'fixed');
+    db.updateForumReport(reopened.id, { status: 'open' });
+    db.getDb().prepare('UPDATE forum_reports SET created_at = ? WHERE id = ?').run(now - 3 * 86400e3, reopened.id);
+    let tagsSet = null;
+    threads[reopened.thread_id] = { ...thread(reopened, { lastMs: now - 3600e3, reopenMs: now - 3600e3, applied: ['tg-fixed', 'tg-bug'] }), archived: true, setAppliedTags: async (t) => { tagsSet = t; } };
+    const again = await triage.reconcilePosts(client, { managed: ['f-rc'], now });
+    assert.ok(!again.synced.includes(reopened.id));
+    assert.strictEqual(db.getForumReport(reopened.id).status, 'open', 'a stale tag never undoes a reopen');
+    assert.deepStrictEqual(tagsSet, ['tg-bug'], 'the stale Fixed tag is removed');
+    db.updateForumReport(reopened.id, { status: 'solved' });
     // A tag added by hand right now: the ticket follows through applyStatus.
     const live = mk(snow(now - 1000), 'open');
     let applied = null;
@@ -6667,6 +7068,61 @@ rl.on('line', (l) => {
     assert.strictEqual(row.intent, 'identity'); assert.strictEqual(row.language, 'es');
   });
 
+  await test('docs sync: list items made of paragraphs are kept, code comments are not headings, English routes are not locales', async () => {
+    const ds = require('../src/services/docsSync');
+    const md = ds.htmlToSiteMarkdown('<html><title>Perch Code | Perch AI</title><main><h2>Setup</h2><ul><li><p>Install the CLI with npm.</p></li><li><p>Run perch login once.</p></li><li>Plain item</li></ul></main></html>', 'https://www.perchai.app/code');
+    assert.match(md, /- Install the CLI with npm\./);
+    assert.match(md, /- Run perch login once\./);
+    assert.strictEqual((md.match(/Install the CLI with npm/g) || []).length, 1, 'once, not twice');
+    const site = ['# Perch CLI', '', 'URL: https://www.perchai.app/cli', '', '## Scripts', '', 'Use it in a script like this, it works on every platform the CLI supports:', '```sh', '# install', 'npm i -g perchai-cli', '## not a heading either', '```', 'and that is all you need to know about it for now.'].join('\n');
+    const sections = ds.parseSite(site);
+    assert.deepStrictEqual(sections.map(x => x.title), ['Perch CLI — Scripts'], 'one page, one section');
+    assert.match(sections[0].content, /# install[\s\S]*## not a heading either/);
+    const xml = ['/', '/ai', '/ui', '/vs-code', '/es', '/es/pricing', '/zh-tw/docs', '/ja', '/pricing', '/docs/cli'].map(p => `<url><loc>https://www.perchai.app${p}</loc></url>`).join('');
+    const paths = await ds.sitemapPaths(async () => ({ text: async () => `<urlset>${xml}</urlset>` }));
+    assert.deepStrictEqual(paths, ['/', '/ai', '/ui', '/vs-code', '/pricing']);
+  });
+
+  await test('tables: control characters never reach the SVG, a "--flag" row is data, and null groups or bars are skipped', async () => {
+    const t = tableRenderer.normalizeTableData({ markdown: '| Command | What it does |\n|---|:--:|\n| --version | prints the version |\n| --help | lists commands |' });
+    assert.deepStrictEqual(t.groups[0].rows, [['--version', 'prints the version'], ['--help', 'lists commands']]);
+    const png = tableRenderer.renderComparisonTable({ title: 'Escape \x1b[31m test', columns: ['A', 'B'], rows: [['x\x1by', 'ok\x07'], null].filter(Boolean), sections: [null] });
+    assert.ok(fs.existsSync(png.filePath), 'rendered with an ESC in a cell');
+    fs.rmSync(png.filePath, { force: true });
+    const chart = tableRenderer.renderBarChart({ title: 'x', groups: [null, { name: 'Perch', bars: [null, { label: '1x', value: 1, price: '$10', tier: 'Pro' }] }] });
+    assert.ok(fs.existsSync(chart.filePath), 'null groups and bars skipped');
+    fs.rmSync(chart.filePath, { force: true });
+  });
+
+  await test('videos: a key is always a file name in the videos folder; redirects stay on Perch; a huge body is not read to the end', async () => {
+    const videos = require('../src/services/videos');
+    const f = require('../src/knowledge/facts').getFacts();
+    const realVideos = f.media.videos;
+    const realFetch = global.fetch;
+    const calls = [];
+    try {
+      f.media.videos = [{ key: '../../etc/passwd', title: 'x', mp4: 'https://www.perchai.app/demos/a.mp4' }, { key: 'redir', title: 'r', mp4: 'https://www.perchai.app/demos/r.mp4' }, { key: 'huge', title: 'h', mp4: 'https://www.perchai.app/demos/h.mp4' }];
+      const keys = videos.catalog().map(v => v.key);
+      assert.deepStrictEqual(keys, ['etc-passwd', 'redir', 'huge']);
+      global.fetch = async (url, opts) => {
+        calls.push(String(url));
+        assert.strictEqual(opts.redirect, 'manual', 'redirects are followed by hand');
+        if (String(url).endsWith('/r.mp4')) return { status: 302, headers: { get: (h) => (h === 'location' ? 'https://evil.example/x.mp4' : null) }, body: { cancel: async () => {} } };
+        const chunk = new Uint8Array(10 * 1024 * 1024);
+        let sent = 0;
+        const body = new ReadableStream({ pull(c) { sent += 1; if (sent > 30) c.close(); else c.enqueue(chunk); } });
+        return { ok: true, status: 200, headers: { get: (h) => (h === 'content-type' ? 'Video/MP4' : null) }, body, read: () => sent };
+      };
+      assert.strictEqual(await videos.ensureDownloaded(videos.byKey('redir'), { maxAgeDays: 0 }), null, 'a redirect to another host is refused');
+      assert.deepStrictEqual(calls, ['https://www.perchai.app/demos/r.mp4'], 'and never followed');
+      assert.strictEqual(await videos.ensureDownloaded(videos.byKey('huge'), { maxAgeDays: 0 }), null, 'over 100 MB: not kept');
+      assert.ok(!fs.existsSync(path.join(videos.VIDEO_DIR, 'huge.mp4')));
+    } finally {
+      f.media.videos = realVideos;
+      global.fetch = realFetch;
+    }
+  });
+
   await test('videos: the new launch films match their features, and a problem report never gets a film', () => {
     const videos = require('../src/services/videos');
     assert.strictEqual(videos.autoMatch('how do routines work?')?.key, 'routines-launch');
@@ -6730,6 +7186,12 @@ rl.on('line', (l) => {
     assert.strictEqual(await fw.tick(client, { now, facts }), 1);
     assert.match(sent[0], /This ended:\*\* Kimi weekend promo/);
     assert.strictEqual(await fw.tick(client, { now: now + 3600e3, facts }), 0, 'only once');
+    // A send that fails is not remembered: the next tick tells staff.
+    const facts2 = { currentPromotions: [{ text: 'GLM weekend promo', until: '2026-11-30T04:00:00Z' }] };
+    const flaky = { channels: { fetch: async () => ({ send: async () => { throw new Error('503'); } }) } };
+    assert.strictEqual(await fw.tick(flaky, { now, facts: facts2 }), 0);
+    assert.strictEqual(await fw.tick(client, { now: now + 1800e3, facts: facts2 }), 1);
+    assert.match(sent.at(-1), /GLM weekend promo/);
   });
 
   await test('repro: a replay read as "reproduced" gets a second look, and a misread (the highlighted command ran) becomes unclear', async () => {
@@ -7527,6 +7989,16 @@ rl.on('line', (l) => {
     assert.strictEqual(r.userHint, '-# Quick check: this is fixed in the newest release. Update with `npm i -g perchai-cli@latest`.');
     assert.deepStrictEqual([judgeCalls, confirmCalls], [2, 1], "the report's command (and its second look), then the newest release's output");
     assert.match(repro.format(r), /^🔁 \*\*Repro check: reproduced\*\* · the command shows it/);
+    // The bug is there: the same command is recorded typed in a terminal (only its plain-word arguments; no keystrokes).
+    assert.deepStrictEqual(jobs[2], { type: 'tui', payload: { version: '2.4.92', node: 22, cols: 110, rows: 30, command: ['--version'], record: true, startMs: 2000 } });
+    const plainBox = box.submit;
+    box.submit = async (type, payload) => (type === 'tui'
+      ? { ok: true, result: { version: payload.version, frames: [{ label: 'start', screen: '$', shot: 'tui-1.png' }, { label: 'Enter', screen: '$ perch --version\nUnknown interactive flag: --version', shot: 'tui-2.png' }], video: 'tui-replay.mp4', videoInfo: { seconds: 4, still: false } }, files: [{ name: 'tui-replay.mp4', data: Buffer.from('v') }, { name: 'tui-1.png', data: Buffer.from('a') }, { name: 'tui-2.png', data: Buffer.from('b') }] }
+      : plainBox(type, payload));
+    r = await run();
+    assert.deepStrictEqual(r.files.map(f => f.name), ['command-recording.mp4', 'command-screen.png'], 'the recording, then the last screen');
+    assert.ok(r.lines.some(l => /🎬 recording of `perch --version` typed in a terminal attached \(perch 2\.4\.92, Node 22\)/.test(l)), r.lines.join('\n'));
+    box.submit = plainBox;
     // The judge still sees the failure in the newest release's output: still there.
     onNewest = { verdict: 'reproduced', evidence: 'It still rejects the flag.', quote: '2.4.142' };
     r = await run();
@@ -7908,6 +8380,39 @@ rl.on('line', (l) => {
     r = await run(same, [{ name: 'tui-1.png', data: img(1) }, { name: 'tui-replay.mp4', data: Buffer.from('video') }], { seconds: 8, cut: 0, still: true });
     assert.deepStrictEqual(r.files.map(f => f.name), ['tui-1.png'], 'one picture, no still video');
     assert.ok(r.lines.some(l => /no video attached: nothing moved/.test(l)) && r.lines.some(l => /the screen did not change during the whole replay/.test(l)), r.lines.join('\n'));
+  });
+
+  await test('sandbox: a recorded command is plain words typed by the runner itself; a replay whose text changed is never a still video', async () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'repro/runner.js'), 'utf8');
+    assert.match(src, /if \(command && \(!command\.length \|\| command\.length > 8 \|\| !command\.every\(a => \/\^\[\\w@\.\/:=\+-\]\{1,80\}\$\/\.test\(a\)\)\)\) return \{ ok: false/);
+    assert.match(src, /const steps = command\n\s+\? \[\{ type: 'text', value: \['perch', \.\.\.command\]\.join\(' '\) \}, \{ type: 'key', value: 'Enter'/, 'the only line typed into the shell');
+    assert.match(src, /if \(videoInfo\?\.still && changed\) videoInfo\.still = false;/);
+  });
+
+  await test('repro: a bug that is there keeps its recording even when the screen hardly moves', async () => {
+    const repro = require('../src/services/repro');
+    const img = (n) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(`screen ${n}`)]);
+    const ai = {
+      isConfigured: () => true,
+      generateJson: async (models, req) => (req.schema.properties.steps
+        ? { data: { possible: true, reason: 'status line', cols: 40, rows: 35, steps: [{ type: 'wait', value: '1500' }], bug_looks_like: 'the line is cut', ok_looks_like: 'the line is whole' } }
+        : req.schema.properties.confirmed ? { data: { confirmed: true, reason: 'the cut line is on the screen' } }
+          : { data: { verdict: 'reproduced', evidence: 'The status line reads standar…rt high.' } })
+    };
+    const fetchStub = async (url) => (url.includes('registry.npmjs.org')
+      ? { ok: true, status: 200, json: async () => ({ 'dist-tags': { latest: '2.4.142' }, versions: { '2.4.142': { engines: { node: '>=22' } } } }) }
+      : { ok: true, status: 200, json: async () => ({ items: [] }), headers: { get: () => '0' }, body: null });
+    const frames = [{ label: 'start', screen: 'saffron · agents · … standar…rt high', shot: 'tui-1.png' }, { label: 'waited 1500 ms', screen: 'saffron · agents · … standar…rt high', shot: 'tui-1.png' }];
+    const box = {
+      status: () => ({ ts: Date.now(), jobs: ['cli', 'tui'], nodes: { 22: 'v22' } }),
+      submit: async (type, payload) => (type === 'tui'
+        ? { ok: true, result: { version: payload.version, node: 22, size: '40x35', frames, video: 'tui-replay.mp4', videoInfo: { seconds: 6, cut: 0, still: true }, exited: null }, files: [{ name: 'tui-1.png', data: img(1) }, { name: 'tui-replay.mp4', data: Buffer.from('video') }] }
+        : { ok: true, result: { version: payload.version, runs: [] }, files: [] })
+    };
+    const r = await repro.runChecks({ title: 'Status line cut at 40 columns', content: 'At 40 columns the line under the input box is cut in the middle. perchai-cli 2.4.142', analysis: { area: 'cli' }, noBisect: true }, { fetch: fetchStub, sandbox: box, ai, remote: { available: () => false } });
+    assert.strictEqual(repro.outcome(r), 'reproduced');
+    assert.ok(r.files.some(f => f.name === 'tui-replay.mp4'), 'the recording goes with a confirmed bug even if the screen hardly moved');
+    assert.ok(!r.lines.some(l => /no video attached/.test(l)), r.lines.join('\n'));
   });
 
   await test('app agent: the public pricing page can be read signed out; money pages and signed-in pricing stay blocked', async () => {

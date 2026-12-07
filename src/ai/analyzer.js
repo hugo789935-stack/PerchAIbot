@@ -31,6 +31,8 @@ function detectLanguage(text) {
 }
 
 const PERCH_TERM = /\b(perch|roost|flock|byok|byolm|cli|tui|acp|mcp|sdk|api|pt|starter|pro|ultra|pass|skills?|agents?|routines?|artifacts?|connectors?|worktree|sandbox|models?|desktop|terminal|plugin|plugins)\b/;
+// One or two words that ask a tool for something ("my tickets", "server stats", "known issues", "status"): a question.
+const TOOL_QUERY = /\b(tickets?|reports?|posts?|stats|statistics|known|issues?|privacy|policy|terms|status|uptime|outage|down|reminders?|profile|data|leaderboard|rules|faq|changelog|roadmap|version|docs|pricing|help|events?|announcements?|mis tickets|estado|estadisticas|privacidad|normas)\b/;
 const BOT_BANTER = /^(lol|lmao|haha|xd)?[\s,!¡¿]*(how (smart|fast|old|good|cool|funny) (are|r) (you|u)|are (you|u) (smart|fast|real|human|a bot|an ai|sentient|alive|ok|okay|there|awake)|(you|u)( are|'re| r) (cool|smart|fast|great|awesome|the best|dumb|stupid|funny|slow|amazing|goated)|good bot|bad bot|nice bot|(good|bad) at (roasting|jokes|this)\b.*|que (listo|rapido|crack|lento|tonto) eres|eres (un crack|muy listo|listo|rapido|lento|tonto|real|humano|un bot))[\s?!.]*$/;
 
 const PATTERNS = {
@@ -41,8 +43,12 @@ const PATTERNS = {
   pricing: /\b(price|prices|pricing|cost|costs|how much|plan|plans|subscription|billing|starter|pro plan|ultra|enterprise|free tier|pt\b|perch tokens?|limit|limits|quota|usage|allowance|deepseek pass|unlimited pass|precio|precios|cuesta|cuanto|planes|suscripcion|gratis|limite|limites|cuota|pase)\b/,
   comparison: /\b(vs\.?|versus|compare|comparison|compared|better than|difference between|alternative to|comparar|comparativa|comparacion|diferencia(s)? (entre|con)|mejor que|frente a)\b/,
   table: /\b(table|chart|graph|matrix|tabla|cuadro|grafica|grafico|matriz)\b/,
-  summary: /\b(summari[sz]e|summary|tl;?dr|recap|resume|resumen|resumir|resumeme)\b.*\b(chat|thread|conversation|channel|discussion|this|above|hilo|conversacion|canal|esto|arriba|todo)\b|^(tl;?dr|resumen|summary|summarize|resume)\b|\b(what (did|have) i miss(ed)?|catch me up|fill me in|what'?s been (going on|happening)|qu[eé] me (he )?perdido|ponme al d[ií]a)\b/,
-  imageGen: /\b(generate|create|make|draw|design|render|genera|generame|crea|creame|haz(me)?|dibuja|disena|diseña)\b.{0,40}\b(image|picture|illustration|poster|banner|wallpaper|logo|art|drawing|imagen|ilustracion|dibujo|cartel|fondo de pantalla)\b/,
+  // English "resume" is to carry on ("how do I resume a session"): only the Spanish phrasing ("resume esto",
+  // "resumeme el hilo", "un resumen de la conversacion") asks for a summary with it.
+  summary: /\b(summari[sz]e|summary|tl;?dr|recap)\b.*\b(chat|thread|conversation|channel|discussion|this|above)\b|\b(resume(me|lo)?|resumen|resumir|resumeme)\b.*\b(esto|el hilo|hilo|la conversacion|conversacion|el canal|canal|lo de arriba|arriba|todo)\b|^(tl;?dr|resumen|summary|summarize|recap)\b|\b(what (did|have) i miss(ed)?|catch me up|fill me in|what'?s been (going on|happening)|qu[eé] me (he )?perdido|ponme al d[ií]a)\b/,
+  // A request to draw ("draw me…", "can you make a poster…", "quiero que generes una imagen…"), not a question
+  // about it ("does Perch generate images?", "can Perch make logos?").
+  imageGen: /(^((hey|hi|yo|ok|okay|hola|oye|perch ?bot|bot)\b[\s,!.:]*){0,2}|\b(please|pls|plz|can you|could you|would you|will you|i want( you to)?|i'?d like( you to)?|i need( you to)?|go ahead and|now|porfa(vor)?|puedes|podrias|me puedes|quiero que( me)?|necesito que( me)?|ahora)\s+)(generate|create|make|draw|design|render|genera(me|s)?|generes|crea(me|s)?|crees|haz(me)?|hagas|dibuja(me|s)?|dibujes|disena(me)?|disenes|diseña(me)?|diseñes)\b.{0,40}\b(image|picture|illustration|poster|banner|wallpaper|logo|art|drawing|imagen|ilustracion|dibujo|cartel|fondo de pantalla)\b/,
   photo: /\b(send|show|share|give|post|got|have you got|can i see|let me see|manda(me)?|ensena(me)?|muestra(me)?|pasa(me)?|dame|comparte|quiero ver|puedes mandar|tienes)\b.{0,30}\b(photo|photos|pic|pics|picture|pictures|screenshot|screenshots|image|images|wallpaper|logo|foto|fotos|imagen|imagenes|captura|capturas|fondo)\b/,
   video: /\b(video|videos|clip|demo video|launch film|trailer|youtube|grabacion)\b/,
   news: /\b(news|what'?s new|what is new|anything new|latest|announcement|announcements|update|updates|launch(ed)?|release(d)?|promo|promotion|promotions|novedades|noticias|nuevo|nueva|anuncio|anuncios|lanzamiento|promocion|promociones|ultim[oa]s?)\b/,
@@ -87,7 +93,7 @@ function analyzeMessage(text, opts = {}) {
   else if (flags.howto) intent = 'howto';
   // One or two words are small talk ("lol", "nice"), but not an acronym or a Perch term ("ACP?", "MCP?",
   // "roost?"): those are questions that need the docs.
-  else if (words <= 2 && !flags.pricing && !/\b[A-Z]{2,6}s?\b/.test(raw) && !PERCH_TERM.test(t)) intent = 'smalltalk';
+  else if (words <= 2 && !flags.pricing && !/\b[A-Z]{2,6}s?\b/.test(raw) && !PERCH_TERM.test(t) && !TOOL_QUERY.test(t)) intent = 'smalltalk';
   // Banter about the bot itself ("how smart are you?", "good at roasting tho?", "you're cool"): one
   // friendly line, no docs lookup (it took up to 11 s as a full question).
   else if (words <= 8 && BOT_BANTER.test(t)) intent = 'smalltalk';

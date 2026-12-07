@@ -117,14 +117,9 @@ function splitMessage(text, { maxLength = 1900 } = {}) {
     let chunk = remaining.slice(0, splitIndex).trim();
     remaining = remaining.slice(splitIndex).trim();
 
-    // Bold left open by the cut (outside code): closed here, reopened in the next chunk.
-    const bare = chunk.replace(/```[\s\S]*?(```|$)/g, '').replace(/`[^`\n]*`/g, '');
-    if (((bare.match(/\*\*/g) || []).length % 2) === 1) {
-      chunk += '**';
-      remaining = `**${remaining}`;
-    }
-
-    // Check if a code fence was left unclosed in this chunk
+    // A code fence left open by the cut is closed first and reopened in the next chunk: a bold marker added
+    // after that lands outside the code, never inside it.
+    let reopenedFence = false;
     const codeBlockCount = (chunk.match(/```/g) || []).length;
     if (codeBlockCount % 2 !== 0) {
       // Find open language if any
@@ -133,6 +128,15 @@ function splitMessage(text, { maxLength = 1900 } = {}) {
       const lang = fenceMatch ? fenceMatch[1] : '';
       chunk += '\n```';
       remaining = '```' + lang + '\n' + remaining;
+      reopenedFence = true;
+    }
+
+    // Bold left open by the cut (outside code): closed here, reopened in the next chunk (not in front of a
+    // reopened code fence, which must start its line).
+    const bare = chunk.replace(/```[\s\S]*?(```|$)/g, '').replace(/`[^`\n]*`/g, '');
+    if (((bare.match(/\*\*/g) || []).length % 2) === 1) {
+      chunk += '**';
+      if (!reopenedFence) remaining = `**${remaining}`;
     }
 
     if (chunk) {
@@ -238,9 +242,12 @@ function formatAnswerChunks(result) {
 
   // Protect code blocks and inline code spans from regex interference
   const codeSnippets = [];
+  // The placeholder carries a random part: a model that prints "__PERCH_CODE_TOKEN_0__" itself can't
+  // collide with it, and a token that isn't ours is left as it was.
+  const nonce = Math.random().toString(36).slice(2, 8).toUpperCase();
   let protectedText = cleanAnswer.replace(/(```[\s\S]*?```|`[^`\n]+?`)/g, (match) => {
     codeSnippets.push(match);
-    return `__PERCH_CODE_TOKEN_${codeSnippets.length - 1}__`;
+    return `__PERCH_CODE_${nonce}_${codeSnippets.length - 1}__`;
   });
 
   // 0. Headings only make sense in long answers: in short ones, the model's ##/### become bold lines.
@@ -256,7 +263,8 @@ function formatAnswerChunks(result) {
   protectedText = protectedText.replace(/\((\/[a-zA-Z0-9_-]+(?:\s+[\w.-]+)*)\)/g, '(`$1`)');
 
   // 4. Fix missing space before opening parenthesis: e.g. "2.1(" -> "2.1 (" (avoiding markdown links "[text](url)")
-  protectedText = protectedText.replace(/([a-zA-Z0-9.,:;!])\((?!\))/g, '$1 (');
+  // (never inside a link: "wiki/Rust_(programming_language)" keeps its parenthesis)
+  protectedText = protectedText.replace(/(?:https?:\/\/|<https?:\/\/)\S+|([a-zA-Z0-9.,:;!])\((?!\))/g, (m, ch) => (ch === undefined ? m : `${ch} (`));
 
   // 5. Fix spaces inside parentheses and brackets: e.g. "( foo )" -> "(foo)"
   protectedText = protectedText.replace(/\(\s+/g, '(');
@@ -306,7 +314,8 @@ function formatAnswerChunks(result) {
   protectedText = protectedText.replace(/(€\s?\d[\d,.]*\+?)\s*\((?:~|≈|about |approx\.?\s?|roughly )\s?(?:US)?\$\s?\d[\d,.]*\+?\)/gi, '$1');
   // Em dashes the rule above can't reach: "— point" opening a line is a bullet, one closing a line goes.
   protectedText = protectedText.replace(/^([ \t]*)—[ \t]*/gm, '$1- ').replace(/[ \t]*—[ \t]*$/gm, '').replace(/—/g, ', ');
-  protectedText = protectedText.replace(/(?<!\]\()(?<!<)\b(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"*_\]])/g, '<$1>');
+  // A URL may hold balanced parentheses (Wikipedia): they stay part of it.
+  protectedText = protectedText.replace(/(?<!\]\()(?<!<)\b(https?:\/\/(?:[^\s<>()]|\([^\s<>()]*\))*(?:[^\s<>().,;:!?'"*_\]]|\([^\s<>()]*\)))/g, '<$1>');
 
   // 9. Replace any remaining stray <br> tags with newlines
   protectedText = protectedText.replace(/<br\s*\/?>/gi, '\n');
@@ -330,8 +339,9 @@ function formatAnswerChunks(result) {
   protectedText = protectedText.replace(/\n+\s*(?:-#\s*)?[*_~]*\s*Perch(?:\s*AI)?(?:\s*Bot)?\s*[*_~]*\s*$/i, '');
 
   // Restore protected code snippets with internal trimming for single inline backticks
-  cleanAnswer = protectedText.replace(/__PERCH_CODE_TOKEN_(\d+)__/g, (_, idx) => {
+  cleanAnswer = protectedText.replace(new RegExp(`__PERCH_CODE_${nonce}_(\\d+)__`, 'g'), (m, idx) => {
     let code = codeSnippets[Number(idx)];
+    if (code === undefined) return m;
     if (code.startsWith('`') && !code.startsWith('```')) {
       code = code.replace(/^`\s+/, '`').replace(/\s+`$/, '`');
     }
@@ -420,7 +430,8 @@ async function buildMedia(result, guild) {
 }
 
 function videoLinkMessage(links) {
-  return links.map(l => `**${l.title}**\n${l.url}`).join('\n\n');
+  // One message: Discord refuses more than 2000 characters.
+  return fitMessage(links.map(l => `**${l.title}**\n${l.url}`).join('\n\n'));
 }
 
 function mentionsFor(result) {
@@ -526,5 +537,6 @@ module.exports = {
   buildFiles,
   buildMedia,
   sendAnswer,
-  sendInteractionAnswer
+  sendInteractionAnswer,
+  videoLinkMessage
 };

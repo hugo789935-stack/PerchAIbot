@@ -1192,11 +1192,13 @@ const toolNames = declarations.map(d => d.name);
 function shrink(result) {
   let s = JSON.stringify(result ?? { ok: true });
   if (s.length <= MAX_RESULT_CHARS) return result;
-  // Trim long strings progressively until the payload fits (keeps valid JSON).
-  const trimStrings = (v, n) => {
+  // Trim long strings progressively until the payload fits (keeps valid JSON). Lists kept oldest first
+  // (a conversation's messages, log lines) keep their newest items: those are what was asked about.
+  const NEWEST_LAST = new Set(['messages', 'lines']);
+  const trimStrings = (v, n, key = '') => {
     if (typeof v === 'string') return clip(v, n);
-    if (Array.isArray(v)) return v.slice(0, 12).map(x => trimStrings(x, n));
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, trimStrings(x, n)]));
+    if (Array.isArray(v)) return (NEWEST_LAST.has(key) ? v.slice(-12) : v.slice(0, 12)).map(x => trimStrings(x, n));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, trimStrings(x, n, k)]));
     return v;
   };
   let n = 1200;
@@ -1242,6 +1244,7 @@ function knownFixesFor(text, { max = 2 } = {}) {
 }
 
 module.exports = {
+  _shrink: shrink,
   toolNames,
   declarations,
   implementations,

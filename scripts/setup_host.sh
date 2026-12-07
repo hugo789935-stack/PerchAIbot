@@ -51,13 +51,18 @@ mkdir -p ~/perchbot/data
 cat > /usr/local/sbin/perch-repro-firewall <<'FW'
 #!/bin/sh
 SUB=172.30.250.0/24
-iptables -N PERCH-REPRO 2>/dev/null || iptables -F PERCH-REPRO
-iptables -A PERCH-REPRO -d "$SUB" -j RETURN
+# -w: wait for the xtables lock (Docker edits the tables at the same time when it starts).
+IPT="iptables -w 10"
+$IPT -N PERCH-REPRO 2>/dev/null || $IPT -F PERCH-REPRO
+$IPT -A PERCH-REPRO -d "$SUB" -j RETURN
 for net in 169.254.0.0/16 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10; do
-  iptables -A PERCH-REPRO -d "$net" -j DROP
+  $IPT -A PERCH-REPRO -d "$net" -j DROP
 done
-iptables -N DOCKER-USER 2>/dev/null || true
-iptables -C DOCKER-USER -s "$SUB" -j PERCH-REPRO 2>/dev/null || iptables -I DOCKER-USER -s "$SUB" -j PERCH-REPRO
+$IPT -N DOCKER-USER 2>/dev/null || true
+$IPT -C DOCKER-USER -s "$SUB" -j PERCH-REPRO 2>/dev/null || $IPT -I DOCKER-USER -s "$SUB" -j PERCH-REPRO
+# DOCKER-USER only sees forwarded traffic: the host itself (its SSH) is reached through INPUT. New
+# connections from the sandbox to the host are dropped; answers to connections the host opens stay.
+$IPT -C INPUT -s "$SUB" -m conntrack --ctstate NEW -j DROP 2>/dev/null || $IPT -I INPUT -s "$SUB" -m conntrack --ctstate NEW -j DROP
 FW
 chmod 755 /usr/local/sbin/perch-repro-firewall
 cat > /etc/systemd/system/perch-repro-firewall.service <<'UNIT'
@@ -82,5 +87,5 @@ sshd -T 2>/dev/null | grep -E '^(passwordauthentication|permitrootlogin) '
 ufw status | head -5
 docker --version
 docker compose version
-echo "repro firewall: $(iptables -S PERCH-REPRO | grep -c DROP) blocked ranges"
+echo "repro firewall: $(iptables -w 10 -S PERCH-REPRO | grep -c DROP) blocked ranges, $(iptables -w 10 -S INPUT | grep -c 172.30.250.0) rule(s) keeping the sandbox off the host"
 REMOTE

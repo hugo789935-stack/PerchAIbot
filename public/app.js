@@ -2166,7 +2166,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ev.preventDefault();
     const name = document.getElementById('api-key-name').value.trim();
     if (!name) return;
-    const res = await fetch('/api/api-keys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) });
+    // A key that ends by itself is safer to hand out: 90 days unless the owner picks otherwise.
+    const days = Number(document.getElementById('api-key-expires')?.value || 0);
+    const res = await fetch('/api/api-keys', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(days > 0 ? { name, expiresDays: days } : { name }) });
     const d = await res.json();
     const base = await loadApiKeys();
     // No key was made (20 keys already): say why instead of doing nothing.

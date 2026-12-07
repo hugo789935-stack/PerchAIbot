@@ -14,7 +14,7 @@ WITH_FACTS=0
 [ "$1" = "--facts" ] && WITH_FACTS=1
 
 cd "$(dirname "$0")/.."
-if [ -n "$(git status --porcelain -- src public scripts package.json package-lock.json Dockerfile docker-compose.yml docker-entrypoint.sh data)" ]; then
+if [ -n "$(git status --porcelain -- src public public-console scripts repro legal docs tests searxng package.json package-lock.json Dockerfile docker-compose.yml docker-entrypoint.sh data)" ]; then
   echo "Commit your changes first: the deploy ships git HEAD." >&2
   exit 1
 fi
@@ -38,8 +38,8 @@ quiet gcloud compute ssh "$VM" --zone "$ZONE" --quiet --command "
   sudo tar xzf src.tar.gz --no-same-owner $KEEP data
   sudo chown -R 1000:1000 data
   rm src.tar.gz
-  sudo docker compose up -d --build 2>&1 | tail -2
+  if sudo docker compose up -d --build > deploy-compose.log 2>&1; then tail -2 deploy-compose.log; else tail -40 deploy-compose.log >&2; echo 'docker compose up failed (log: ~/perchbot/deploy-compose.log)' >&2; exit 1; fi
   sleep 30
   sudo docker ps --filter name=perchbot --format '{{.Names}}: {{.Status}}'
-  sudo docker logs --tail 12 perchbot 2>&1 | grep -v ExperimentalWarning | grep -v trace-warnings
+  sudo docker logs --tail 12 perchbot 2>&1 | grep -v ExperimentalWarning | grep -v trace-warnings || true
 "

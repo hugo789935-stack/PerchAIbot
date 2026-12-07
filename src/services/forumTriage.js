@@ -1045,6 +1045,9 @@ async function handleButton(interaction) {
       return true;
     }
     const updated = db.updateForumReport(report.id, { status: 'open' }) || report;
+    // Open again: a Fixed / Solved tag left on the post would close it again on the next reconcile.
+    const th = await client.channels.fetch(report.analysis?.private_thread_id || report.thread_id).catch(() => null);
+    if (th?.isThread?.()) await setStatusTag(th, 'open', report.category).catch(() => {});
     await interaction.update({ content: `${interaction.message.content}\n-# ${who}: still happening. The team has been reminded.`, components: [] }).catch(() => {});
     await refreshCard(client, updated, { status: 'open', note: `still happening, says **${who}** <t:${Math.floor(Date.now() / 1000)}:R>` });
     await postUpdate(client, updated, `**${who}** says it's still happening (check-in answered).`);
@@ -1306,6 +1309,9 @@ async function reconcilePosts(client, { managed = managedForumIds(), now = Date.
     } else {
       const st = tagStatus(thread);
       if (!st) continue;
+      // A ticket whose status changed after it was created (staff or the member reopened it) keeps that status:
+      // the tag is the stale one, and goes.
+      if (Number(r.status_changed_at || 0) > Number(r.created_at || 0) + 60000) { await setStatusTag(thread, r.status, r.category).catch(() => {}); continue; }
       const updated = db.updateForumReport(r.id, { status: st }) || { ...r, status: st };
       await refreshCard(client, updated, { status: st, note: 'from its tag in Discord' }).catch(() => {});
       out.synced.push(r.id);
@@ -1603,10 +1609,12 @@ const ME_TOO = /\b(same (here|issue|problem|for me|thing|bug|error)|me too|me as
 const THANKS = /^(thanks|thank you|thx|ty|great|nice|awesome|perfect|cool|confirmed|works|it works|fixed|yes|yep|ok|okay|gracias|genial|vale)\b/i;
 // The author saying it got sorted while the ticket is still open ("he fixed it, thanks").
 // Includes staff's "pushed a fix" / "the fix is live" / "should be handled in the new update".
-const SORTED = /\b(fixed|solved|resolved|sorted|works now|working now|it works|all good now|funciona|arreglad[oa]|solucionad[oa]|(pushed|shipped|deployed|released) (a |the )?fix|fix (is |has been )?(out|live|pushed|shipped|deployed|released)|should be (fixed|handled|resolved|sorted) (in|with|on|by) (the |our )?(new|next|latest) (update|version|release))\b/i;
+const SORTED = /\b(fixed|solved|resolved|sorted|works now|working now|it works|all good now|funciona|arreglad[oa]|solucionad[oa]|resuelt[oa]|(pushed|shipped|deployed|released) (a |the )?fix|fix (is |has been )?(out|live|pushed|shipped|deployed|released)|should be (fixed|handled|resolved|sorted) (in|with|on|by) (the |our )?(new|next|latest) (update|version|release))\b/i;
 // Staff on a suggestion: "this is done", "it's live", "already implemented", "ya está".
 const IDEA_DONE = /\b(done|implemented|added|shipped|live|out now|available now|it'?s in|already (there|in|available|possible)|ya est[aá]|hecho|implementad[oa]|a[nñ]adid[oa])(?![\p{L}\p{N}])/iu;
-const NOT_SORTED = /\b(not|still|again|isn'?t|doesn'?t|didn'?t|won'?t|can'?t|hasn'?t|haven'?t|wasn'?t|weren'?t|never|nope|nothing|unfixed|unsolved|unresolved|if|when|will|once|but|no|pero|sigue|todav[ií]a|cuando|si)\b|\?/i;
+const NOT_SORTED = /\b(not|still|again|isn'?t|doesn'?t|didn'?t|won'?t|can'?t|hasn'?t|haven'?t|wasn'?t|weren'?t|never|nope|nothing|unfixed|unsolved|unresolved|if|when|will|once|but|no|pero|sigue|todav[ií]a|cuando|si)\b|\?|\b(however|except|only|unless|though|although|aunque|excepto|salvo|solo|s[oó]lo|menos|fail\w*|broken|crash\w*|falla\w*|roto|rota|on my (machine|pc|computer|laptop|end)|for me on|en mi (m[aá]quina|pc|ordenador|port[aá]til)|(on|in|en) (linux|windows|mac\w*|ubuntu|wsl|android|ios))\b/i;
+// The second part: a contrast ("works on Linux, fails on Windows", "fixed, except the export") or a fix seen on one
+// machine or platform is not the bug fixed for everyone, so it never closes the post by itself.
 // "Is this still open?", "any update?", "¿sigue abierto?"
 const ASKS_OPEN = /\b(still open(?!\s*(source|to|for)\b)|still being (looked|worked) (at|on)|is (this|it) (still )?(open(?!\s*(source|to|for|in|on|the|a)\b)|being (looked|worked) (at|on))|any (update|news|progress)s?\b|sigue abiert[oa]|alguna novedad|hay novedades)/i;
 const NOT_THANKS = /\b(but|still|again|not|isn'?t|doesn'?t|didn'?t|won'?t|can'?t|broken|same (bug|issue|problem|error)|pero|sigue|todav[ií]a)\b|\?/i;
@@ -1747,7 +1755,8 @@ async function handleFollowUp(message, { media = [], quiet = false, details = fa
     // Keep what the repro checks found (re-checks on new releases need it) across re-analysis. Re-read
     // first: a repro result or a "same here" can land while the AI call runs.
     const now = db.getForumReport(report.id)?.analysis || before;
-    const analysis = { ...fresh, affected_ids: now.affected_ids || before.affected_ids || [], ...(now.repro ? { repro: now.repro } : {}), ...(now.repro_hint_sent ? { repro_hint_sent: true } : {}) };
+    // Every key the analysis doesn't recompute stays (a private thread, duplicates, the chat origin, a staff reply…).
+    const analysis = { ...now, ...fresh, affected_ids: now.affected_ids || before.affected_ids || [], ...(now.repro ? { repro: now.repro } : {}), ...(now.repro_hint_sent ? { repro_hint_sent: true } : {}) };
     report = db.updateForumReport(report.id, { category: analysis.category, severity: analysis.severity, area: analysis.area, summary: analysis.summary, verdict: analysis.verdict, analysis, model }) || report;
     report.analysis = analysis;
     const changed = before.verdict !== analysis.verdict || before.severity !== analysis.severity || before.category !== analysis.category;
@@ -1774,6 +1783,8 @@ async function handleFollowUp(message, { media = [], quiet = false, details = fa
         await refreshCard(message.client, { ...old, analysis: before }, { status: 'moved', note: `now ${CARD_TITLE[analysis.category] || analysis.category} in <#${target}>` });
         await postUpdate(message.client, old, `➡️ Re-classified as **${CARD_TITLE[analysis.category] || analysis.category}** and moved to <#${target}>.`);
         await note(true); // the moved card's thread carries this message (body is in its details)
+        // Now a bug ("other" → bug): checked in the sandbox like a new bug post.
+        if (isAuthor) scheduleRepro(message.client, report, { extra: text });
         return true;
       }
     }
@@ -1891,8 +1902,11 @@ async function retryFailed(client, deps = {}) {
       db.updateForumReport(r.id, { analysis: { ...now, _retries: tries, _next_retry_at: nowMs + Math.min(120, 10 * 2 ** (tries - 1)) * 60000 } });
       continue;
     }
-    const keep = ['affected_ids', 'repro', 'past_solution', 'dup_of', 'duplicates', 'answered', 'ack_kind', 'staff_replied', 'repro_hint_sent'];
-    const analysis = { ...fresh, affected_ids: now.affected_ids || [], ...Object.fromEntries(keep.filter(k => now[k] !== undefined && k !== 'affected_ids').map(k => [k, now[k]])) };
+    // What the analysis recomputes comes from it; every other key the ticket had stays (repro results, a private
+    // thread, duplicates, the chat origin, a staff reply…). Only the retry bookkeeping goes.
+    const { _fallback, _retries, _next_retry_at, ...had } = now || {};
+    const keep = ['repro', 'past_solution', 'dup_of', 'duplicates', 'answered', 'ack_kind', 'staff_replied', 'repro_hint_sent', 'private_thread_id', 'chat'];
+    const analysis = { ...had, ...fresh, ...Object.fromEntries(keep.filter(k => had[k] !== undefined).map(k => [k, had[k]])), affected_ids: had.affected_ids || [] };
     let report = db.updateForumReport(r.id, { category: analysis.category, severity: analysis.severity, area: analysis.area, summary: analysis.summary, verdict: analysis.verdict, analysis, model }) || { ...r, analysis };
     report.analysis = analysis;
     const thread = await client.channels.fetch(r.thread_id).catch(() => null);

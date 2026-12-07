@@ -823,7 +823,8 @@ async function tuiReplay(input, p, { runner, ai, version, box, usage, planned, s
   for (const w of workarounds) lines.push(`${w.works ? '🩹 Workaround works' : '✖️ Workaround fails'}: ${mdSafe(w.label, 100)} · ${mdSafe(w.evidence, 160)}`);
   // A video where nothing moved shows nothing: not sent. Pictures: one per different screen, the welcome
   // screen only when little else changed, the last ones (where the bug shows) first.
-  const still = Boolean(t.videoInfo?.still);
+  // A bug that is there always gets its recording, even when the screen hardly moves (it is the proof it is live).
+  const still = Boolean(t.videoInfo?.still) && !confirmed && !crash;
   const video = t.video && shots.has(t.video) && !still ? [{ attachment: shots.get(t.video), name: 'tui-replay.mp4' }] : [];
   const distinct = distinctShots(frames, shots);
   const room = video.length ? 3 : 4;
@@ -1208,7 +1209,8 @@ async function runChecks(input, deps = {}) {
   const jobs = {};
   // Docs pages too: the browser check only loads the page, signed out.
   const webUrls = p.urls.filter(u => PERCH_HOST.test(new URL(u).hostname));
-  if (box && p.services) {
+  // A report with its own perchai.app links gets the browser check too: a page that fails is shown, not only told.
+  if (box && (p.services || webUrls.length)) {
     jobs.web = runner.submit('web', { urls: webUrls.length ? webUrls : ['https://chat.perchai.app/'], viewport: p.mobile ? 'mobile' : 'desktop', record: p.webVideo && cfg().video !== false }, { ms: 6 * 60000 });
   }
   if (box && p.cliRun && info && cfg().cli !== false) {
@@ -1352,6 +1354,16 @@ async function runChecks(input, deps = {}) {
       else if (pj) lines.push(`⚠️ The page's text doesn't settle it: ${mdSafe(pj.evidence, 200)}`);
     }
   }
+  const webCheck = async (aboutDown) => {
+    const r = await jobs.web;
+    const part = sandboxWebLines(r);
+    if (!webUrls.length && !aboutDown && part.reproduced.length) { staffFindings.push(...part.reproduced.map(x => ({ where: 'the browser check (signed out)', evidence: `${x}, which is not what the report is about` }))); part.reproduced = []; }
+    add(part);
+    files.push(...attach(r, 'web'));
+    // Which check showed the bug, for re-checks: a clear "no" is every page loaded with a status under 400 and no page error.
+    const pages = r.ok ? r.result?.pages || [] : [];
+    verdicts.web = loadVerdict(part.reproduced.length ? 'reproduced' : pages.length && pages.every(pg => !pg.error && pg.loaded && Number(pg.status) > 0 && Number(pg.status) < 400) ? 'not_reproduced' : 'unclear', input);
+  };
   if (p.services) {
     // The three sites (and the browser check of the default page) are checked for any report about the
     // services: one being down is this report's bug only when the report is about a site down or not loading.
@@ -1363,17 +1375,9 @@ async function runChecks(input, deps = {}) {
       if (bad && aboutDown) reproduced.push(`${host(url)} is down (${r.status || r.err})`);
       else if (bad) staffFindings.push({ where: host(url), evidence: `${host(url)} is down (${r.status || r.err}), which is not what the report is about` });
     }
-    if (jobs.web) {
-      const r = await jobs.web;
-      const part = sandboxWebLines(r);
-      if (!webUrls.length && !aboutDown && part.reproduced.length) { staffFindings.push(...part.reproduced.map(x => ({ where: 'the browser check (signed out)', evidence: `${x}, which is not what the report is about` }))); part.reproduced = []; }
-      add(part);
-      files.push(...attach(r, 'web'));
-      // Which check showed the bug, for re-checks: a clear "no" is every page loaded with a status under 400 and no page error.
-      const pages = r.ok ? r.result?.pages || [] : [];
-      verdicts.web = loadVerdict(part.reproduced.length ? 'reproduced' : pages.length && pages.every(pg => !pg.error && pg.loaded && Number(pg.status) > 0 && Number(pg.status) < 400) ? 'not_reproduced' : 'unclear', input);
-    }
+    if (jobs.web) await webCheck(aboutDown);
   }
+  if (jobs.web && !p.services) await webCheck(false);
   if (p.downloads) {
     for (const [i, plat] of downloadPlats.entries()) {
       const r = downloadProbes[i];
@@ -1431,6 +1435,18 @@ async function runChecks(input, deps = {}) {
               lines.push(`✅ perchai-cli ${latest} no longer shows it: updating fixes it`);
               userHint = [userHint, '-# Quick check: this is fixed in the newest release. Update with `npm i -g perchai-cli@latest`.'].filter(Boolean).join('\n');
             } else if (fixedInLatest === false) lines.push(`❌ Still in perchai-cli ${latest}`);
+          }
+          // The bug is there: a recording of the same command typed in a real terminal, as the member runs it.
+          if (cfg().video !== false) {
+            const rec = await runner.submit('tui', { version: cliVersion, node: Number.isFinite(Number(j.hit.node)) ? Number(j.hit.node) : 22, cols: 110, rows: 30, command: j.hit.args, record: true, startMs: 2000 }, { ms: 8 * 60000 }).catch(() => null);
+            const shots = new Map((rec?.files || []).map(f => [f.name, f.data]));
+            const t = rec?.ok ? rec.result : null;
+            const shot = (t?.frames || []).findLast(f => f.shot && shots.has(f.shot))?.shot;
+            if (t?.video && shots.has(t.video)) {
+              files.push({ attachment: shots.get(t.video), name: 'command-recording.mp4' });
+              lines.push(`🎬 recording of \`perch ${mdSafe(j.hit.args.join(' '), 80)}\` typed in a terminal attached (perch ${mdSafe(cliVersion, 20)}, Node ${num(j.hit.node)})`);
+            }
+            if (shot) files.push({ attachment: shots.get(shot), name: 'command-screen.png' });
           }
         } else if (j?.verdict === 'not_reproduced') lines.push(`✅ Not reproduced by the report's command: ${mdSafe(j.evidence, 220)}`);
         else if (j) lines.push(`⚠️ Unclear from the report's command: ${mdSafe(j.evidence, 220)}`);

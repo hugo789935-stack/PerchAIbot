@@ -1249,7 +1249,9 @@ app.get('/api/diagnostics', requireAuth, async (req, res) => {
 });
 
 // Read-only reports API + MCP for the Perch team's tools (access keys from Settings > API access).
-require('./reportsApi').mount(app, { isAuthenticated, requireAuth });
+// The links the API access page hands out (MCP, curl, the agent guide) point at the public API (PUBLIC_API_URL,
+// api.perchaibot.com), not at the dashboard's own host.
+require('./reportsApi').mount(app, { isAuthenticated, requireAuth, baseUrl: (req) => (process.env.PUBLIC_API_URL || config.dashboard?.publicUrl || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '') });
 
 // JSON 404 for unknown API routes, and a last-resort error handler (no stack traces to clients).
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

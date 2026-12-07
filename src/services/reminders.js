@@ -76,13 +76,16 @@ async function tick(client, { now = Date.now() } = {}) {
   if (!due.length || !client?.channels) return 0;
   let sent = 0;
   const keep = new Set(list.filter(r => r.at > now).map(r => r.id));
+  // Discord saying the channel is gone or off limits is final; anything else (a timeout, a 5xx) is tried again.
+  const PERMANENT = new Set([10003, 50001, 50013]);
   for (const r of due) {
-    const ch = await client.channels.fetch(r.channelId).catch(() => null);
+    let err = null;
+    const ch = await client.channels.fetch(r.channelId).catch((e) => { err = e; return null; });
     const late = now - r.at > 5 * 60000 ? ` (late: due ${stamp(r.at)}, I was offline)` : '';
-    const ok = ch?.send ? await ch.send({ content: `⏰ <@${r.userId}> reminder: ${r.text}${late}`, allowedMentions: { parse: [], users: [r.userId] } }).then(() => true).catch(() => false) : false;
-    // A channel that's gone (or a failed send for a day) drops it, so one bad reminder can't loop forever.
+    const ok = ch?.send ? await ch.send({ content: `⏰ <@${r.userId}> reminder: ${r.text}${late}`, allowedMentions: { parse: [], users: [r.userId] } }).then(() => true).catch((e) => { err = e; return false; }) : false;
+    // Kept until it is sent, Discord says it never can be, or a day has passed (one bad reminder can't loop forever).
     if (ok) sent += 1;
-    else if (ch && now - r.at < 86400e3) keep.add(r.id);
+    else if (!(ch && !ch.send) && !PERMANENT.has(Number(err?.code)) && now - r.at < 86400e3) keep.add(r.id);
   }
   save(all().filter(r => keep.has(r.id) || r.at > now));
   return sent;

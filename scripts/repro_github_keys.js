@@ -13,6 +13,7 @@ const file = keyPath();
 if (!fs.existsSync(file) || process.argv.includes('--new')) {
   const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 3072 });
   fs.writeFileSync(file, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
+  fs.chmodSync(file, 0o600); // the mode above only applies to a new file
   console.error(`New private key in ${file}`);
 }
 const pub = crypto.createPublicKey(fs.readFileSync(file, 'utf8')).export({ type: 'spki', format: 'pem' });

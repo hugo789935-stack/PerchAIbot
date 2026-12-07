@@ -317,12 +317,30 @@ function proactiveMedia(analysis, prompt, ctx) {
   return null;
 }
 
+/**
+ * A tool result as JSON of at most `max` characters, still whole: long texts and lists are cut, never the end of
+ * the object (cutting the string at 7000 lost the `note` / `for_you` fields that come last). Lists kept oldest
+ * first (messages, log lines) keep their newest items.
+ */
+function fitJson(value, max = 7000) {
+  let s = JSON.stringify(value);
+  if (s.length <= max) return s;
+  for (let n = 1500, items = 20; n >= 40; n = Math.floor(n * 0.6), items = Math.max(2, Math.floor(items * 0.7))) {
+    const cut = (v, k = '') => (typeof v === 'string' ? (v.length > n ? `${v.slice(0, n - 1)}…` : v)
+      : Array.isArray(v) ? (['messages', 'lines'].includes(k) ? v.slice(-items) : v.slice(0, items)).map(x => cut(x))
+        : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([kk, x]) => [kk, cut(x, kk)])) : v);
+    s = JSON.stringify(cut(value));
+    if (s.length <= max) return s;
+  }
+  return s.slice(0, max);
+}
+
 function buildContext(pre) {
   const parts = [];
   if (pre.search_docs?.results?.length) parts.push(formatDocContext(pre.search_docs.results));
   for (const [name, result] of Object.entries(pre)) {
     if (name === 'search_docs' || !result) continue;
-    parts.push(`[Tool ${name}]\n${JSON.stringify(result).slice(0, 7000)}`);
+    parts.push(`[Tool ${name}]\n${fitJson(result, 7000)}`);
   }
   return parts.join('\n\n');
 }
@@ -570,6 +588,16 @@ const STEP_IN_SCHEMA = {
 // Answers that only say "I can't help with that": never worth posting unprompted.
 const DEFLECTION = /^(?:[^.!?\n]{0,40})?(i'?m (just )?here to help with perch|i can only (help|answer)|i only (help|answer)|that'?s (outside|not something)|i'?m not (the best|able|sure i can)|sorry,? (but )?i (can'?t|don'?t))/i;
 
+/** The answer without tool-call markup a model wrote as text: <tool_call>…</tool_call>, <function=…>…</function>. */
+function stripToolMarkup(text) {
+  return String(text || '')
+    .replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/gi, '')
+    .replace(/<function=[\w.-]+>[\s\S]*?(<\/function>|$)/gi, '')
+    .replace(/<\/?(tool_call|tool_response|function_calls?|invoke|parameter)[^>]*>/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 /**
  * A cheap yes/no check before an unprompted answer: is this a question about Perch AI that
  * nobody has answered? Returns { reply, reason }; on any error it says no (stay silent).
@@ -775,7 +803,9 @@ async function answerQuestion(input) {
   } else {
     try {
       const out = await runModel({ analysis, prompt, contents, system, ctx, trace });
-      answer = (out.text || '').trim();
+      // A tool call the model wrote as text (in any turn, with a name nobody offered) never reaches the member,
+      // on Discord or on Reddit.
+      answer = stripToolMarkup(out.text);
       // A picture or video is attached and the model wrote only a source line ("-# Source: the logo attached
       // above"): one plain line instead.
       if (ctx.attachments.length && /^(-# [^\n]*\s*)+$/.test(answer)) answer = 'Here you go:';
@@ -864,6 +894,8 @@ async function answerQuestion(input) {
 module.exports = {
   answerQuestion,
   shouldStepIn,
+  stripToolMarkup,
+  fitJson,
   _proactiveMedia: proactiveMedia,
   _markMediaPosted: markMediaPosted,
   analyzeMessage,

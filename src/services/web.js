@@ -61,7 +61,9 @@ function pinnedAgent() {
 }
 function realFetch(url, init) {
   const a = pinnedAgent();
-  if (!a) return fetch(url, init);
+  // Without the pinned resolver a DNS answer could change between the check and the connection:
+  // no fetch at all rather than an unchecked one.
+  if (!a) return Promise.reject(new Error('Safe page fetching is not available (undici missing)'));
   return require('undici').fetch(url, { ...init, dispatcher: a });
 }
 
@@ -87,7 +89,8 @@ async function checkUrl(raw, deps = {}) {
   try { u = new URL(String(raw)); } catch (e) { throw new Error('Not a valid URL'); }
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Only http and https links');
   if (u.username || u.password) throw new Error('Links with passwords are refused');
-  const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  // "localhost." and "metadata.google.internal." are the same names as without the final dot.
+  const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.+$/, '');
   if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal') || host.endsWith('.local') || !host.includes('.') && !net.isIP(host)) throw new Error('Internal addresses are refused');
   const addrs = net.isIP(host) ? [{ address: host }] : await (deps.lookup || dns.lookup)(host, { all: true }).catch(() => []);
   if (!addrs.length) throw new Error(`Can't resolve ${host}`);
@@ -104,16 +107,22 @@ async function read(raw, { query = '', max = 6000 } = {}, deps = {}) {
   let res;
   for (let hop = 0; hop < 4; hop++) {
     res = await fetchImpl(url.toString(), { redirect: 'manual', headers: { 'user-agent': UA, accept: 'text/html,text/plain,application/json;q=0.9,*/*;q=0.5' }, signal: AbortSignal.timeout(15000) });
-    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) { url = await checkUrl(new URL(res.headers.get('location'), url).toString(), deps); continue; }
+    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+      // Each response that is not read is let go, so its connection closes.
+      await res.body?.cancel?.().catch(() => {});
+      url = await checkUrl(new URL(res.headers.get('location'), url).toString(), deps);
+      continue;
+    }
     break;
   }
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const drop = async (msg) => { await res.body?.cancel?.().catch(() => {}); throw new Error(msg); };
+  if (!res.ok) await drop(`HTTP ${res.status}`);
   const type = String(res.headers.get('content-type') || '');
-  if (!/text\/|json|xml/.test(type)) throw new Error(`Not a web page (${type.split(';')[0] || 'unknown type'})`);
+  if (!/text\/|json|xml/i.test(type)) await drop(`Not a web page (${type.split(';')[0] || 'unknown type'})`);
   const len = Number(res.headers.get('content-length') || 0);
-  if (len > 2 * 1024 * 1024) throw new Error('Page over 2 MB');
+  if (len > 2 * 1024 * 1024) await drop('Page over 2 MB');
   const body = await cappedText(res);
-  if (!/html/.test(type)) return { url: url.toString(), title: '', text: clipLines(body, max) };
+  if (!/html/i.test(type)) return { url: url.toString(), title: '', text: clipLines(body, max) };
   const $ = cheerio.load(body);
   const title = clip($('title').first().text(), 160);
   $('script, style, noscript, svg, nav, header, footer, iframe, form, aside').remove();

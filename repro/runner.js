@@ -583,7 +583,13 @@ async function tuiJob(job, outDir) {
   const major = available.includes(Number(job.node)) ? Number(job.node) : 22;
   const cols = clamp(job.cols || 120, 40, 220);
   const rows = clamp(job.rows || 35, 12, 70);
-  const steps = (Array.isArray(job.steps) ? job.steps : []).slice(0, 16);
+  // A recording of the report's own command, typed into a shell the way a member runs it. The line is built
+  // here from plain words only (no shell character can get in), and nothing else is typed into that shell.
+  const command = Array.isArray(job.command) ? job.command.map(String) : null;
+  if (command && (!command.length || command.length > 8 || !command.every(a => /^[\w@./:=+-]{1,80}$/.test(a)))) return { ok: false, error: 'the command must be plain words' };
+  const steps = command
+    ? [{ type: 'text', value: ['perch', ...command].join(' ') }, { type: 'key', value: 'Enter', settleMs: clamp(job.settleMs || 5000, 1000, 8000) }]
+    : (Array.isArray(job.steps) ? job.steps : []).slice(0, 16);
   // The terminal window fits the biggest size the steps resize to.
   let maxC = cols, maxR = rows;
   for (const st of steps) if (st.type === 'resize') { const [c, r] = String(st.value).split('x').map(Number); maxC = Math.max(maxC, clamp(c, 40, 220)); maxR = Math.max(maxR, clamp(r, 12, 70)); }
@@ -621,7 +627,15 @@ async function tuiJob(job, outDir) {
   try {
     // Optional arguments (perch skills, perch --help...): plain words only, so the shell tmux uses can't be steered.
     const args = (Array.isArray(job.args) ? job.args : []).map(String).filter(a => /^[\w@./:=+-]{1,80}$/.test(a)).slice(0, 8);
-    await tmux('-f', '/dev/null', 'new-session', '-d', '-s', 'p', '-x', String(cols), '-y', String(rows), [bin, ...args].join(' '));
+    if (command) {
+      // "perch" on the shell's PATH, as after a global install; a plain prompt.
+      fs.mkdirSync(path.join(home, 'bin'), { recursive: true });
+      fs.symlinkSync(bin, path.join(home, 'bin', 'perch'));
+      env.PATH = `${path.join(home, 'bin')}:${env.PATH}`;
+      env.PS1 = '$ ';
+      delete env.ENV;
+    }
+    await tmux('-f', '/dev/null', 'new-session', '-d', '-s', 'p', '-x', String(cols), '-y', String(rows), command ? 'sh' : [bin, ...args].join(' '));
     await tmux('set-option', '-g', 'status', 'off');
     await tmux('set-option', '-t', 'p', 'remain-on-exit', 'on');
     term = spawn('xterm', ['-display', x.display, '-T', 'perch-tui', '-geometry', `${cols}x${rows}+0+0`, '-fa', 'DejaVu Sans Mono', '-fs', '11',
@@ -727,8 +741,12 @@ async function tuiJob(job, outDir) {
       video = await rec.stop();
       rec = null;
       // perch takes ~6 s to start (an empty terminal, then the welcome screen): the video starts 1 s before
-      // the first step instead, unless perch never drew anything (then the start is the bug).
-      if (video) videoInfo = await tidyVideo(path.join(outDir, 'tui-replay.mp4'), { cutTo: frames[0]?.screen ? Math.max(0, (firstStepAt - recAt) / 1000 - 1) : 0, squeeze: Boolean(job.interactive) });
+      // the first step instead, unless perch never drew anything (then the start is the bug). When the steps
+      // changed nothing on the screen, the start is kept: perch drawing it is what the video can show.
+      const changed = new Set(frames.map(f => `${f.screen}\u0000${f.scrollback}`)).size > 1;
+      if (video) videoInfo = await tidyVideo(path.join(outDir, 'tui-replay.mp4'), { cutTo: !frames[0]?.screen ? 0 : changed ? Math.max(0, (firstStepAt - recAt) / 1000 - 1) : null, squeeze: Boolean(job.interactive) });
+      // Typing a few letters changes too few pixels for the motion check: a screen whose text changed moved.
+      if (videoInfo?.still && changed) videoInfo.still = false;
     }
     if (resized) {
       // Resize bugs leave old copies above the screen: one more picture, scrolled up so the last

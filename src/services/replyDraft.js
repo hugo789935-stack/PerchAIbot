@@ -48,13 +48,17 @@ async function handle(interaction, action, report, { isStaff = false, who = 'sta
   if (!isStaff) { await interaction.reply({ content: 'Only staff can do that.', flags: MessageFlags.Ephemeral }); return true; }
   if (action === 'postdraft') {
     const id = String(interaction.customId || '').split(':')[3];
-    const d = drafts.get(id);
+    // Taken out before anything waits: a double click finds nothing and posts nothing twice.
+    const found = drafts.get(id);
     drafts.delete(id);
+    // A draft is only ever posted in the post it was written for.
+    const d = found && String(found.reportId) === String(report.id) ? found : null;
     if (!d) { await interaction.update({ content: 'That draft expired (30 minutes). Press Draft reply again.', components: [] }).catch(() => {}); return true; }
     const thread = await interaction.client.channels.fetch(report.analysis?.private_thread_id || report.thread_id).catch(() => null);
     if (thread?.archived) await thread.setArchived(false, 'Staff reply').catch(() => {});
     const sent = thread?.send ? await thread.send({ content: require('../bot/formatter').fitMessage(d.text), allowedMentions: { parse: [] } }).catch(() => null) : null;
-    drafts.delete(id);
+    // Not posted: the draft is back, so pressing the button again can still post it.
+    if (!sent) drafts.set(id, d);
     await interaction.update({ content: sent ? `✅ Posted in the thread: ${sent.url}` : "⚠️ I couldn't post it (thread gone or locked). Copy it from above.", components: [] }).catch(() => {});
     if (sent) {
       // A staff reply: the AI-down retry must not answer this thread again.

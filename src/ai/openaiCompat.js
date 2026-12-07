@@ -246,9 +246,11 @@ function noteError(id, status, message = '', headers = null) {
     const reset = Number(headers?.get?.('x-ratelimit-reset'));
     let until = daily ? nextUtcMidnight() : now + 60000;
     if (reset > now && reset < now + 26 * 3600e3) until = reset;
-    else if (reset > 1e9 && reset < 1e11 && reset * 1000 > now) until = reset * 1000; // seconds
-    s.cooldownUntil = until;
-    s.reason = daily ? 'out of free requests for today' : 'rate limited';
+    else if (reset > 1e9 && reset < 1e11 && reset * 1000 > now) until = Math.min(reset * 1000, now + 26 * 3600e3); // seconds
+    // Two 429s at once: a short "per minute" one never shortens (or renames) the pause for the rest of the day.
+    const dayPause = s.reason === 'out of free requests for today' && s.cooldownUntil > now;
+    s.cooldownUntil = Math.max(s.cooldownUntil > now ? s.cooldownUntil : 0, until);
+    s.reason = daily || dayPause ? 'out of free requests for today' : 'rate limited';
     if (daily) { try { kvDb()?.kvSet(`ai_daily_pause_${name}`, { until, reason: s.reason }); } catch (e) { /* no db */ } }
   } else if (status === 401 || status === 402 || status === 403) {
     s.cooldownUntil = now + 30 * 60000;
@@ -258,12 +260,15 @@ function noteError(id, status, message = '', headers = null) {
     // and remember it so the self-check can tell staff to take it out of *_MODELS.
     modelCooldown.set(id, now + 24 * 3600e3);
     retired.set(id, now);
-  } else if (status === 404 || (status === 400 && /model|endpoint|not (found|exist|available)|unavailable|no endpoints/i.test(msg)
-    && !/context|token|length|too (long|large|many)|maximum|exceed/i.test(msg))) {
-    // Gone or unsupported. A request that was just too big for it says nothing about the next one.
+  } else if (status === 404 || (status === 400 && MODEL_GONE.test(msg) && !/context|token|length|too (long|large|many)|maximum|exceed/i.test(msg))) {
+    // Gone or unsupported. Any other 400 (an image type it refuses, a bad parameter) fails only that request.
     modelCooldown.set(id, now + 30 * 60000);
   }
 }
+
+// A 400 that says the model itself is gone or not open to this key (the word "model" alone proves nothing:
+// "unsupported image type for this model" is about one request).
+const MODEL_GONE = /model[^\n]{0,100}?\b(not found|does not exist|doesn'?t exist|decommissioned|deprecated and removed|no longer (available|supported|exists)|not supported for (this|your) (account|key|plan|organization))|\b(unknown|invalid) model\b|model_not_found|no endpoints found/i;
 
 /** Milliseconds left on a provider's short per-minute pause (0 when it isn't paused for that). */
 function rateLimitedFor(id) {
@@ -318,6 +323,11 @@ function reset() {
 /** True when the body carries a picture, audio or a file. */
 function hasMedia(body) {
   return (body.contents || []).some(c => (c.parts || []).some(p => p.inlineData || p.fileData));
+}
+
+/** True when the body carries something that isn't a picture (video, audio, a PDF): the vision models only read images. */
+function hasOtherMedia(body) {
+  return (body.contents || []).some(c => (c.parts || []).some(p => (p.inlineData || p.fileData) && !/^image\//i.test(String(p.inlineData?.mimeType || p.fileData?.mimeType || ''))));
 }
 
 /** Gemini's OpenAPI-subset schema (type: 'OBJECT', ...) to JSON Schema. */
@@ -422,6 +432,9 @@ function cleanText(content) {
     ? content.map(c => (typeof c === 'string' ? c : (c?.type === 'text' || typeof c?.text === 'string') ? c.text : '')).join('')
     : String(content ?? '');
   t = t.replace(/<think>[\s\S]*?<\/think>/gi, '');
+  // Some models print their reasoning with only the closing tag (the template opened it): everything up to the
+  // last </think> is reasoning, never the answer.
+  if (/<\/think>/i.test(t)) t = t.slice(t.toLowerCase().lastIndexOf('</think>') + '</think>'.length);
   if (/^\s*<think>/i.test(t)) t = ''; // cut off while still thinking
   // Gemma's thinking channel ("<|channel>thought … <channel|>") and any other stray chat-template token.
   t = t.replace(/<\|channel\|?>[\s\S]*?<\|?channel\|>/gi, '');
@@ -437,19 +450,27 @@ function cleanText(content) {
  *   <tool_call>{"name": "search_docs", "arguments": {"query": "x"}}</tool_call>
  * Returns the calls and the text without them. Only names in `known` count (null = any).
  */
-function textToolCalls(text, known = null) {
+function textToolCalls(text, known = null, schemas = null) {
   const calls = [];
   const ok = (name) => name && (!known || known.has(name));
+  // A value written as text becomes a number only when the tool says that parameter is a number (and it fits in
+  // a double exactly): a Discord id (17-20 digits) or a version "1.10" stays the string it was. Without the
+  // tool's schema, only short whole numbers ("5") are taken as numbers.
+  const typed = (name, key, v) => {
+    const type = String(schemas?.get?.(name)?.properties?.[key]?.type || '').toLowerCase();
+    const digits = v.replace(/^-/, '').replace('.', '');
+    if (/^(true|false)$/i.test(v) && (!type || type === 'boolean')) return v.toLowerCase() === 'true';
+    if (type === 'number' || type === 'integer') return /^-?\d+(\.\d+)?$/.test(v) && digits.length <= 15 ? Number(v) : v;
+    if (!type && /^-?(0|[1-9]\d{0,14})$/.test(v)) return Number(v);
+    return v;
+  };
   // Some models drop the <tool_call> wrapper and write only <function=…>…</function>.
   const wrapped = /<tool_call>/i.test(String(text || '')) ? String(text || '') : String(text || '').replace(/<function=[\w.-]+>[\s\S]*?(<\/function>|$)/gi, m => `<tool_call>${m}</tool_call>`);
   let rest = wrapped.replace(/<tool_call>\s*([\s\S]*?)\s*(?:<\/tool_call>|$)/gi, (whole, body) => {
     const xml = body.match(/<function=([\w.-]+)>([\s\S]*?)(?:<\/function>|$)/i);
     if (xml && ok(xml[1])) {
       const args = {};
-      for (const m of xml[2].matchAll(/<parameter=([\w.-]+)>\s*([\s\S]*?)\s*<\/parameter>/gi)) {
-        const v = m[2].trim();
-        args[m[1]] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : /^(true|false)$/i.test(v) ? v.toLowerCase() === 'true' : v;
-      }
+      for (const m of xml[2].matchAll(/<parameter=([\w.-]+)>\s*([\s\S]*?)\s*<\/parameter>/gi)) args[m[1]] = typed(xml[1], m[1], m[2].trim());
       calls.push({ name: xml[1], args, id: `text_call_${calls.length + 1}` });
       return '';
     }
@@ -471,8 +492,7 @@ function textToolCalls(text, known = null) {
       if (!known.has(name)) return whole;
       const args = {};
       for (const m of String(attrs || '').matchAll(/([a-z_][a-z0-9_]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
-        const v = m[2] ?? m[3] ?? '';
-        args[m[1]] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v;
+        args[m[1]] = typed(name, m[1], m[2] ?? m[3] ?? '');
       }
       const body = String(inner || '').trim();
       if (body && !Object.keys(args).length) { try { Object.assign(args, JSON.parse(body)); } catch (e) { args.query = body; } }
@@ -496,7 +516,7 @@ function textToolCalls(text, known = null) {
 }
 
 /** OpenAI chat completion → the shape gemini.generate() returns. `tools`: the names offered (for text calls). */
-function fromChatResponse(data, model, id = '', tools = null) {
+function fromChatResponse(data, model, id = '', tools = null, schemas = null) {
   const choice = data?.choices?.[0] || {};
   const msg = choice.message || {};
   let text = cleanText(msg.content);
@@ -509,7 +529,7 @@ function fromChatResponse(data, model, id = '', tools = null) {
   const tagCall = tools && tools.size && [...tools].some(n => new RegExp(`<${n}[\\s/>]`, 'i').test(text));
   if (!functionCalls.length && (/<tool_call>|<function=[\w.-]+>/i.test(text) || tagCall)) {
     // tools: null = unknown (accept any name); an empty set = none were offered (leave the text alone).
-    const found = tools && !tools.size ? { calls: [] } : textToolCalls(text, tools);
+    const found = tools && !tools.size ? { calls: [] } : textToolCalls(text, tools, schemas);
     if (found.calls.length) { functionCalls.push(...found.calls); text = found.text; }
   }
   const parts = [...(text ? [{ text }] : []), ...functionCalls.map(fc => ({ functionCall: fc }))];
@@ -551,6 +571,6 @@ function providerLabel(id) {
 
 module.exports = {
   PREFIX, PRESETS, settings, providers, provider, enabled, isOai, parseId, idFor, chain, chainModel, canSee,
-  acquire, release, tryAcquire, noteError, stats, reset, hasMedia, toJsonSchema, toChatRequest, fromChatResponse, textToolCalls, retiredModels, rateLimitedFor, clearRateLimit,
+  acquire, release, tryAcquire, noteError, stats, reset, hasMedia, hasOtherMedia, toJsonSchema, toChatRequest, fromChatResponse, textToolCalls, retiredModels, rateLimitedFor, clearRateLimit,
   cleanText, label, providerLabel
 };

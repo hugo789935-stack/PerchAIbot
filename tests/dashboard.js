@@ -244,6 +244,24 @@ async function main() {
     assert.equal(del.status, 200);
   });
 
+  await test('API access: the links handed out point at the public API, and a key can be made to expire', async () => {
+    const c = session();
+    const saved = process.env.PUBLIC_API_URL;
+    process.env.PUBLIC_API_URL = 'https://api.example.test';
+    try {
+      const list = await request({ path: '/api/api-keys', headers: { cookie: c } });
+      assert.equal(list.status, 200);
+      assert.equal(list.json.base, 'https://api.example.test', 'not the dashboard host');
+      const made = await request({ method: 'POST', path: '/api/api-keys', headers: { cookie: c, ...jsonWrite(`http://${local()}`) }, body: { name: 'expiring test key', expiresDays: 30 } });
+      assert.equal(made.status, 200);
+      assert.ok(made.json.key.expires > Date.now() + 29 * 86400e3 && made.json.key.expires < Date.now() + 31 * 86400e3);
+      const del = await request({ method: 'DELETE', path: `/api/api-keys/${made.json.key.id}`, headers: { cookie: c, ...jsonWrite(`http://${local()}`) } });
+      assert.equal(del.status, 200);
+    } finally {
+      if (saved === undefined) delete process.env.PUBLIC_API_URL; else process.env.PUBLIC_API_URL = saved;
+    }
+  });
+
   await test('an announcement with an invalid date is a 400, never a post', async () => {
     const c = session();
     const r = await request({ method: 'POST', path: '/api/announcements', headers: { cookie: c, ...jsonWrite(`http://${local()}`) }, body: { draft: { channelId: '555555555555555555', title: 'x', body: 'y' }, at: 'next tuesday' } });

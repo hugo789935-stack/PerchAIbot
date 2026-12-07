@@ -21,11 +21,13 @@ async function tick(client, { now = Date.now(), facts } = {}) {
   const list = ended(now, facts);
   if (!list.length) return 0;
   const ch = await client.channels.fetch(require('./releaseRadar').staffChannelId()).catch(() => null);
+  let told = 0;
   for (const p of list) {
-    db.kvSet(`facts_ended_${Date.parse(p.until)}_${clip(p.text, 40)}`, now);
-    await ch?.send?.({ content: `⏰ **This ended:** ${clip(p.text, 300)}\n-# I've stopped mentioning it. If the FAQ, a pinned message, an announcement or a Discord event still says it, update or remove it there.`, allowedMentions: { parse: [] } }).catch(() => {});
+    const sent = await ch?.send?.({ content: `⏰ **This ended:** ${clip(p.text, 300)}\n-# I've stopped mentioning it. If the FAQ, a pinned message, an announcement or a Discord event still says it, update or remove it there.`, allowedMentions: { parse: [] } }).then(() => true).catch(() => false);
+    // Remembered only once staff were told: a failed send is tried again on the next tick (it stays "ended" for 3 days).
+    if (sent) { db.kvSet(`facts_ended_${Date.parse(p.until)}_${clip(p.text, 40)}`, now); told += 1; }
   }
-  return list.length;
+  return told;
 }
 
 function start(client) {

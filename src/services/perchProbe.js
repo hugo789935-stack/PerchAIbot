@@ -61,7 +61,12 @@ function docLinks() {
 async function head(url, fetchImpl = fetch) {
   try {
     let r = await fetchImpl(url, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'PerchBot link check' } });
-    if (r.status === 405 || r.status === 403) r = await fetchImpl(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'PerchBot link check' } });
+    if (r.status === 405 || r.status === 403) {
+      await r.body?.cancel?.().catch(() => {});
+      r = await fetchImpl(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'PerchBot link check' } });
+    }
+    // Only the status matters: the body is let go so its socket closes (hundreds of links a day).
+    await r.body?.cancel?.().catch(() => {});
     return r.status;
   } catch (e) { return 0; }
 }

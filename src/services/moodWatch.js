@@ -144,13 +144,23 @@ function slowRow(channelId) {
     new ButtonBuilder().setCustomId(`mood:ok:${channelId}`).setLabel("It's fine").setStyle(ButtonStyle.Secondary))];
 }
 
+// Every channel or thread the bot slowed down, so a restart can find threads too (they are not in the guild's
+// channel cache) and give each its own rate back.
+const INDEX = 'slowmode_index';
+const indexed = () => { const l = db.kvGet(INDEX, []); return Array.isArray(l) ? l : []; };
+
 async function slowmode(channel, minutes = 10, seconds = 10) {
-  const target = channel?.isThread?.() ? channel : channel;
+  const target = channel;
   if (!target?.setRateLimitPerUser) return false;
-  const ok = await target.setRateLimitPerUser(seconds, 'PerchBot: heated discussion').then(() => true).catch(() => false);
+  // The rate the channel had before (a channel staff keep at 5 s goes back to 5 s, not 0). A second slowmode
+  // while one is on keeps the first one's "before".
+  const had = db.kvGet(`slowmode_${target.id}`);
+  const prevRate = had?.until ? Number(had.prevRate) || 0 : Number(target.rateLimitPerUser) || 0;
+  const ok = await target.setRateLimitPerUser(Math.max(seconds, prevRate), 'PerchBot: heated discussion').then(() => true).catch(() => false);
   if (!ok) return false;
   const until = Date.now() + minutes * 60e3;
-  db.kvSet(`slowmode_${target.id}`, { until });
+  db.kvSet(`slowmode_${target.id}`, { until, prevRate });
+  db.kvSet(INDEX, [...new Set([...indexed(), String(target.id)])].slice(-200));
   setTimeout(() => endSlowmode(target).catch(() => {}), minutes * 60e3).unref?.();
   return true;
 }
@@ -158,8 +168,12 @@ async function slowmode(channel, minutes = 10, seconds = 10) {
 async function endSlowmode(channel) {
   const s = db.kvGet(`slowmode_${channel.id}`);
   if (!s) return;
+  // Another slowmode started after this timer was set: that one ends it.
+  if (s.until && s.until > Date.now() + 1000) return;
+  const ok = await channel.setRateLimitPerUser(Number(s.prevRate) || 0, 'PerchBot: slowmode over').then(() => true).catch(() => false);
+  if (!ok && channel.id && Date.now() - (s.until || 0) < 86400e3) return; // tried again at the next start
   db.kvSet(`slowmode_${channel.id}`, null);
-  await channel.setRateLimitPerUser(0, 'PerchBot: slowmode over').catch(() => {});
+  db.kvSet(INDEX, indexed().filter(id => id !== String(channel.id)));
 }
 
 async function checkHeated(message, deps = {}) {
@@ -221,17 +235,17 @@ async function onMessage(message, deps = {}) {
   await Promise.all([checkFrustration(message, deps), checkHeated(message, deps)]);
 }
 
-/** After a restart: switch off slowmodes whose 10 minutes ran out while the bot was down. */
+/** After a restart: give back the rate of every channel and thread whose slowmode ran out while the bot was down. */
 async function start(client) {
-  for (const g of client.guilds?.cache?.values?.() || []) {
-    for (const ch of g.channels?.cache?.values?.() || []) {
-      const s = db.kvGet(`slowmode_${ch.id}`);
-      if (!s?.until) continue;
-      const left = s.until - Date.now();
-      if (left <= 0) await endSlowmode(ch).catch(() => {});
-      else setTimeout(() => endSlowmode(ch).catch(() => {}), left).unref?.();
-    }
+  for (const id of indexed()) {
+    const s = db.kvGet(`slowmode_${id}`);
+    if (!s?.until) { db.kvSet(INDEX, indexed().filter(x => x !== id)); continue; }
+    const ch = await client.channels?.fetch?.(id).catch(() => null);
+    if (!ch) continue;
+    const left = s.until - Date.now();
+    if (left <= 0) await endSlowmode(ch).catch(() => {});
+    else setTimeout(() => endSlowmode(ch).catch(() => {}), left).unref?.();
   }
 }
 
-module.exports = { onMessage, handleButton, start, checkFrustration, checkHeated, looksHeated, hotScore, CHURN, ANGRY };
+module.exports = { onMessage, handleButton, start, slowmode, endSlowmode, checkFrustration, checkHeated, looksHeated, hotScore, CHURN, ANGRY };

@@ -36,12 +36,19 @@ function shutdown(signal, code = 0) {
   shuttingDown = true;
   console.log(`\n[${signal}] Shutting down...`);
   try { stopBot(); } catch (e) { /* ignore */ }
+  let closed = false;
   const done = () => {
+    if (closed) return;
+    closed = true;
     try { db.close(); } catch (e) { /* ignore */ }
     process.exit(code);
   };
-  if (webServer) webServer.close(done);
-  else done();
+  // Both listeners (the dashboard and the public API/MCP) stop taking requests before SQLite closes:
+  // a request in flight must not meet a closed database.
+  let open = webServer ? 2 : 1;
+  const one = () => { open -= 1; if (open <= 0) done(); };
+  require('./web/publicApi').stop(one);
+  if (webServer) { webServer.close(one); webServer.closeIdleConnections?.(); }
   setTimeout(done, 5000).unref();
 }
 

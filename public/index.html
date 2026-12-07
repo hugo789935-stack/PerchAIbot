@@ -1445,6 +1445,13 @@
           <p class="subtitle">Give each person or tool its own key, so you can revoke one without touching the others. The key is shown once.</p>
           <form id="api-key-form" class="api-key-form">
             <input type="text" id="api-key-name" maxlength="60" placeholder="Who it's for, e.g. Perch team Claude" required>
+            <select id="api-key-expires" aria-label="Valid for">
+              <option value="">Never expires</option>
+              <option value="7">7 days</option>
+              <option value="30">30 days</option>
+              <option value="90" selected>90 days</option>
+              <option value="365">1 year</option>
+            </select>
             <button type="submit" class="btn btn-primary">Create key</button>
           </form>
           <div id="api-key-new" class="api-key-new" hidden>

@@ -45,6 +45,7 @@ const server = http.createServer(async (req, res) => {
     const d = await r.json().catch(() => ({}));
     if (!d.refresh_token) throw new Error(`no refresh token (${r.status}${d.error ? ` ${d.error}` : ''})`);
     fs.writeFileSync(OUT, `${d.refresh_token}\n`, { mode: 0o600 });
+    fs.chmodSync(OUT, 0o600); // the mode above only applies to a new file
     done(200, 'Done. You can close this tab and go back to the terminal.');
     console.log(`Saved the refresh token to ${OUT}. Next: add it to the server's .env as REDDIT_REFRESH_TOKEN (README, "Reddit").`);
   } catch (e) {

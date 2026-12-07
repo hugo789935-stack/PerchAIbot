@@ -44,7 +44,9 @@ function ensureDir() {
 }
 
 function esc(s) {
+  // Control characters are not allowed in XML 1.0 (an ESC in a cell made resvg throw): dropped.
   return String(s ?? '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -124,8 +126,9 @@ function parseMarkdownTable(md) {
   if (lines.length < 2) return null;
   const split = l => l.replace(/^\||\|$/g, '').split('|').map(c => c.trim().replace(/\*\*/g, ''));
   const columns = split(lines[0]);
-  const body = lines.slice(1).filter(l => !/^\|?\s*:?-{2,}/.test(l.replace(/\|/g, '').trim() ? l : '---'));
-  const rows = body.filter(l => !/^\|(\s*:?-+:?\s*\|)+$/.test(l)).map(split);
+  // Only a full separator row (|---|:--:|) is one: a row whose first cell is "--version" is data.
+  const separator = (l) => { const cells = split(l); return cells.length > 0 && cells.every(c => /^:?-+:?$/.test(c)); };
+  const rows = lines.slice(1).filter(l => !separator(l)).map(split);
   return { columns, rows };
 }
 
@@ -160,6 +163,7 @@ function normalizeTableData(input = {}) {
   if (typeof sections === 'string') { try { sections = JSON.parse(sections); } catch (e) { sections = null; } }
   if (Array.isArray(sections) && sections.length) {
     for (const s of sections) {
+      if (!s) continue;
       if (typeof s === 'string') { try { const p = JSON.parse(s); if (p) groups.push({ title: p.category || p.title || '', rows: p.rows || [] }); } catch (e) { /* skip */ } continue; }
       groups.push({ title: s.category || s.title || '', rows: s.rows || [] });
     }
@@ -302,9 +306,10 @@ function renderComparisonTable(options = {}) {
 function renderBarChart(options = {}) {
   const title = String(options.title || 'Perch AI').slice(0, 90);
   const subtitle = String(options.subtitle || '').slice(0, 180);
-  const groups = (Array.isArray(options.groups) ? options.groups : []).slice(0, 8).map(g => ({
+  const isObj = (x) => x && typeof x === 'object';
+  const groups = (Array.isArray(options.groups) ? options.groups : []).filter(isObj).slice(0, 8).map(g => ({
     name: String(g.name || '').slice(0, 40), sub: String(g.sub || '').slice(0, 50), highlight: Boolean(g.highlight),
-    bars: (Array.isArray(g.bars) ? g.bars : []).slice(0, 6).map(b => ({
+    bars: (Array.isArray(g.bars) ? g.bars : []).filter(isObj).slice(0, 6).map(b => ({
       label: String(b.label ?? '').slice(0, 14), value: Number(b.value) || 0, price: String(b.price ?? '').slice(0, 16),
       tier: String(b.tier ?? '').slice(0, 18), highlight: Boolean(b.highlight), infinite: Boolean(b.infinite)
     }))

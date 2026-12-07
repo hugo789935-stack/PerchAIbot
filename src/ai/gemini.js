@@ -235,17 +235,35 @@ const slotStats = () => ({ inFlight, waiting: waiting.length, text: oai.stats(),
  * One generateContent call with retries on transient errors.
  * @returns {Promise<{ content, parts, text, functionCalls, finishReason, usage, model }>}
  */
+/**
+ * Vertex/Gemini refuse an "id" on functionCall / functionResponse parts (Unknown name "id"), and the free models'
+ * calls carry one: after a free model's tool turn, a fallback to Gemini would fail, and that failure knocked out
+ * every Gemini model. The ids go before the request.
+ */
+function stripCallIds(body) {
+  let changed = false;
+  const contents = (body.contents || []).map(c => ({ ...c, parts: (c.parts || []).map((p) => {
+    if (p.functionCall && 'id' in p.functionCall) { changed = true; const { id, ...fc } = p.functionCall; return { ...p, functionCall: fc }; }
+    if (p.functionResponse && 'id' in p.functionResponse) { changed = true; const { id, ...fr } = p.functionResponse; return { ...p, functionResponse: fr }; }
+    return p;
+  }) }));
+  return changed ? { ...body, contents } : body;
+}
+
 async function generate(model, body, { timeoutMs = config.ai?.timeoutMs || 45000, retries = 2, signal = null } = {}) {
   if (oai.isOai(model)) return generateOai(model, body, { timeoutMs, signal });
+  body = stripCallIds(body);
   let lastErr = null;
+  let tokenRetried = false;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    let controller = null;
     try {
       const { url, headers } = await buildRequest(model);
       if (signal?.aborted) throw new GeminiError('Cancelled', { code: 'CANCELLED', model });
       // Wait for a free slot first, so waiting in line doesn't eat into this request's deadline.
       await acquireSlot();
       // Hard deadline: abort the request AND reject even if the abort doesn't propagate.
-      const controller = new AbortController();
+      controller = new AbortController();
       if (signal) {
         if (signal.aborted) { releaseSlot(); throw new GeminiError('Cancelled', { code: 'CANCELLED', model }); }
         signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
@@ -273,6 +291,13 @@ async function generate(model, body, { timeoutMs = config.ai?.timeoutMs || 45000
 
       if (!res.ok) {
         const msg = data?.error?.message || raw.slice(0, 300) || `HTTP ${res.status}`;
+        // A cached OAuth token Google no longer accepts (revoked, rotated): dropped, and the request tried once with a new one.
+        if (res.status === 401 && !settings().apiKey && !tokenRetried) {
+          tokenRetried = true;
+          cachedToken = null;
+          tokenExpiry = 0;
+          continue;
+        }
         if (res.status === 400 && /thinking/i.test(msg) && body.generationConfig?.thinkingConfig) {
           // Some models don't support thinking controls: retry once without them.
           body = { ...body, generationConfig: { ...body.generationConfig } };
@@ -309,7 +334,8 @@ async function generate(model, body, { timeoutMs = config.ai?.timeoutMs || 45000
         model: data.modelVersion || model
       };
     } catch (err) {
-      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      // Our own deadline aborting the request is a timeout, whatever error the aborted fetch threw.
+      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError' || Boolean(controller?.signal.aborted && !signal?.aborted);
       lastErr = err instanceof GeminiError
         ? err
         : new GeminiError(isTimeout ? `Vertex AI timeout after ${timeoutMs}ms (${model})` : `Vertex AI request failed (${model}): ${err.message}`, {
@@ -334,6 +360,9 @@ async function generateOai(model, body, { timeoutMs, signal }) {
   const p = oai.provider(name);
   if (!p) throw new GeminiError('This model is not set up', { code: 'OFF', model });
   if (oai.hasMedia(body) && !p.vision.includes(raw)) throw new GeminiError('This model can\'t read images', { code: 'TEXT_ONLY', model });
+  // A video or a voice note: the OpenAI-compatible models only read pictures. With Gemini there, it goes to
+  // Gemini; without it, the model answers with a note that the file was left out (better than no answer).
+  if (oai.hasOtherMedia(body) && geminiReady()) throw new GeminiError('This model can\'t read video or audio', { code: 'TEXT_ONLY', model });
   if (signal?.aborted) throw new GeminiError('Cancelled', { code: 'CANCELLED', model });
   const why = oai.acquire(model);
   if (why) throw new GeminiError(`${p.label} is ${why}`, { code: 'BUSY', model });
@@ -389,8 +418,11 @@ async function generateOai(model, body, { timeoutMs, signal }) {
         oai.noteError(model, code, msg, res.headers);
         throw new GeminiError(`${p.label} gave no answer (${raw}): ${msg.slice(0, 200) || 'empty'}`, { status: code, code: 'TEXT_MODEL', model });
       }
-      const offered = new Set((body.tools || []).flatMap(t => t.functionDeclarations || []).map(d => d.name));
-      const out = oai.fromChatResponse(data, raw, model, offered);
+      const decls = (body.tools || []).flatMap(t => t.functionDeclarations || []);
+      const offered = new Set(decls.map(d => d.name));
+      // Each tool's parameters: a value written as text is typed by them (a Discord id stays a string).
+      const schemas = new Map(decls.map(d => [d.name, d.parameters || {}]));
+      const out = oai.fromChatResponse(data, raw, model, offered, schemas);
       if (!out.text && !out.functionCalls.length) {
         throw new GeminiError(`${p.label} answered with nothing (${raw}, ${out.finishReason || 'no reason'})`, { code: 'EMPTY', model });
       }
@@ -444,6 +476,8 @@ async function generateWithFallback(models, body, opts = {}) {
     const wait = Math.min(max, ...limited.map(([, ms]) => ms));
     console.warn(`[AI] every model failed and ${limited.map(([m]) => oai.providerLabel?.(m) || m).join(', ')} is at its per-minute limit: retrying in ${Math.round(wait / 1000)} s`);
     await new Promise(r => setTimeout(r, wait));
+    // The short per-minute pauses (a guess of 60 s, not the provider's real reset) are lifted to try once more;
+    // a pause for the rest of the day keeps its own reason and is never lifted here (clearRateLimit).
     for (const [m] of limited) oai.clearRateLimit(m);
     return fallbackOnce(models, body, { ...opts, _waited: true });
   }
@@ -568,6 +602,7 @@ function parseJsonReply(text) {
 }
 
 module.exports = {
+  _stripCallIds: stripCallIds,
   slotStats,
   generate,
   generateJson,

@@ -29,6 +29,8 @@ async function probe(t, fetchImpl = fetch) {
     const r = await fetchImpl(t.url, { method: t.method || 'GET', redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'PerchBot status check' } });
     // A login wall or a redirect is fine; only server errors and no answer count as down.
     const ok = t.strict ? r.status === 200 : t.okStatus === '2xx' ? r.status >= 200 && r.status < 300 : r.status > 0 && r.status < 500;
+    // Only the status is read: the body is let go, or its socket stays open (every 5 minutes, for every site).
+    await r.body?.cancel?.().catch(() => {});
     return { ok, status: r.status, ms: Date.now() - t0 };
   } catch (e) {
     return { ok: false, status: 0, ms: Date.now() - t0, error: e.name === 'TimeoutError' ? 'no answer in 15 s' : e.message };

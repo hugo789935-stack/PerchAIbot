@@ -323,15 +323,42 @@ function stripSecrets(obj) {
 // The one and only config object.
 const config = clone(DEFAULT_CONFIG);
 
+/**
+ * config.json as { cfg, state }: 'missing' (a first start), 'ok', 'restored' or 'corrupt'. A file that exists but
+ * can't be read is not a first start: it is kept aside (config.json.corrupt-<stamp>), and the newest nightly copy
+ * that parses (backups/config-YYYY-MM-DD.json) takes its place. With none, the bot runs on the defaults and writes
+ * nothing at start, so every channel id and owner is still there to recover by hand.
+ */
 function readFileConfig() {
+  if (!fs.existsSync(CONFIG_PATH)) return { cfg: null, state: 'missing' };
   try {
-    if (fs.existsSync(CONFIG_PATH)) {
-      return JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
-    }
+    const cfg = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+    if (isPlainObject(cfg)) return { cfg, state: 'ok' };
+    throw new Error('it is not a JSON object');
   } catch (err) {
-    console.error('[CONFIG] Failed to read config.json, using defaults:', err.message);
+    console.error(`[CONFIG] config.json can't be read (${err.message}): it is kept aside and not overwritten with defaults`);
+    if (EPHEMERAL()) return { cfg: null, state: 'corrupt' };
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const aside = `${CONFIG_PATH}.corrupt-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    try { fs.copyFileSync(CONFIG_PATH, aside); fs.chmodSync(aside, 0o600); } catch (e) { console.error('[CONFIG] could not keep the unreadable config aside:', e.message); }
+    const bdir = path.join(DATA_DIR, 'backups');
+    const copies = fs.existsSync(bdir) ? fs.readdirSync(bdir).filter(n => /^config-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().reverse() : [];
+    for (const n of copies) {
+      try {
+        const text = fs.readFileSync(path.join(bdir, n), 'utf8');
+        const cfg = JSON.parse(text);
+        if (!isPlainObject(cfg)) continue;
+        const tmp = `${CONFIG_PATH}.tmp`;
+        fs.writeFileSync(tmp, text, { encoding: 'utf8', mode: 0o600 });
+        fs.renameSync(tmp, CONFIG_PATH);
+        console.error(`[CONFIG] restored config.json from backups/${n}`);
+        return { cfg, state: 'restored' };
+      } catch (e) { /* the next older copy */ }
+    }
+    console.error('[CONFIG] no readable backup of config.json: running on the defaults until someone fixes it');
+    return { cfg: null, state: 'corrupt' };
   }
-  return null;
 }
 
 function migrateLegacy(fileCfg) {
@@ -352,7 +379,8 @@ function migrateLegacy(fileCfg) {
 }
 
 function loadConfig() {
-  const fileCfg = migrateLegacy(readFileConfig());
+  const read = readFileConfig();
+  const fileCfg = migrateLegacy(read.cfg);
   // Reset to defaults, then layer the file on top — in place, same reference.
   for (const k of Object.keys(config)) {
     if (!(k in DEFAULT_CONFIG)) delete config[k];
@@ -367,7 +395,8 @@ function loadConfig() {
   if (env('AI_MODEL_FALLBACKS')) config.ai.fallbackModels = env('AI_MODEL_FALLBACKS').split(',').map(x => x.trim()).filter(Boolean);
   if (env('AI_MODEL_TRIAGE')) config.ai.triageModel = env('AI_MODEL_TRIAGE');
   if (env('AI_MODEL_IMAGE')) config.ai.imageModel = env('AI_MODEL_IMAGE');
-  if (!fileCfg && !EPHEMERAL()) persist();
+  // Only a first start writes the defaults: an unreadable file is never replaced at load.
+  if (read.state === 'missing' && !EPHEMERAL()) persist();
   return config;
 }
 

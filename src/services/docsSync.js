@@ -37,7 +37,10 @@ const SITE_PATH = path.join(DATA_DIR, 'perch_site.md');
 // Every other English page in perchai.app's sitemap (research articles, FAQ, pricing, Ultra, support,
 // terms...), re-read once a day. The docs come from llms-full.txt and the product pages above.
 const SITE_ALL_PATH = path.join(DATA_DIR, 'perch_site_all.md');
-const LOCALE = /^\/(?:[a-z]{2}(?:-[a-z]{2,4})?)(?:\/|$)/i;
+// The translated copies of the site (/es, /ja, /zh-tw…), by name: a pattern for "two letters" also dropped
+// English routes like /ai, /ui or /vs-code.
+const LOCALES = ['es', 'ja', 'vi', 'th', 'id', 'zh', 'zh-tw', 'zh-cn', 'zh-hk', 'ko', 'pt', 'pt-br', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'tr', 'ar', 'hi', 'uk', 'cs', 'sv'];
+const LOCALE = new RegExp(`^/(?:${LOCALES.join('|')})(?:/|$)`, 'i');
 const SITE_PAGES = ['/about', '/code', '/roost', '/cli', '/desktop', '/cloud-agents', '/remote-control', '/flock'];
 const CARDS_DIR = path.resolve(__dirname, '..', '..', 'public', 'assets', 'cards');
 const UA = 'PerchDiscordBot/2.0 (+https://www.perchai.app)';
@@ -214,8 +217,8 @@ function htmlToSiteMarkdown(html, url) {
   let last = '';
   main.find('h1, h2, h3, h4, p, li, pre').each((_, el) => {
     const tag = el.tagName.toLowerCase();
+    // A list item's text is taken once, as the item: its own <p> (and nested items) are part of it.
     if ((tag === 'p' || tag === 'li') && $(el).parents('li, pre').length) return;
-    if (tag === 'li' && $(el).find('p').length) return;
     // A list item built from separate parts (a date and a line, a label and a value) keeps
     // them apart instead of gluing "Nov 6 to 8First free…".
     const kids = $(el).children();
@@ -236,15 +239,30 @@ function htmlToSiteMarkdown(html, url) {
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/**
+ * Splits markdown at lines that start with `mark` ("# " or "## "), never inside a ``` fence (a code sample's
+ * "# comment" is not a heading). Like text.split(/^# /m): the first piece is what comes before the first heading.
+ */
+function splitHeadings(text, mark) {
+  const out = [[]];
+  let fence = false;
+  for (const line of String(text || '').split('\n')) {
+    if (/^\s*```/.test(line)) fence = !fence;
+    if (!fence && line.startsWith(mark)) out.push([line.slice(mark.length)]);
+    else out[out.length - 1].push(line);
+  }
+  return out.map(l => l.join('\n'));
+}
+
 /** perch_site.md → knowledge sections ("Perch Code — Git and GitHub", …). */
 function parseSite(text) {
   const sections = [];
   const seen = new Set();
-  for (const page of String(text || '').split(/^# /m).slice(1)) {
+  for (const page of splitHeadings(text, '# ').slice(1)) {
     const title = page.split('\n')[0].trim();
     const url = (page.match(/^URL:\s*(\S+)/m) || [])[1] || '';
     const name = title.split(':')[0].trim();
-    const parts = page.split(/^## /m);
+    const parts = splitHeadings(page, '## ');
     const intro = parts[0].split('\n').slice(1).filter(l => !/^URL:/.test(l)).join('\n').trim();
     const blocks = [{ heading: 'Overview', body: intro }, ...parts.slice(1).map(p => ({ heading: p.split('\n')[0].trim(), body: p.split('\n').slice(1).join('\n').trim() }))];
     for (const b of blocks) {

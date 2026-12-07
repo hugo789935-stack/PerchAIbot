@@ -1628,11 +1628,16 @@ function findRelatedReports(text, { excludeThreadId = null, limit = 3 } = {}) {
   if (!fts) return [];
   try {
     getDb();
-    return stmt(`SELECT r.id, r.thread_id, r.guild_id, r.title, r.category, r.status, r.summary, r.created_at,
+    const rows = stmt(`SELECT r.id, r.thread_id, r.guild_id, r.title, r.category, r.status, r.summary, r.created_at,
         bm25(forum_reports_fts, 5.0, 1.0, 2.0) AS rank
       FROM forum_reports_fts f JOIN forum_reports r ON r.id = f.rowid
-      WHERE forum_reports_fts MATCH ? AND r.thread_id != ? ORDER BY rank LIMIT ?`).all(fts, String(excludeThreadId || ''), clampLimit(limit, 3, 10))
-      .filter(r => r.rank < -0.000001);
+      WHERE forum_reports_fts MATCH ? AND r.thread_id != ? ORDER BY rank LIMIT ?`).all(fts, String(excludeThreadId || ''), clampLimit(limit, 3, 10));
+    // bm25 is negative, and FTS5 gives a word found in over half the tickets ("app", "perch") a weight of 1e-6:
+    // a match made only of such words scores about -0.000003, one sharing a distinctive word -0.1 or more, and
+    // only the second is "related" (the old cut at -0.000001 sat in the middle of the first kind). With few
+    // tickets every shared word is in "half the tickets", so nothing is cut until there are 20.
+    const total = Number(stmt('SELECT COUNT(*) AS n FROM forum_reports').get()?.n || 0);
+    return total < 20 ? rows : rows.filter(r => r.rank < -0.001);
   } catch (e) {
     return [];
   }

@@ -20,14 +20,19 @@ const blobSha = (buf) => crypto.createHash('sha1').update(Buffer.concat([Buffer.
 
 (async () => {
   if (!repo || !token) throw new Error('needs helpForum.repro.github.repo and REPRO_GITHUB_TOKEN');
+  let failed = 0;
   for (const f of FILES) {
     const buf = fs.readFileSync(path.join(root, f));
     const url = `https://api.github.com/repos/${repo}/contents/${f}`;
-    const cur = await fetch(url, { headers: h });
+    const cur = await fetch(url, { headers: h, signal: AbortSignal.timeout(30000) });
+    // Only a 404 means "not there yet": any other error (401, 403, 5xx) must not be taken as a new file.
+    if (!cur.ok && cur.status !== 404) { console.log(`${f}: failed to read it (${cur.status})`); failed += 1; continue; }
     const sha = cur.ok ? (await cur.json()).sha : undefined;
     if (sha === blobSha(buf)) { console.log(`${f}: unchanged`); continue; }
-    const r = await fetch(url, { method: 'PUT', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ message: `${sha ? 'Update' : 'Add'} ${f}`, content: buf.toString('base64'), ...(sha ? { sha } : {}) }) });
-    const j = await r.json();
-    console.log(`${f}: ${r.ok ? `pushed ${j.commit.sha.slice(0, 7)}` : `failed ${r.status} ${j.message}`}`);
+    const r = await fetch(url, { method: 'PUT', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ message: `${sha ? 'Update' : 'Add'} ${f}`, content: buf.toString('base64'), ...(sha ? { sha } : {}) }), signal: AbortSignal.timeout(30000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) failed += 1;
+    console.log(`${f}: ${r.ok ? `pushed ${String(j.commit?.sha || '').slice(0, 7)}` : `failed ${r.status} ${j.message || ''}`}`);
   }
-})().catch((e) => { console.error(e.message); process.exit(1); });
+  if (failed) process.exitCode = 1;
+})().catch((e) => { console.error(e.message); process.exitCode = 1; });

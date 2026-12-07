@@ -58,7 +58,12 @@ async function accessToken(fetchImpl = fetch, now = Date.now()) {
   return token.value;
 }
 
+// A nearly used-up quota pauses the calls that come after it, never the one that already went through
+// (a comment that was posted must still be marked as answered, or it is posted again next pass).
+let pausedUntil = 0;
+
 async function api(path, { method = 'GET', form = null, fetchImpl = fetch } = {}) {
+  if (Date.now() < pausedUntil) throw new Error('Reddit rate limit almost used up, waiting for the next run');
   const t = await accessToken(fetchImpl);
   const r = await fetchImpl(`https://oauth.reddit.com${path}`, {
     method,
@@ -70,7 +75,10 @@ async function api(path, { method = 'GET', form = null, fetchImpl = fetch } = {}
   // Reddit allows ~100 requests a minute per app; it says how many are left.
   const raw = r.headers?.get?.('x-ratelimit-remaining');
   const left = raw == null || raw === '' ? NaN : Number(raw);
-  if (Number.isFinite(left) && left < 5) throw new Error('Reddit rate limit almost used up, waiting for the next run');
+  if (Number.isFinite(left) && left < 5) {
+    const reset = Number(r.headers?.get?.('x-ratelimit-reset'));
+    pausedUntil = Date.now() + (Number.isFinite(reset) && reset > 0 ? Math.min(reset, 900) : 60) * 1000;
+  }
   const d = await r.json().catch(() => null);
   if (!r.ok) throw new Error(`Reddit ${method} ${path.split('?')[0]} failed (${r.status})`);
   return d;
@@ -99,14 +107,17 @@ const isList = (l) => /^\s*([-*+]|\d+[.)])\s/.test(l);
 
 /** A Discord-shaped answer as Reddit markdown, with the footer. */
 function toReddit(answer, { footer = true } = {}) {
-  let t = String(answer || '')
+  // Code (blocks and inline) is kept exactly as written: "a || b" in code is not a spoiler.
+  const code = [];
+  let t = String(answer || '').replace(/```[\s\S]*?```|`[^`\n]+`/g, (m) => { code.push(m); return `\u0000${code.length - 1}\u0000`; })
     .replace(/<a?:\w+:\d+>/g, '')                                  // custom emojis
     .replace(/<@[!&]?\d+>/g, '').replace(/<#\d+>/g, 'the Perch AI Discord')
     .replace(/<t:(\d+)(:\w)?>/g, (m, s) => new Date(Number(s) * 1000).toISOString().slice(0, 10))
     .replace(/<(https?:\/\/[^\s>]+)>/g, '$1')                      // <links> (Discord's no-preview form)
     .replace(/\|\|([^|]+)\|\|/g, '>!$1!<')                         // spoilers
     .replace(/^-#\s*/gm, '')                                       // Discord subtext lines
-    .replace(/\s+—\s+/g, ', ').replace(/—/g, '-');
+    .replace(/\s+—\s+/g, ', ').replace(/—/g, '-')
+    .replace(/\u0000(\d+)\u0000/g, (m, i) => code[Number(i)]);
   // Old Reddit joins single line breaks: keep them as breaks, and give lists a blank line before them.
   const lines = t.split('\n');
   const out = [];
@@ -224,7 +235,19 @@ async function respond(client, item, { answer, fetchImpl = fetch, now = Date.now
   return { done: true, draft: n };
 }
 
+// One Reddit job at a time: a pass that runs long is not started again on top of itself, and an owner's
+// "reddit send" waits for the pass in flight (both could answer the same comment).
+let lock = Promise.resolve();
+let passing = false;
+const serial = (fn) => { const p = lock.then(fn, fn); lock = p.catch(() => {}); return p; };
+
 async function runOnce(client, deps = {}) {
+  if (passing) return { posts: 0, inbox: 0, skipped: 'a pass is already running' };
+  passing = true;
+  try { return await serial(() => runPass(client, deps)); } finally { passing = false; }
+}
+
+async function runPass(client, deps = {}) {
   if (!configured() || mode() === 'off') return { posts: 0, inbox: 0 };
   const fetchImpl = deps.fetchImpl || fetch;
   const now = deps.now || Date.now();
@@ -300,9 +323,13 @@ function statusText() {
 }
 
 /** Runs an owner's "reddit …" message. Returns the reply text, or null when it isn't a Reddit command. */
-async function command(text, { fetchImpl = fetch } = {}) {
+async function command(text, opts = {}) {
   const cmd = parseCommand(text);
   if (!cmd) return null;
+  return ['send', 'edit'].includes(cmd.action) ? serial(() => runCommand(cmd, opts)) : runCommand(cmd, opts);
+}
+
+async function runCommand(cmd, { fetchImpl = fetch } = {}) {
   if (cmd.action === 'status') return statusText();
   if (cmd.action === 'mode') {
     setMode(cmd.mode);
@@ -339,6 +366,6 @@ function start(client) {
   timer.unref?.();
 }
 
-function resetForTest() { token = null; me = ''; if (timer) clearInterval(timer); timer = null; }
+function resetForTest() { token = null; me = ''; pausedUntil = 0; if (timer) clearInterval(timer); timer = null; }
 
 module.exports = { start, runOnce, command, parseCommand, statusText, toReddit, configured, mode, comment, accessToken, resetForTest };
