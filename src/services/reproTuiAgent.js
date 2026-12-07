@@ -212,7 +212,15 @@ async function runTuiAgent(input, { runner, ai, models, version, node = 22, cols
         c = count(await ai.generateJson(models, { system: CLEAR_SYSTEM, parts: [{ text: `${report}\n\nWHAT THE TESTER PRESSED:\n${pressed || '(nothing: it never started)'}\n\nTHE TESTER'S CLAIM: ${final.evidence}\n\nTHE LAST SCREEN:\n${screenText(screens[steps.length] || obs)}` }], schema: CLEAR_SCHEMA, temperature: 0, maxOutputTokens: 300 }, { timeoutMs: 30000 })).data || null;
       } catch (e) { c = null; }
       if (!c) final = { ...final, verdict: 'unclear', evidence: `the second check could not run, so it does not count (${clip(final.evidence, 120)})` };
-      else if (c.agree !== true) final = { ...final, verdict: 'unclear', evidence: `a second check doesn't agree that it works: ${clip(c.reason, 160)}` };
+      else if (c.agree !== true) {
+        // Two readings disagree (a second check once said "no" while its own reason said the panel was there): a
+        // third reading of the literal screen text, which must quote the line that settles it, decides; it can
+        // only settle toward "not reproduced", otherwise it stays unclear.
+        const last = screens.filter(Boolean).slice(-1).map(o => ({ label: o.label || 'last screen', screen: String(o.screen || '') }));
+        const tie = await require('./repro').tieBreak(input, [], last, ai, count).catch(() => null);
+        if (tie?.verdict === 'not_reproduced') final = { ...final, evidence: `${clip(final.evidence, 160)} (a third reading of the screen text agrees: "${clip(tie.quote, 80)}")` };
+        else final = { ...final, verdict: 'unclear', evidence: `a second check doesn't agree that it works: ${clip(c.reason, 160)}` };
+      }
     }
   } finally {
     ended = await s.end();

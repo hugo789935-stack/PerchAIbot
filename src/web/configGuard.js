@@ -56,6 +56,9 @@ const SETTINGS = [
     { path: 'helpForum.answerQuestions', type: 'boolean', label: 'Answer questions', help: 'Reply to new question posts in #help with an answer.' },
     { path: 'helpForum.closeOnFixed', type: 'boolean', default: true, label: 'Close posts marked Fixed', help: 'Archive a post when its ticket is marked Fixed.' },
     { path: 'helpForum.checkInDays', type: 'number', min: 0, max: 30, label: 'Check in after (days)', help: 'Ask the author whether it is solved after this many quiet days. 0: never.' },
+    { path: 'helpForum.repro.autoSignedIn', type: 'boolean', default: false, label: 'Retry CLI bugs signed in', help: 'A CLI report that needs an account is checked again with the test account, once per ticket.' },
+    { path: 'helpForum.checkInPingOwner', type: 'boolean', default: false, label: 'Ping the owner on check-ins', help: 'Mention the server owner in every check-in. Off by default: it added up to dozens of pings a night.' },
+    { path: 'helpForum.pingFounderOnAsks', type: 'boolean', default: false, label: 'Ping the owner when asked "still open?"', help: 'Mention the owner when a member asks whether a ticket is still open (once a day per ticket). Off: the bot answers instead.' },
     { path: 'helpForum.staleCloseDays', type: 'number', min: 1, max: 90, label: 'Close quiet posts after (days)', help: 'Close a post nobody answered after the check-in.' },
     { path: 'helpForum.followUpReanalyzeSeconds', type: 'number', min: 30, max: 3600, label: 'Re-read a post after new details (seconds)', help: 'Wait this long after the author adds details before analysing the post again.' }
   ] },

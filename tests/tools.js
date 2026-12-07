@@ -546,8 +546,12 @@ async function main() {
       m.reply = async (p) => { m.sent.push(p); return { id: 'r' }; };
       return m;
     };
+    // The owner ping on "still open?" is off by default: on here, where this flow is tested.
+    const prevAsk = config.helpForum.pingFounderOnAsks;
+    config.helpForum.pingFounderOnAsks = true;
     const ask = mkMsg('any update on this? is it still open?', 'u9');
     await triage.handleFollowUp(ask);
+    config.helpForum.pingFounderOnAsks = prevAsk;
     const ping = ask.sent.find(p => /still open/.test(p.content));
     assert.ok(ping && /^<@\d{15,22}> /.test(ping.content), 'the founder is pinged directly');
     assert.strictEqual(ping.allowedMentions.users.length, 1);
@@ -3616,9 +3620,9 @@ rl.on('line', (l) => {
     const ids = m.sent[0].components[0].components.map(c => c.data.custom_id);
     assert.deepStrictEqual(ids, [`tr:solve:${rep.id}`, `tr:still:${rep.id}`]);
     assert.strictEqual(await forumTriage.checkInSweep(m.client, { days: 3, forumIds: ['f-check'] }), 0, 'only once');
-    // The owner (Perch AI) is mentioned, and nobody else can be pinged by it.
-    assert.match(m.sent[0].content, /<@\d{15,22}>/);
-    assert.strictEqual(m.sent[0].allowedMentions.users.length, 1);
+    // Nobody is pinged by a check-in by default (helpForum.checkInPingOwner turns the owner ping on).
+    assert.ok(!/<@\d{15,22}>/.test(m.sent[0].content), 'no owner ping by default (helpForum.checkInPingOwner)');
+    assert.strictEqual(m.sent[0].allowedMentions.users.length, 0);
     assert.deepStrictEqual(m.sent[0].allowedMentions.parse, []);
   });
 
@@ -3642,6 +3646,12 @@ rl.on('line', (l) => {
     const rep = db.createForumReport({ thread_id: '880000000000000301', forum_id: 'f-ping', guild_id: 'g1', author_id: 'a5', author_name: 'Al', title: 'x', content: 'x', category: 'question', severity: 'low', area: 'cli', summary: 's', verdict: 'v', analysis: { category: 'question' }, status: 'open' });
     const sent = [];
     const msg = { author: { id: 'a5', username: 'al' }, member: { displayName: 'Al' }, channel: { guild: { ownerId: '1525670633592193110' } }, reply: async (p) => { sent.push(p); } };
+    // Off by default: the owner is not pinged about tickets.
+    assert.strictEqual(await forumTriage.pingFounder(msg, rep), false);
+    assert.strictEqual(sent.length, 0);
+    const prevAsk = config.helpForum.pingFounderOnAsks;
+    config.helpForum.pingFounderOnAsks = true;
+    try {
     assert.strictEqual(await forumTriage.pingFounder(msg, rep), true);
     assert.match(sent[0].content, /^<@\d{15,22}> Al is asking whether ticket #\d+ is still open\.$/);
     assert.strictEqual(await forumTriage.pingFounder(msg, rep), false, 'once a day');
@@ -3652,6 +3662,7 @@ rl.on('line', (l) => {
     const fancy = { ...msg, member: { displayName: '**bold**_name_' } };
     await forumTriage.pingFounder(fancy, rep);
     assert.match(sent[sent.length - 1].content, /\\\*\\\*bold\\\*\\\*\\_name\\_/, 'markdown in a name is escaped');
+    } finally { config.helpForum.pingFounderOnAsks = prevAsk; }
   });
 
   await test('forum: a clear suggestion is not asked made-up questions; a vague one still is', () => {
@@ -3718,7 +3729,9 @@ rl.on('line', (l) => {
     assert.strictEqual(old.m.sent.length, 0);
   });
 
-  await test('forum: the check-in pings the server owner; off with checkInPingOwner=false', async () => {
+  await test('forum: the check-in pings the server owner only with checkInPingOwner=true; test posts get no check-in', async () => {
+    const prevPing = config.helpForum.checkInPingOwner;
+    config.helpForum.checkInPingOwner = true;
     const mk = (id) => {
       const m = forumMock();
       m.thread.id = id;
@@ -3740,14 +3753,24 @@ rl.on('line', (l) => {
     own.client.channels.fetch = async (cid) => (cid === own.thread.id ? own.thread : null);
     await forumTriage.checkInSweep(own.client, { days: 3, forumIds: ['f-own'] });
     assert.ok(own.sent.length === 1 && !/<@/.test(own.sent[0].content), 'no ping on the founder\'s own post');
-    const prev = config.helpForum.checkInPingOwner;
-    config.helpForum.checkInPingOwner = false;
+    // The default (unset): no ping.
+    delete config.helpForum.checkInPingOwner;
     try {
       const b = mk('880000000000000102');
       await forumTriage.checkInSweep(b.client, { days: 3, forumIds: ['f-own'] });
       assert.ok(!/<@/.test(b.sent[0].content));
       assert.deepStrictEqual(b.sent[0].allowedMentions.users, []);
-    } finally { config.helpForum.checkInPingOwner = prev; }
+      // A [TEST] post: no check-in at all, with or without the ping setting.
+      config.helpForum.checkInPingOwner = true;
+      const t = forumMock();
+      t.thread.id = '880000000000000104';
+      t.thread.lastMessageId = '1000000000000000000';
+      t.thread.guild = { ownerId: '1525670633592193110' };
+      db.createForumReport({ thread_id: t.thread.id, forum_id: 'f-own', guild_id: 'g1', author_id: 'a3', author_name: 'Lu', title: '[TEST] L1 x', content: 'x', category: 'bug', severity: 'low', area: 'cli', summary: 's', verdict: 'v', analysis: {}, status: 'open', model: 'm' });
+      t.client.channels.fetch = async (cid) => (cid === t.thread.id ? t.thread : null);
+      await forumTriage.checkInSweep(t.client, { days: 3, forumIds: ['f-own'] });
+      assert.strictEqual(t.sent.length, 0, 'no check-in on a test post');
+    } finally { if (prevPing === undefined) delete config.helpForum.checkInPingOwner; else config.helpForum.checkInPingOwner = prevPing; }
   });
 
   // ---------------------------------------------------------------------------

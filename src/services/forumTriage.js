@@ -808,6 +808,14 @@ function scheduleRepro(client, report, { extra = '', signedIn = false } = {}) {
     }
     if (Boolean(analysis.repro?.reproduced) !== wasReproduced) await refreshCard(client, updated);
     if (result.reproduced.length) await tellMember(client, updated, { findings: result.findings, reproduced: result.reproduced, workarounds: result.workarounds });
+    // The test account the owner gave (saved with scripts/perch_login.sh): a CLI report that needs an account is run
+    // again signed in, once per ticket (helpForum.repro.autoSignedIn). Web and desktop have no saved session: they stay
+    // "needs an account" for staff's "Try signed in".
+    if (outcome === 'needs_account' && !signedIn && config.helpForum?.repro?.autoSignedIn === true && fresh.area === 'cli' && !db.kvGet(`autosignin:${fresh.id}`)) {
+      db.kvSet(`autosignin:${fresh.id}`, Date.now());
+      await postUpdate(client, updated, '🔑 It needs an account: running the checks again signed in with the test account.').catch(() => {});
+      setTimeout(() => scheduleRepro(client, db.getForumReport(fresh.id) || updated, { signedIn: true }), 3000).unref?.();
+    }
     if (result.userHint && !((fresh.analysis || {}).repro_hint_sent || (fresh.analysis || {}).repro?.hintSent)) {
       const thread = await client.channels.fetch(fresh.thread_id).catch(() => null);
       if (thread) {
@@ -1130,6 +1138,8 @@ function asksOpen(text) {
  * posted, so the caller can skip an AI answer that would only say "the team reviews every report".
  */
 async function pingFounder(message, report) {
+  // Off unless helpForum.pingFounderOnAsks is true: the owner is not pinged about tickets (the bot answers instead).
+  if (config.helpForum?.pingFounderOnAsks !== true || db.isTestReport(report)) return false;
   const fid = founderId(message.channel);
   const key = `founderping:${report.id}`;
   if (!fid || message.author.id === fid) return false;
@@ -1218,6 +1228,8 @@ async function checkInSweep(client, { days = config.helpForum?.checkInDays ?? 3,
   for (const r of db.listForumReports({ limit: 300 })) {
     if (posted >= max) break;
     if (!CHECKIN_CATEGORIES.includes(r.category) || !CHECKIN_STATUSES.includes(r.status)) continue;
+    // Test posts ([TEST], or opened by the bot itself) never get a check-in.
+    if (db.isTestReport(r) || (client.user?.id && String(r.author_id) === String(client.user.id))) continue;
     if (managed.length && !managed.includes(String(r.forum_id))) continue;
     if (db.kvGet(`checkin:${r.id}`, null)) continue;
     const thread = await client.channels.fetch(r.thread_id).catch(() => null);
@@ -1358,8 +1370,10 @@ function founderId(channel) {
   return /^\d{15,22}$/.test(id) ? id : null;
 }
 /** Who a check-in pings: the founder, unless helpForum.checkInPingOwner is false. */
+// The owner is not pinged on check-ins unless helpForum.checkInPingOwner is true: one ping per quiet post added up to
+// dozens a night (90 in 36 hours, most of them on test posts).
 function checkInOwnerId(thread) {
-  return config.helpForum?.checkInPingOwner === false ? null : founderId(thread);
+  return config.helpForum?.checkInPingOwner === true ? founderId(thread) : null;
 }
 
 function startCheckIns(client) {
@@ -1565,8 +1579,8 @@ async function handleNewPost(thread, { starter, media = [], authorName = '', ans
     }
   }
 
-  // 2) Staff channel: one card per report (+ a thread with the full analysis).
-  const ping = pingFor(analysis);
+  // 2) Staff channel: one card per report (+ a thread with the full analysis). A test post never pings anyone.
+  const ping = db.isTestReport(report) ? null : pingFor(analysis);
   const { message: staffMsg } = await postCard(client, triageId, {
     card: `${ping ? ping.prefix : ''}${staffCard(report, analysis, { guildId: thread.guildId, related, model })}`,
     details: staffDetails(report, analysis, { guildId: thread.guildId }),

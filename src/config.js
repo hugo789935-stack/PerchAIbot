@@ -64,8 +64,10 @@ const DEFAULT_CONFIG = {
     followUpReanalyzeSeconds: 120,
     // Days of silence before PerchBot asks once whether a bug/question post is still happening (0 = off).
     checkInDays: 3,
-    // Check-ins mention the server owner (the Perch AI account) so open reports get seen.
-    checkInPingOwner: true,
+    // Check-ins mention the server owner (the Perch AI account). Off: one ping per quiet post added up to dozens a night.
+    checkInPingOwner: false,
+    // Someone asking "is this still open?" pings the owner (once a day per ticket). Off: the bot answers instead.
+    pingFounderOnAsks: false,
     // "Need info" posts with no reply this many days after the check-in are closed politely (0 = never).
     staleCloseDays: 7,
     // Private test forum where a "[TEST] ..." post made by the bot itself goes through the normal flow
